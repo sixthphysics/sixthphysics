@@ -835,7 +835,20 @@ export function writeGenerationArtifacts(
   if (result.svgMarkup) {
     svgFileName = `${safeBaseName}.svg`;
     svgPath = path.join(absDir, svgFileName);
-    fs.writeFileSync(svgPath, result.svgMarkup, "utf8");
+    const attributedSvg = result.svgMarkup.replace(
+      /<svg\b([^>]*)>/i,
+      (_openTag, attrs: string) => {
+        let nextAttrs = attrs;
+        if (!/\bdata-sp-source=/i.test(nextAttrs)) {
+          nextAttrs += ' data-sp-source="https://sixthphysics.github.io"';
+        }
+        if (!/\bdata-sp-license=/i.test(nextAttrs)) {
+          nextAttrs += ' data-sp-license="CC-BY-NC-SA-4.0"';
+        }
+        return `<svg${nextAttrs}>`;
+      },
+    );
+    fs.writeFileSync(svgPath, attributedSvg, "utf8");
   }
 
   const jsonPayload = {

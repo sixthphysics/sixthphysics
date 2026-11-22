@@ -47,6 +47,8 @@ export const PUBLIC_BANK_MANIFEST_SCHEMA_VERSION =
 export const PUBLIC_BANK_CHUNK_SCHEMA_VERSION =
   "sixthphysics-public-chunk/1.0.0" as const;
 
+export const PUBLIC_BANK_CONTENT_LICENSE = "CC-BY-NC-SA-4.0" as const;
+
 export const STUDENT_PROGRESS_STORAGE_KEY = "sixthphysics.progress.v1" as const;
 
 export type QuestionCardMode = "practice" | "mock-live" | "mock-review";
@@ -145,6 +147,7 @@ export interface PublicDomainChunkSummary {
 
 export interface PublicBankManifest {
   schemaVersion: typeof PUBLIC_BANK_MANIFEST_SCHEMA_VERSION;
+  license?: string;
   generatedAt: string;
   totalItems: number;
   /** Total verified items in the full source bank prior to per-family web capping */
@@ -158,6 +161,7 @@ export interface PublicBankManifest {
 
 export interface PublicBankChunkFile {
   schemaVersion: typeof PUBLIC_BANK_CHUNK_SCHEMA_VERSION;
+  license?: string;
   chunkKey: PhysicsDomainId;
   generatedAt: string;
   itemCount: number;

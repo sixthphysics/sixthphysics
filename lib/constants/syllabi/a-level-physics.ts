@@ -1,14 +1,15 @@
 /**
  * UK GCE AS & A-Level Physics Syllabus Catalogue
  * Baseline: UK Department for Education (DfE) GCE AS and A-Level Physics Subject Content
- * Primary Reference Specification: AQA GCE Physics (7407 AS / 7408 A-Level)
- * Cross-Board Overlap Annotated: OCR Physics A (H156 / H556) & Cambridge International (CIE 9702)
+ * Primary Reference Specification: AQA GCE Physics (7407 AS / 7408 A-Level) Version 1.4 (July 2026) & Data Sheet v1.7
+ * Cross-Board Overlap Annotated: OCR Physics A (H156 / H556), Pearson Edexcel (8PH0 / 9PH0 Issue 3) & Cambridge International (CIE 9702)
  *
  * Key structural facts verified against official specifications:
  * - Sections 1-5 (3.1-3.5) form the AS / Year 12 core ('Y12', also assessed across full A-Level 'Y13').
  * - Sections 6-8 (3.6-3.8) form the Year 13 / full A-Level core ('Y13' only).
  * - Sections 9-13 (3.9-3.13) are Year 13 AQA optional modules (students sit one in Paper 3 Section B);
- *   note that Astrophysics (3.9) and Medical Physics (3.10) are compulsory core in OCR Physics A (H556).
+ *   note that Astrophysics (3.9) and Medical Physics (3.10) are compulsory core in OCR Physics A (H556)
+ *   and Space/Astrophysics is compulsory core in Pearson Edexcel (9PH0 Topic 10).
  */
 
 import {
@@ -88,7 +89,7 @@ export const ALEVEL_PHYSICS_PAPERS: AssessmentPaperSpec[] = [
 
 export const ALEVEL_PHYSICS_CONVENTIONS: SyllabusConventionsSpec = {
   gravitationalAccelerationStandard:
-    'g = 9.81 m s^-2 (printed in AQA 7408, OCR H556, and CIE 9702 Data and Formulae Booklets to 3 significant figures)',
+    'g = 9.81 m s^-2 (printed in AQA 7408 v1.7, OCR H556, Edexcel 9PH0 Issue 3, and CIE 9702 Data and Formulae Booklets to 3 significant figures)',
   unitFormattingStyle:
     'SI negative-index notation (e.g. m s^-1, kg m^-3, N kg^-1, J K^-1, Ω m); eV, MeV, u, kW h, ly, and pc permitted where specified.',
   significantFiguresRule:
@@ -99,9 +100,9 @@ export const ALEVEL_PHYSICS_CONVENTIONS: SyllabusConventionsSpec = {
     'Logarithmic graphs (ln y vs t or lg y vs lg x) explicitly required in Year 13 for capacitor discharge, radioactive decay, and power laws (carefully distinguishing natural log ln from base-10 log).',
   ],
   signConventions: [
-    'Gravitational potential V = -GM/r is always negative (zero at infinity); field strength g = -ΔV/Δr.',
-    'SHM displacement in AQA 7408 Data Booklet uses cosine phase convention x = A cos(ωt) and v = ±ω sqrt(A^2 - x^2).',
-    'AQA Option 11 Engineering Physics writes First Law as Q = ΔU + W where W is work done BY the system; lens equation 1/f = 1/u + 1/v uses real-is-positive convention.',
+    'Gravitational potential V = -GM/r is always negative (zero at infinity); field strength g = -ΔV/Δr (AQA prints E = ΔV/Δr without minus sign for electric fields).',
+    'SHM displacement in AQA 7408 Data Sheet v1.7 uses cosine phase convention x = A cos(ωt) and v = ±ω sqrt(A^2 - x^2).',
+    'AQA Option 11 Engineering Physics writes First Law as Q = ΔU + W where W is work done BY the gas (Edexcel 9PH0 Issue 3 and OCR H556 omit First Law from their sheets; CIE 9702 / NCUK use ΔU = ΔQ + ΔW, work ON gas). Thin-lens equation 1/f = 1/u + 1/v (Option 3.10 Medical Physics) uses real-is-positive convention.',
   ],
 };
 
@@ -165,7 +166,7 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
     summary:
       'Nuclide notation, specific charge, fundamental forces, antiparticles, pair production/annihilation, hadron/lepton/quark classification, photoelectric effect, atomic excitation, and wave-particle duality.',
     boardOverlapNotes:
-      'Introduced in Year 12 (AS) in AQA 7408; OCR H556 splits Quantum into Module 4 (Y12) and Quarks/Particle Physics into Module 6 (Y13); CIE 9702 places Particle Physics in AS (Topic 11) and Quantum in A2 (Topic 22). Unlike IB 2025, quark/lepton conservation laws are core in all UK A-Levels.',
+      'Introduced in Year 12 (AS) in AQA 7408; OCR H556 splits Quantum into Module 4 (Y12) and Quarks/Particle Physics into Module 6 (Y13); Edexcel 9PH0 splits Quantum into Topic 5 (Y12) and Nuclear & Particle Physics into Topic 8 (Y13); CIE 9702 places Particle Physics in AS (Topic 11) and Quantum in A2 (Topic 22). Unlike IB 2025, quark/lepton conservation laws are core in all UK A-Levels.',
     subtopics: [
       {
         id: 'alevel-3-2-1-particles-quarks',
@@ -186,14 +187,24 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             level: 'Y12',
           },
           {
-            id: 'alevel-3-2-1-photon-pair',
-            label: 'Photon energy, annihilation and pair production thresholds',
-            latex:
-              'E = hf = \\frac{hc}{\\lambda}, \\quad E_{\\gamma,\\text{pair}} \\ge 2E_0, \\quad E_{\\gamma,\\text{annih}} = E_0',
-            plainText: 'E = h*f = h*c/λ; pair threshold = 2*E_0; each annihilation photon = E_0',
-            siUnitsSummary: 'E and E_0 in J or MeV',
+            id: 'alevel-3-2-1-photon-energy',
+            label: 'Photon energy',
+            latex: 'E = hf = \\frac{hc}{\\lambda}',
+            plainText: 'E = h * f = h * c / λ',
+            siUnitsSummary: 'E in J (or eV), f in Hz, λ in m',
             inDataBooklet: true,
             level: 'Y12',
+          },
+          {
+            id: 'alevel-3-2-1-pair-annihilation',
+            label: 'Pair production and annihilation threshold energies',
+            latex:
+              'E_{\\gamma,\\text{pair}} \\ge 2E_0, \\quad E_{\\gamma,\\text{annih}} = E_0',
+            plainText: 'pair threshold = 2*E_0; each annihilation photon = E_0',
+            siUnitsSummary: 'E and E_0 in J or MeV',
+            inDataBooklet: false,
+            level: 'Y12',
+            notes: 'Not printed on AQA Data Sheet v1.7 (derived from rest energy conservation; particle rest energies are tabulated on p.2).',
           },
         ],
         siUnits: ['C kg^-1', 'J', 'eV', 'MeV', 'Hz', 'm'],
@@ -223,12 +234,22 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'alevel-3-2-2-photoelectric',
-            label: 'Einstein photoelectric equation and stopping potential',
-            latex: 'hf = \\phi + E_{\\text{k(max)}}, \\quad E_{\\text{k(max)}} = eV_{\\text{s}}',
-            plainText: 'h * f = φ + E_k_max; E_k_max = e * V_s',
-            siUnitsSummary: 'h*f, φ, E_k_max in J (or eV), f in Hz, V_s in V',
+            label: 'Einstein photoelectric equation',
+            latex: 'hf = \\phi + E_{\\text{k(max)}}',
+            plainText: 'h * f = φ + E_k_max',
+            siUnitsSummary: 'h*f, φ, E_k_max in J (or eV), f in Hz',
             inDataBooklet: true,
             level: 'Y12',
+          },
+          {
+            id: 'alevel-3-2-2-stopping-potential',
+            label: 'Stopping potential relation',
+            latex: 'E_{\\text{k(max)}} = eV_{\\text{s}}',
+            plainText: 'E_k_max = e * V_s',
+            siUnitsSummary: 'E_k_max in J, e in C, V_s in V',
+            inDataBooklet: false,
+            level: 'Y12',
+            notes: 'Not printed on AQA Data Sheet v1.7 (derived from W = QV).',
           },
           {
             id: 'alevel-3-2-2-levels-debroglie',
@@ -264,7 +285,7 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
     summary:
       'Progressive wave properties, polarisation, stationary waves on strings and pipes, two-source and double-slit interference, single-slit and grating diffraction, refraction, critical angle, and optical fibres.',
     boardOverlapNotes:
-      'Full AS/Year 12 coverage in AQA 7408 (including diffraction gratings and single-slit diffraction at Y12, whereas IB places those in HL C.3). OCR H556 and CIE 9702 explicitly include Malus law I = I_0 cos^2 θ.',
+      'Full AS/Year 12 coverage in AQA 7408 (including diffraction gratings and single-slit diffraction at Y12, whereas IB places those in HL C.3). AQA 7408 v1.4 explicitly excludes Malus law ("Malus\'s law will not be expected") and Edexcel 9PH0 omits it; CIE 9702 explicitly includes I = I_0 cos^2 θ and OCR H556 tests the cos^2 θ polarisation intensity relation.',
     subtopics: [
       {
         id: 'alevel-3-3-1-progressive-stationary-waves',
@@ -366,7 +387,7 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
     summary:
       'Vectors, coplanar equilibrium, moments and couples, 1D SUVAT and projectile kinematics, Newton laws, linear momentum and impulse, mechanical energy/power, Hooke law, and Young modulus materials physics.',
     boardOverlapNotes:
-      'High (~90%) overlap across AQA 7408, OCR H556 Module 3, and CIE 9702 Topics 2-6. Materials (Young modulus, tensile stress/strain, brittle/ductile/polymeric curves) is a signature UK A-Level core topic absent from IB 2025.',
+      'High (~90%) overlap across AQA 7408, OCR H556 Module 3 (which adds Archimedes upthrust and p = hρg), Edexcel 9PH0 Topics 2 & 4 (which adds Archimedes upthrust and Stokes law F = 6πηrv), and CIE 9702 Topics 2-6. Materials (Young modulus, tensile stress/strain, brittle/ductile/polymeric curves) is a signature UK A-Level core topic absent from IB 2025.',
     subtopics: [
       {
         id: 'alevel-3-4-1-force-energy-momentum',
@@ -387,10 +408,29 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'alevel-3-4-1-moments',
-            label: 'Moment of a force and torque of a couple',
-            latex: '\\text{moment} = Fd, \\quad \\text{couple torque} = Fd_{\\perp}',
-            plainText: 'moment = F * d; torque of couple = F * s',
+            label: 'Moment of a force',
+            latex: '\\text{moment} = Fd',
+            plainText: 'moment = F * d',
             siUnitsSummary: 'moment in N m, F in N, perpendicular distance d in m',
+            inDataBooklet: true,
+            level: 'Y12',
+          },
+          {
+            id: 'alevel-3-4-1-couple-torque',
+            label: 'Torque of a couple',
+            latex: '\\text{torque of a couple} = Fd_{\\perp}',
+            plainText: 'torque of couple = F * d_perp',
+            siUnitsSummary: 'torque in N m, force F in N, perpendicular separation d_perp in m',
+            inDataBooklet: false,
+            level: 'Y12',
+            notes: 'Not printed on AQA Data Sheet v1.7 (printed on OCR H556 Data Sheet).',
+          },
+          {
+            id: 'alevel-3-4-1-velocity-accel',
+            label: 'Velocity and acceleration',
+            latex: 'v = \\frac{\\Delta s}{\\Delta t}, \\quad a = \\frac{\\Delta v}{\\Delta t}',
+            plainText: 'v = Δs / Δt; a = Δv / Δt',
+            siUnitsSummary: 's in m, v in m s^-1, a in m s^-2, t in s',
             inDataBooklet: true,
             level: 'Y12',
           },
@@ -418,9 +458,9 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             id: 'alevel-3-4-1-work-energy-power',
             label: 'Work, kinetic energy, gravitational PE, power and efficiency',
             latex:
-              'W = Fs\\cos\\theta, \\; E_{\\text{k}} = \\frac{1}{2}mv^2, \\; \\Delta E_{\\text{p}} = mg\\Delta h, \\; P = \\frac{\\Delta W}{\\Delta t} = Fv',
+              'W = Fs\\cos\\theta, \\; E_{\\text{k}} = \\frac{1}{2}mv^2, \\; \\Delta E_{\\text{p}} = mg\\Delta h, \\; P = \\frac{\\Delta W}{\\Delta t} = Fv, \\; \\text{efficiency} = \\frac{P_{\\text{out}}}{P_{\\text{in}}}',
             plainText:
-              'W = F*s*cos(θ); E_k = 0.5*m*v^2; ΔE_p = m*g*Δh; P = ΔW/Δt = F*v',
+              'W = F*s*cos(θ); E_k = 0.5*m*v^2; ΔE_p = m*g*Δh; P = ΔW/Δt = F*v; efficiency = useful output power / input power',
             siUnitsSummary: 'W, E in J; P in W; g = 9.81 m s^-2',
             inDataBooklet: true,
             level: 'Y12',
@@ -449,13 +489,23 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'alevel-3-4-2-hooke-strain-energy',
-            label: 'Density, Hooke law and elastic strain energy',
+            label: 'Density, Hooke law and elastic energy stored',
             latex:
-              '\\rho = \\frac{m}{V}, \\quad F = k\\Delta L, \\quad E_{\\text{strain}} = \\frac{1}{2}F\\Delta L = \\frac{1}{2}k(\\Delta L)^2',
-            plainText: 'ρ = m / V; F = k * ΔL; E_strain = 0.5 * F * ΔL = 0.5 * k * (ΔL)^2',
-            siUnitsSummary: 'ρ in kg m^-3, F in N, k in N m^-1, ΔL in m, E_strain in J',
+              '\\rho = \\frac{m}{V}, \\quad F = k\\Delta L, \\quad E = \\frac{1}{2}F\\Delta L',
+            plainText: 'ρ = m / V; F = k * ΔL; E = 0.5 * F * ΔL',
+            siUnitsSummary: 'ρ in kg m^-3, F in N, k in N m^-1, ΔL in m, E in J',
             inDataBooklet: true,
             level: 'Y12',
+          },
+          {
+            id: 'alevel-3-4-2-strain-energy-k',
+            label: 'Elastic strain energy in terms of stiffness k',
+            latex: 'E_{\\text{strain}} = \\frac{1}{2}k(\\Delta L)^2',
+            plainText: 'E_strain = 0.5 * k * (ΔL)^2',
+            siUnitsSummary: 'k in N m^-1, ΔL in m, E_strain in J',
+            inDataBooklet: false,
+            level: 'Y12',
+            notes: 'Not printed on AQA Data Sheet v1.7 (derived by substituting F = kΔL; printed on OCR H556 Data Sheet).',
           },
           {
             id: 'alevel-3-4-2-young-modulus',
@@ -489,7 +539,7 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
     summary:
       'Charge, current, potential difference, non-ohmic I-V characteristics, resistivity and superconductivity, DC circuits and Kirchhoff laws, potential dividers, and cell emf with internal resistance.',
     boardOverlapNotes:
-      'Very high (~95%) overlap across AQA 7408, OCR H556 Module 4, CIE 9702 Topics 9-10, IB B.5, and NCUK IFY Electricity. OCR H556 also includes drift speed I = nAvq.',
+      'Very high (~95%) overlap across AQA 7408, OCR H556 Module 4, Edexcel 9PH0 Topic 3, CIE 9702 Topics 9-10, IB B.5, and NCUK IFY Electricity. OCR H556 prints drift velocity I = Anev and Edexcel 9PH0 prints I = nqvA.',
     subtopics: [
       {
         id: 'alevel-3-5-1-current-electricity',
@@ -519,14 +569,24 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
           },
           {
             id: 'alevel-3-5-1-networks-emf',
-            label: 'Series/parallel resistors, cell internal resistance and potential divider',
+            label: 'Series/parallel resistors, emf definition and cell internal resistance',
             latex:
-              'R_{\\text{T}} = \\sum R_i, \\; \\frac{1}{R_{\\text{T}}} = \\sum \\frac{1}{R_i}, \\; \\varepsilon = I(R + r), \\; V_{\\text{out}} = \\frac{R_2}{R_1 + R_2}V_{\\text{in}}',
+              'R_{\\text{T}} = \\sum R_i, \\; \\frac{1}{R_{\\text{T}}} = \\sum \\frac{1}{R_i}, \\; \\varepsilon = \\frac{E}{Q}, \\; \\varepsilon = I(R + r)',
             plainText:
-              'R_T = ΣR_i; 1/R_T = Σ(1/R_i); ε = I*(R + r); V_out = R_2/(R_1 + R_2) * V_in',
-            siUnitsSummary: 'ε, V in V; R, r in Ω; I in A',
+              'R_T = ΣR_i; 1/R_T = Σ(1/R_i); ε = E/Q; ε = I*(R + r)',
+            siUnitsSummary: 'ε, V in V; E in J; Q in C; R, r in Ω; I in A',
             inDataBooklet: true,
             level: 'Y12',
+          },
+          {
+            id: 'alevel-3-5-1-potential-divider',
+            label: 'Potential divider output voltage',
+            latex: 'V_{\\text{out}} = \\frac{R_2}{R_1 + R_2}V_{\\text{in}}',
+            plainText: 'V_out = R_2 / (R_1 + R_2) * V_in',
+            siUnitsSummary: 'V_out, V_in in V; R_1, R_2 in Ω',
+            inDataBooklet: false,
+            level: 'Y12',
+            notes: 'Not printed on AQA Data Sheet v1.7 (printed on OCR H556 Data Sheet).',
           },
         ],
         siUnits: ['A', 'C', 'V', 'Ω', 'Ω m', 'W', 'J'],
@@ -570,11 +630,11 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'alevel-3-6-1-circular',
-            label: 'Circular motion speed, centripetal acceleration and force',
+            label: 'Angular speed, centripetal acceleration and centripetal force',
             latex:
-              'v = \\omega r, \\quad a = \\frac{v^2}{r} = \\omega^2 r, \\quad F = \\frac{mv^2}{r} = m\\omega^2 r',
-            plainText: 'v = ω * r; a = v^2 / r = ω^2 * r; F = m * v^2 / r = m * ω^2 * r',
-            siUnitsSummary: 'v in m s^-1, ω in rad s^-1, r in m, a in m s^-2, F in N',
+              '\\omega = \\frac{v}{r} = 2\\pi f, \\quad a = \\frac{v^2}{r} = \\omega^2 r, \\quad F = \\frac{mv^2}{r} = m\\omega^2 r',
+            plainText: 'ω = v / r = 2πf; a = v^2 / r = ω^2 * r; F = m * v^2 / r = m * ω^2 * r',
+            siUnitsSummary: 'v in m s^-1, ω in rad s^-1, f in Hz, r in m, a in m s^-2, F in N',
             inDataBooklet: true,
             level: 'Y13',
           },
@@ -582,9 +642,9 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             id: 'alevel-3-6-1-shm',
             label: 'SHM equations, maximum speed/acceleration and oscillator periods',
             latex:
-              'a = -\\omega^2 x, \\; x = A\\cos(\\omega t), \\; v = \\pm\\omega\\sqrt{A^2 - x^2}, \\; T = 2\\pi\\sqrt{\\frac{m}{k}}, \\; T = 2\\pi\\sqrt{\\frac{l}{g}}',
+              'a = -\\omega^2 x, \\; x = A\\cos(\\omega t), \\; v = \\pm\\omega\\sqrt{A^2 - x^2}, \\; v_{\\max} = \\omega A, \\; a_{\\max} = \\omega^2 A, \\; T = 2\\pi\\sqrt{\\frac{m}{k}}, \\; T = 2\\pi\\sqrt{\\frac{l}{g}}',
             plainText:
-              'a = -ω^2 x; x = A cos(ωt); v = ±ω sqrt(A^2 - x^2); T = 2π sqrt(m/k); T = 2π sqrt(l/g)',
+              'a = -ω^2 x; x = A cos(ωt); v = ±ω sqrt(A^2 - x^2); v_max = ωA; a_max = ω^2 A; T = 2π sqrt(m/k); T = 2π sqrt(l/g)',
             siUnitsSummary: 'x, A, l in m; ω in rad s^-1; T in s; m in kg; k in N m^-1',
             inDataBooklet: true,
             level: 'Y13',
@@ -659,7 +719,7 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
     summary:
       'Gravitational fields and orbits, radial and uniform electric fields, capacitance and RC exponential circuits, magnetic forces on currents/charges, electromagnetic induction, AC RMS, and transformers.',
     boardOverlapNotes:
-      'Compulsory across all UK/international A-Levels (AQA 7408 Section 7, OCR H556 Module 6, CIE 9702 A2 Topics 13, 18, 19, 20, 21). Capacitance & RC decay (3.7.4) is core A-Level and NCUK IFY, whereas IB 2025 removed capacitors.',
+      'Compulsory across all UK/international A-Levels: AQA 7408 Section 7, OCR H556 Module 5 (5.4 Gravitational Fields) & Module 6 (6.1-6.3 Capacitors, Electric & Magnetic Fields), Edexcel 9PH0 Topics 7 & 12 (Edexcel omits transformers), and CIE 9702 A2 Topics 13, 18, 19, 20, 21. Capacitance & RC decay (3.7.4) is core A-Level and NCUK IFY, whereas IB 2025 removed capacitors.',
     subtopics: [
       {
         id: 'alevel-3-7-2-gravitational-fields',
@@ -710,12 +770,12 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'alevel-3-7-3-electric',
-            label: 'Coulomb law, radial and uniform electric field, and electric potential',
+            label: 'Coulomb law, force on a charge, radial and uniform electric field, potential and work done',
             latex:
-              'F = \\frac{1}{4\\pi\\varepsilon_0}\\frac{Q_1 Q_2}{r^2}, \\quad E = \\frac{F}{Q} = \\frac{1}{4\\pi\\varepsilon_0}\\frac{Q}{r^2}, \\quad E = \\frac{V}{d}, \\quad V = \\frac{1}{4\\pi\\varepsilon_0}\\frac{Q}{r}',
+              'F = \\frac{1}{4\\pi\\varepsilon_0}\\frac{Q_1 Q_2}{r^2}, \\; F = EQ, \\; E = \\frac{V}{d}, \\; \\Delta W = Q\\Delta V, \\; E = \\frac{1}{4\\pi\\varepsilon_0}\\frac{Q}{r^2}, \\; V = \\frac{1}{4\\pi\\varepsilon_0}\\frac{Q}{r}, \\; E = \\frac{\\Delta V}{\\Delta r}',
             plainText:
-              'F = Q_1 Q_2 / (4π ε_0 r^2); E = Q / (4π ε_0 r^2); E = V / d; V = Q / (4π ε_0 r)',
-            siUnitsSummary: 'F in N, E in N C^-1 or V m^-1, V in V (J C^-1)',
+              'F = Q_1 Q_2 / (4π ε_0 r^2); F = E*Q; E = V / d; ΔW = Q*ΔV; E = Q / (4π ε_0 r^2); V = Q / (4π ε_0 r); E = ΔV / Δr',
+            siUnitsSummary: 'F in N, E in N C^-1 or V m^-1, V in V (J C^-1), ΔW in J',
             inDataBooklet: true,
             level: 'Y13',
           },
@@ -754,12 +814,22 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             id: 'alevel-3-7-4-rc-transients',
             label: 'RC time constant, charging and discharging equations',
             latex:
-              '\\tau = RC, \\; T_{1/2} = 0.693\\,RC, \\; Q = Q_0 e^{-t/RC}\\;(\\text{discharge}), \\; Q = Q_0(1 - e^{-t/RC})\\;(\\text{charge})',
+              '\\tau = RC, \\quad Q = Q_0 e^{-t/RC}\\;(\\text{discharge}), \\quad Q = Q_0(1 - e^{-t/RC})\\;(\\text{charge})',
             plainText:
-              'τ = R*C; T_1/2 = ln(2)*R*C; Q = Q_0 exp(-t/RC); Q_charge = Q_0 (1 - exp(-t/RC))',
+              'τ = R*C; Q = Q_0 exp(-t/RC); Q_charge = Q_0 (1 - exp(-t/RC))',
             siUnitsSummary: 'τ, t in s; R in Ω; C in F',
             inDataBooklet: true,
             level: 'Y13',
+          },
+          {
+            id: 'alevel-3-7-4-rc-half-time',
+            label: 'Capacitor half-time to halve charge',
+            latex: 'T_{1/2} = 0.693\\,RC',
+            plainText: 'T_1/2 = ln(2) * R * C ≈ 0.693 * R * C',
+            siUnitsSummary: 'T_1/2 in s; R in Ω; C in F',
+            inDataBooklet: false,
+            level: 'Y13',
+            notes: 'AQA spec 3.7.4.4 states T_1/2 = 0.69 RC; not printed on AQA Data Sheet v1.7, OCR H556, or Edexcel 9PH0 sheets.',
           },
         ],
         siUnits: ['F', 'μF', 'C', 'V', 'J', 's'],
@@ -789,12 +859,22 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'alevel-3-7-5-mag-force',
-            label: 'Motor force, Lorentz force and cyclotron radius',
-            latex: 'F = BIl, \\quad F = BQv, \\quad r = \\frac{mv}{BQ}',
-            plainText: 'F = B * I * l; F = B * Q * v; r = m * v / (B * Q)',
-            siUnitsSummary: 'F in N, B in T, I in A, l and r in m, Q in C, v in m s^-1',
+            label: 'Motor force on a current and magnetic force on a moving charge',
+            latex: 'F = BIl, \\quad F = BQv',
+            plainText: 'F = B * I * l; F = B * Q * v',
+            siUnitsSummary: 'F in N, B in T, I in A, l in m, Q in C, v in m s^-1',
             inDataBooklet: true,
             level: 'Y13',
+          },
+          {
+            id: 'alevel-3-7-5-cyclotron-radius',
+            label: 'Circular orbit radius of a charged particle in a magnetic field',
+            latex: 'r = \\frac{mv}{BQ}',
+            plainText: 'r = m * v / (B * Q)',
+            siUnitsSummary: 'r in m, m in kg, v in m s^-1, B in T, Q in C',
+            inDataBooklet: false,
+            level: 'Y13',
+            notes: 'Derived from BQv = mv^2/r in Core 3.7.5; AQA Data Sheet v1.7 prints r = mv/(Be) only under Option 3.12 Turning Points.',
           },
           {
             id: 'alevel-3-7-5-induction',
@@ -840,11 +920,11 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
     summary:
       'Rutherford scattering and nuclear radius (electron diffraction vs closest approach), α/β/γ radiation and inverse-square γ intensity, exponential decay laws, N-Z stability, binding energy, fission reactors, and fusion.',
     boardOverlapNotes:
-      'Compulsory Year 13 core across AQA 7408, OCR H556 Module 6, and CIE 9702 Topic 23; matches IB E.1/E.3/E.4 HL depth.',
+      'Compulsory Year 13 core across AQA 7408, OCR H556 Module 6, Edexcel 9PH0 Topics 8 & 11 (Edexcel omits R = R_0 A^{1/3}), and CIE 9702 Topic 23; matches IB E.1/E.3/E.4 HL depth.',
     subtopics: [
       {
         id: 'alevel-3-8-nuclear-decay-energy',
-        code: '3.8.1-3.8.6',
+        code: '3.8.1.1-3.8.1.8',
         title: 'Nuclear Radius, Exponential Radioactive Decay, Mass Defect, Fission & Fusion',
         syllabus: 'alevel',
         level: 'Y13',
@@ -858,12 +938,22 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'alevel-3-8-gamma-radius',
-            label: 'Inverse-square gamma intensity and Fermi nuclear radius',
-            latex: 'I = \\frac{k}{x^2}, \\quad R = R_0 A^{1/3}, \\quad \\sin\\theta \\approx \\frac{0.61\\lambda}{R}',
-            plainText: 'I = k / x^2; R = R_0 * A^(1/3); sin(θ) ≈ 0.61 * λ / R',
+            label: 'Inverse-square gamma intensity and nuclear radius relation',
+            latex: 'I = \\frac{k}{x^2}, \\quad R = R_0 A^{1/3}',
+            plainText: 'I = k / x^2; R = R_0 * A^(1/3)',
             siUnitsSummary: 'I in W m^-2 or counts s^-1, R in m (R_0 ≈ 1.05-1.20 fm)',
             inDataBooklet: true,
             level: 'Y13',
+          },
+          {
+            id: 'alevel-3-8-electron-diffraction-min',
+            label: 'Electron diffraction first minimum for nuclear radius',
+            latex: '\\sin\\theta \\approx \\frac{0.61\\lambda}{R}',
+            plainText: 'sin(θ) ≈ 0.61 * λ / R',
+            siUnitsSummary: 'λ, R in m; θ angle of first diffraction minimum',
+            inDataBooklet: false,
+            level: 'Y13',
+            notes: 'Not printed on AQA Data Sheet v1.7 p.4 (supplied in exam stems when required quantitatively).',
           },
           {
             id: 'alevel-3-8-decay-binding',
@@ -907,7 +997,7 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
       {
         id: 'alevel-3-9-astrophysics',
         code: '3.9',
-        title: 'Option: Astrophysics (Telescopes, Thin Lenses, Stars & Cosmology)',
+        title: 'Option: Astrophysics (Telescopes, Stars & Cosmology)',
         syllabus: 'alevel',
         level: 'Y13',
         levelsCovered: ['Y13'],
@@ -921,22 +1011,33 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'alevel-3-9-lenses-telescopes',
-            label: 'Thin-lens equation, normal-adjustment angular magnification and Rayleigh criterion',
+            label: 'Angular magnification, telescope in normal adjustment and Rayleigh criterion',
             latex:
-              '\\frac{1}{f} = \\frac{1}{u} + \\frac{1}{v}, \\quad M = \\frac{\\alpha}{\\beta} = \\frac{f_{\\text{o}}}{f_{\\text{e}}}, \\quad \\theta \\approx \\frac{\\lambda}{D}',
-            plainText: '1/f = 1/u + 1/v; M = f_o / f_e; θ ≈ λ / D',
-            siUnitsSummary: 'f, u, v, λ, D in m; θ in rad; M dimensionless',
+              'M = \\frac{\\alpha}{\\beta} = \\frac{f_{\\text{o}}}{f_{\\text{e}}}, \\quad \\theta \\approx \\frac{\\lambda}{D}',
+            plainText: 'M = angle subtended by image at eye / angle subtended by object at unaided eye = f_o / f_e; θ ≈ λ / D',
+            siUnitsSummary: 'f_o, f_e, λ, D in m; θ in rad; M dimensionless',
             inDataBooklet: true,
             level: 'Y13',
           },
           {
             id: 'alevel-3-9-stars-cosmology',
-            label: 'Stefan/Wien laws, distance modulus and Hubble law',
+            label: 'Stefan law, Wien law, distance modulus and Schwarzschild radius',
             latex:
-              'P = \\sigma A T^4, \\; \\lambda_{\\max}T = 2.9 \\times 10^{-3}\\text{ m K}, \\; m - M = 5\\log_{10}\\left(\\frac{d}{10}\\right), \\; v = H_0 d',
+              'P = \\sigma A T^4, \\; \\lambda_{\\max}T = 2.9 \\times 10^{-3}\\text{ m K}, \\; m - M = 5\\log_{10}\\left(\\frac{d}{10}\\right), \\; R_{\\text{s}} \\approx \\frac{2GM}{c^2}',
             plainText:
-              'P = σ A T^4; λ_max T = 2.9e-3 m K; m - M = 5 log10(d / 10); v = H_0 d',
-            siUnitsSummary: 'd in pc (distance modulus) or Mpc (Hubble law), v in km s^-1',
+              'P = σ A T^4; λ_max T = 2.9e-3 m K; m - M = 5 log10(d / 10); R_s ≈ 2GM / c^2',
+            siUnitsSummary: 'd in pc (distance modulus), R_s in m, P in W, T in K',
+            inDataBooklet: true,
+            level: 'Y13',
+          },
+          {
+            id: 'alevel-3-9-doppler-hubble',
+            label: 'Doppler shift (v << c), cosmological redshift and Hubble law',
+            latex:
+              '\\frac{\\Delta f}{f} = -\\frac{\\Delta\\lambda}{\\lambda} = \\frac{v}{c}, \\quad z = -\\frac{v}{c}, \\quad v = Hd',
+            plainText:
+              'Δf / f = -Δλ / λ = v / c; z = -v / c; v = H * d (H = 65 km s^-1 Mpc^-1)',
+            siUnitsSummary: 'v in km s^-1, d in Mpc, H = 65 km s^-1 Mpc^-1, z dimensionless',
             inDataBooklet: true,
             level: 'Y13',
           },
@@ -952,12 +1053,12 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         visualFamilies: ['optics-shm', 'grav-astro', 'graphs'],
         questionFormats: ['structured'],
         boardNotes:
-          'Astrophysics & cosmology are compulsory core in OCR H556 Module 5, CIE 9702 Topic 25, and IB E.5; thin lenses are compulsory in Edexcel Topic 5.',
+          'Astrophysics & cosmology are compulsory core in OCR H556 Module 5, Edexcel 9PH0 Topic 10 Space (plus Topic 9 Stefan/Wien), CIE 9702 Topic 25, and IB E.5; thin lenses are compulsory in Edexcel Topic 5.',
       },
       {
         id: 'alevel-3-10-medical-physics',
         code: '3.10',
-        title: 'Option: Medical Physics (Eye Optics, Ultrasound & X-Ray Attenuation)',
+        title: 'Option: Medical Physics (Eye Optics, Ear, ECG, Ultrasound, Endoscopy, MRI, X-Rays & Radionuclides)',
         syllabus: 'alevel',
         level: 'Y13',
         levelsCovered: ['Y13'],
@@ -965,18 +1066,38 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         canonicalConcepts: ['thin-lenses-geometric-optics'],
         equations: [
           {
-            id: 'alevel-3-10-eye-ultrasound-xray',
-            label: 'Lens power, acoustic impedance reflection and X-ray exponential attenuation',
+            id: 'alevel-3-10-lenses-optics',
+            label: 'Thin-lens equation, lens power and linear magnification',
             latex:
-              'P = \\frac{1}{f}, \\; Z = \\rho c, \\; \\frac{I_{\\text{r}}}{I_{\\text{i}}} = \\left(\\frac{Z_2 - Z_1}{Z_2 + Z_1}\\right)^2, \\; I = I_0 e^{-\\mu x}',
+              '\\frac{1}{f} = \\frac{1}{u} + \\frac{1}{v}, \\quad P = \\frac{1}{f}, \\quad m = \\frac{v}{u}',
+            plainText: '1/f = 1/u + 1/v; P = 1/f; m = v/u',
+            siUnitsSummary: 'f, u, v in m; P in D (m^-1); m dimensionless',
+            inDataBooklet: true,
+            level: 'Y13',
+          },
+          {
+            id: 'alevel-3-10-sound-intensity',
+            label: 'Hearing intensity level (decibel scale)',
+            latex:
+              '\\text{intensity level} = 10\\log_{10}\\left(\\frac{I}{I_0}\\right)',
+            plainText: 'intensity level = 10 * log10(I / I_0); I_0 = 1.0e-12 W m^-2',
+            siUnitsSummary: 'intensity level in dB; I, I_0 in W m^-2',
+            inDataBooklet: true,
+            level: 'Y13',
+          },
+          {
+            id: 'alevel-3-10-ultrasound-xray-radionuclide',
+            label: 'X-ray attenuation, mass attenuation coefficient, acoustic impedance and effective half-life',
+            latex:
+              'I = I_0 e^{-\\mu x}, \\; \\mu_{\\text{m}} = \\frac{\\mu}{\\rho}, \\; Z = \\rho c, \\; \\frac{I_{\\text{r}}}{I_{\\text{i}}} = \\left(\\frac{Z_2 - Z_1}{Z_2 + Z_1}\\right)^2, \\; \\frac{1}{T_{\\text{E}}} = \\frac{1}{T_{\\text{B}}} + \\frac{1}{T_{\\text{P}}}',
             plainText:
-              'P = 1/f; Z = ρ*c; I_r / I_i = ((Z_2 - Z_1)/(Z_2 + Z_1))^2; I = I_0 exp(-μx)',
-            siUnitsSummary: 'P in D (m^-1), Z in kg m^-2 s^-1, μ in m^-1',
+              'I = I_0 exp(-μx); μ_m = μ/ρ; Z = ρ*c; I_r / I_i = ((Z_2 - Z_1)/(Z_2 + Z_1))^2; 1/T_E = 1/T_B + 1/T_P',
+            siUnitsSummary: 'μ in m^-1, μ_m in m^2 kg^-1, Z in kg m^-2 s^-1, T in s or h',
             inDataBooklet: true,
             level: 'Y13',
           },
         ],
-        siUnits: ['D', 'm^-1', 'kg m^-2 s^-1', 'dB', 'W m^-2'],
+        siUnits: ['D', 'm^-1', 'm^2 kg^-1', 'kg m^-2 s^-1', 'dB', 'W m^-2'],
         quantitativeSkills: [
           'Calculate corrective converging/diverging spectacle powers for hypermetropia/myopia, ultrasound gel impedance matching, and X-ray half-value thickness.',
         ],
@@ -1002,22 +1123,46 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         equations: [
           {
-            id: 'alevel-3-11-rotation',
-            label: 'Rotational inertia, torque, angular momentum and rotational kinetic energy',
+            id: 'alevel-3-11-angular-suvat',
+            label: 'Equations of uniform angular acceleration',
             latex:
-              'I = \\sum mr^2, \\quad T = I\\alpha, \\quad L = I\\omega, \\quad E_{\\text{k}} = \\frac{1}{2}I\\omega^2',
-            plainText: 'I = Σ(m*r^2); T = I*α; L = I*ω; E_k = 0.5*I*ω^2',
-            siUnitsSummary: 'I in kg m^2, T in N m, L in N m s, ω in rad s^-1',
+              '\\omega_2 = \\omega_1 + \\alpha t, \\; \\omega_2^2 = \\omega_1^2 + 2\\alpha\\theta, \\; \\theta = \\omega_1 t + \\frac{1}{2}\\alpha t^2, \\; \\theta = \\frac{(\\omega_1 + \\omega_2)t}{2}',
+            plainText:
+              'ω_2 = ω_1 + αt; ω_2^2 = ω_1^2 + 2αθ; θ = ω_1 t + 0.5 α t^2; θ = 0.5*(ω_1 + ω_2)*t',
+            siUnitsSummary: 'ω in rad s^-1, α in rad s^-2, θ in rad, t in s',
+            inDataBooklet: true,
+            level: 'Y13',
+          },
+          {
+            id: 'alevel-3-11-rotation',
+            label: 'Moment of inertia, torque, angular momentum, impulse, work and power',
+            latex:
+              'I = \\sum mr^2, \\; E_{\\text{k}} = \\frac{1}{2}I\\omega^2, \\; T = I\\alpha = Fr, \\; T\\Delta t = \\Delta(I\\omega), \\; W = T\\theta, \\; P = T\\omega',
+            plainText:
+              'I = Σ(m*r^2); E_k = 0.5*I*ω^2; T = I*α = F*r; angular momentum = I*ω; TΔt = Δ(Iω); W = T*θ; P = T*ω',
+            siUnitsSummary: 'I in kg m^2, T in N m, Iω in N m s, W in J, P in W',
             inDataBooklet: true,
             level: 'Y13',
           },
           {
             id: 'alevel-3-11-thermo',
-            label: 'First law of thermodynamics, adiabatic process and Carnot efficiency',
+            label: 'First law, non-flow processes and heat engine efficiencies',
             latex:
-              'Q = \\Delta U + W, \\quad pV^\\gamma = \\text{constant}, \\quad \\eta_{\\max} = \\frac{T_{\\text{H}} - T_{\\text{C}}}{T_{\\text{H}}}',
-            plainText: 'Q = ΔU + W; p * V^γ = constant; η_max = (T_H - T_C) / T_H',
-            siUnitsSummary: 'Q, ΔU, W in J; T_H, T_C in K',
+              'Q = \\Delta U + W, \\; W = p\\Delta V, \\; pV^\\gamma = \\text{constant}, \\; pV = \\text{constant}, \\; \\eta = \\frac{W}{Q_{\\text{H}}} = \\frac{Q_{\\text{H}} - Q_{\\text{C}}}{Q_{\\text{H}}}, \\; \\eta_{\\max} = \\frac{T_{\\text{H}} - T_{\\text{C}}}{T_{\\text{H}}}',
+            plainText:
+              'Q = ΔU + W; W = pΔV; pV^γ = constant; pV = constant; η = W/Q_H = (Q_H - Q_C)/Q_H; η_max = (T_H - T_C)/T_H',
+            siUnitsSummary: 'Q, ΔU, W in J; p in Pa; V in m^3; T_H, T_C in K',
+            inDataBooklet: true,
+            level: 'Y13',
+          },
+          {
+            id: 'alevel-3-11-engine-power-cop',
+            label: 'Engine power relations and refrigerator / heat pump COP',
+            latex:
+              'P_{\\text{friction}} = P_{\\text{ind}} - P_{\\text{brake}}, \\; \\text{COP}_{\\text{ref}} = \\frac{Q_{\\text{C}}}{W} = \\frac{Q_{\\text{C}}}{Q_{\\text{H}} - Q_{\\text{C}}}, \\; \\text{COP}_{\\text{hp}} = \\frac{Q_{\\text{H}}}{W} = \\frac{Q_{\\text{H}}}{Q_{\\text{H}} - Q_{\\text{C}}}',
+            plainText:
+              'P_in = calorific value * fuel flow rate; P_ind = (area of p-V loop)*(cycles s^-1)*(cylinders); P_friction = P_ind - P_brake; COP_ref = Q_C / W = Q_C / (Q_H - Q_C); COP_hp = Q_H / W = Q_H / (Q_H - Q_C)',
+            siUnitsSummary: 'P in W; Q_H, Q_C, W in J; COP dimensionless',
             inDataBooklet: true,
             level: 'Y13',
           },
@@ -1036,7 +1181,7 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
       {
         id: 'alevel-3-12-turning-points',
         code: '3.12',
-        title: 'Option: Turning Points in Physics (Electron Discovery & Special Relativity)',
+        title: 'Option: Turning Points in Physics (Electron Discovery, Wave-Particle Duality & Special Relativity)',
         syllabus: 'alevel',
         level: 'Y13',
         levelsCovered: ['Y13'],
@@ -1044,12 +1189,33 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         canonicalConcepts: ['special-relativity-spacetime'],
         equations: [
           {
-            id: 'alevel-3-12-relativity',
-            label: 'Time dilation, length contraction and relativistic total energy',
+            id: 'alevel-3-12-thomson-millikan',
+            label: 'Electrons in fields (Thomson) and Millikan oil-drop experiment',
             latex:
-              't = \\frac{t_0}{\\sqrt{1 - v^2/c^2}}, \\quad l = l_0\\sqrt{1 - \\frac{v^2}{c^2}}, \\quad E = \\frac{m_0 c^2}{\\sqrt{1 - v^2/c^2}}',
+              'F = \\frac{eV}{d}, \\; F = Bev, \\; r = \\frac{mv}{Be}, \\; \\frac{1}{2}mv^2 = eV, \\; \\frac{QV}{d} = mg, \\; F = 6\\pi\\eta rv',
             plainText:
-              't = t_0 / sqrt(1 - v^2/c^2); l = l_0 sqrt(1 - v^2/c^2); E = m_0 c^2 / sqrt(1 - v^2/c^2)',
+              'F = eV/d; F = Bev; r = mv/(Be); 0.5 mv^2 = eV; QV/d = mg; F = 6πηrv',
+            siUnitsSummary: 'F in N, V in V, d and r in m, B in T, η in Pa s',
+            inDataBooklet: true,
+            level: 'Y13',
+          },
+          {
+            id: 'alevel-3-12-maxwell-debroglie',
+            label: 'Maxwell EM wave speed and accelerated-electron de Broglie wavelength',
+            latex:
+              'c = \\frac{1}{\\sqrt{\\mu_0\\varepsilon_0}}, \\quad \\lambda = \\frac{h}{p} = \\frac{h}{\\sqrt{2meV}}',
+            plainText: 'c = 1 / sqrt(μ_0 * ε_0); λ = h / p = h / sqrt(2*m*e*V)',
+            siUnitsSummary: 'c in m s^-1, λ in m, V in V',
+            inDataBooklet: true,
+            level: 'Y13',
+          },
+          {
+            id: 'alevel-3-12-relativity',
+            label: 'Time dilation, length contraction and relativistic mass-energy',
+            latex:
+              't = \\frac{t_0}{\\sqrt{1 - v^2/c^2}}, \\quad l = l_0\\sqrt{1 - \\frac{v^2}{c^2}}, \\quad E = mc^2 = \\frac{m_0 c^2}{\\sqrt{1 - v^2/c^2}}',
+            plainText:
+              't = t_0 / sqrt(1 - v^2/c^2); l = l_0 sqrt(1 - v^2/c^2); E = mc^2 = m_0 c^2 / sqrt(1 - v^2/c^2)',
             siUnitsSummary: 't in s, l in m, E in J or MeV',
             inDataBooklet: true,
             level: 'Y13',
@@ -1070,7 +1236,7 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
       {
         id: 'alevel-3-13-electronics',
         code: '3.13',
-        title: 'Option: Electronics (Operational Amplifiers, Timing & Digital Logic)',
+        title: 'Option: Electronics (Semiconductors, LC Resonance, Operational Amplifiers, Logic & Communications)',
         syllabus: 'alevel',
         level: 'Y13',
         levelsCovered: ['Y13'],
@@ -1078,18 +1244,49 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         canonicalConcepts: ['kirchhoff-dc-circuits', 'capacitor-rc-decay'],
         equations: [
           {
-            id: 'alevel-3-13-opamp',
-            label: 'Inverting and non-inverting operational amplifier closed-loop voltage gains',
+            id: 'alevel-3-13-lc-resonance',
+            label: 'LC resonant frequency and Q-factor',
             latex:
-              '\\frac{V_{\\text{out}}}{V_{\\text{in}}} = -\\frac{R_{\\text{f}}}{R_{\\text{in}}}\\;(\\text{inverting}), \\quad \\frac{V_{\\text{out}}}{V_{\\text{in}}} = 1 + \\frac{R_{\\text{f}}}{R_1}\\;(\\text{non-inverting})',
+              'f_0 = \\frac{1}{2\\pi\\sqrt{LC}}, \\quad Q = \\frac{f_0}{f_{\\text{B}}}',
+            plainText: 'f_0 = 1 / (2π sqrt(LC)); Q = f_0 / f_B',
+            siUnitsSummary: 'f_0, f_B in Hz; L in H; C in F; Q dimensionless',
+            inDataBooklet: true,
+            level: 'Y13',
+          },
+          {
+            id: 'alevel-3-13-opamp',
+            label: 'Open-loop, inverting and non-inverting operational amplifier gains',
+            latex:
+              'V_{\\text{out}} = A_{\\text{OL}}(V_+ - V_-), \\quad \\frac{V_{\\text{out}}}{V_{\\text{in}}} = -\\frac{R_{\\text{f}}}{R_{\\text{in}}}, \\quad \\frac{V_{\\text{out}}}{V_{\\text{in}}} = 1 + \\frac{R_{\\text{f}}}{R_1}',
             plainText:
-              'V_out / V_in = -R_f / R_in (inverting); V_out / V_in = 1 + R_f / R_1 (non-inverting)',
+              'V_out = A_OL * (V_+ - V_-); V_out / V_in = -R_f / R_in; V_out / V_in = 1 + R_f / R_1',
+            siUnitsSummary: 'V in V, R in Ω, A_OL dimensionless',
+            inDataBooklet: true,
+            level: 'Y13',
+          },
+          {
+            id: 'alevel-3-13-opamp-summing-diff',
+            label: 'Summing and difference operational amplifiers',
+            latex:
+              'V_{\\text{out}} = -R_{\\text{f}}\\left(\\frac{V_1}{R_1} + \\frac{V_2}{R_2} + \\frac{V_3}{R_3} + \\cdots\\right), \\quad V_{\\text{out}} = (V_+ - V_-)\\frac{R_{\\text{f}}}{R_1}',
+            plainText:
+              'V_out = -R_f * (V_1/R_1 + V_2/R_2 + V_3/R_3 + ...); V_out = (V_+ - V_-) * (R_f / R_1)',
             siUnitsSummary: 'V in V, R in Ω',
             inDataBooklet: true,
             level: 'Y13',
           },
+          {
+            id: 'alevel-3-13-am-fm-bandwidth',
+            label: 'AM and FM communication bandwidth requirements',
+            latex:
+              '\\text{bandwidth}_{\\text{AM}} = 2f_{\\text{M}}, \\quad \\text{bandwidth}_{\\text{FM}} = 2(\\Delta f + f_{\\text{M}})',
+            plainText: 'bandwidth (AM) = 2 * f_M; bandwidth (FM) = 2 * (Δf + f_M)',
+            siUnitsSummary: 'bandwidth, f_M, Δf in Hz',
+            inDataBooklet: true,
+            level: 'Y13',
+          },
         ],
-        siUnits: ['V', 'Ω', 'Hz', 'bit s^-1'],
+        siUnits: ['V', 'Ω', 'H', 'F', 'Hz', 'bit s^-1'],
         quantitativeSkills: [
           'Analyse virtual-earth inverting, non-inverting, summing, and difference op-amp circuits, saturation clipping, and gain-bandwidth product.',
         ],
@@ -1106,9 +1303,9 @@ export const ALEVEL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
 export const ALEVEL_PHYSICS_SYLLABUS: SyllabusSpecificationCatalogue = {
   syllabus: 'alevel',
   title: 'UK GCE AS & A-Level Physics (DfE Core + AQA 7407/7408)',
-  awardingBody: 'AQA (with DfE Core, OCR Physics A H556 & Cambridge CIE 9702 overlap notes)',
+  awardingBody: 'AQA (with DfE Core, OCR Physics A H556, Pearson Edexcel 9PH0 & Cambridge CIE 9702 overlap notes)',
   specificationCode: 'AQA-7407-7408',
-  specificationVersion: 'GCE Reformed Linear Specification (Current / 7408)',
+  specificationVersion: 'AQA 7407/7408 Version 1.4 (July 2026) · Data Sheet v1.7',
   levels: ['Y12', 'Y13'],
   papers: ALEVEL_PHYSICS_PAPERS,
   conventions: ALEVEL_PHYSICS_CONVENTIONS,

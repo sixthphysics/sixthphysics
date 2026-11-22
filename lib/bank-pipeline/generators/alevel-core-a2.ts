@@ -58,8 +58,9 @@ function fmtSig(value: number, sigFigs: number, unit?: string): string {
   const sign = value < 0 ? "−" : "";
   const abs = Math.abs(value);
   const rounded = Number(abs.toPrecision(sigFigs));
+  const plain = abs.toPrecision(sigFigs);
   let numStr: string;
-  if (rounded >= 1e4 || rounded < 1e-2) {
+  if (rounded >= 10 ** sigFigs || rounded < 1e-2 || /e[+-]/i.test(plain)) {
     let exp = Math.floor(Math.log10(abs));
     let mant = abs / 10 ** exp;
     if (Number(mant.toPrecision(sigFigs)) >= 10) {
@@ -68,7 +69,7 @@ function fmtSig(value: number, sigFigs: number, unit?: string): string {
     }
     numStr = `${sign}${mant.toPrecision(sigFigs)} × 10${toSup(exp)}`;
   } else {
-    numStr = `${sign}${abs.toPrecision(sigFigs)}`;
+    numStr = `${sign}${plain}`;
   }
   if (!unit) return numStr;
   return unit === "%" || unit === "°" ? `${numStr}${unit}` : `${numStr} ${unit}`;

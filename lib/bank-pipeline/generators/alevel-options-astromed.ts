@@ -60,8 +60,9 @@ function fmtSig(value: number, sf = 3, unit?: string): string {
   const sign = value < 0 ? "-" : "";
   const abs = Math.abs(value);
   const rounded = Number(abs.toPrecision(sf));
+  const plain = abs.toPrecision(sf);
   let numStr: string;
-  if (rounded >= 1e4 || rounded < 1e-2) {
+  if (rounded >= 10 ** sf || rounded < 1e-2 || /e[+-]/i.test(plain)) {
     let exp = Math.floor(Math.log10(abs));
     let mant = abs / 10 ** exp;
     if (Number(mant.toPrecision(sf)) >= 10) {
@@ -70,7 +71,7 @@ function fmtSig(value: number, sf = 3, unit?: string): string {
     }
     numStr = `${sign}${mant.toPrecision(sf)} × 10${toSupInt(exp)}`;
   } else {
-    numStr = `${sign}${abs.toPrecision(sf)}`;
+    numStr = `${sign}${plain}`;
   }
   if (!unit) return numStr;
   return unit === "%" ? `${numStr}%` : `${numStr} ${unit}`;
@@ -78,6 +79,10 @@ function fmtSig(value: number, sf = 3, unit?: string): string {
 
 function fmt3(value: number, unit?: string): string {
   return fmtSig(value, 3, unit);
+}
+
+function fmt3PctTex(value: number): string {
+  return `${fmtSig(value, 3)}\\%`;
 }
 
 function fmt2(value: number, unit?: string): string {
@@ -933,7 +938,7 @@ function populateAstroTelescopeOptics(ctx: BuilderContext): void {
           { code: "M1", criterion: "Subtracts secondary mirror area from primary mirror area.", marks: 1, partId: "c" },
           { code: "A1", criterion: `Correct effective collecting area ${fmt3(eff, "m²")}.`, marks: 1, partId: "c" },
         ],
-        workedSolution: `(a) $M = ${fmt3(m)}$. (b) Blockage $= (0.80/3.20)^2 \\times 100 = ${fmt3(blk, "%")}$. (c) $A_{\\text{eff}} = \\pi(1.60^2 - 0.40^2) = ${fmt3(eff, "m²")}$.`,
+        workedSolution: `(a) $M = ${fmt3(m)}$. (b) Blockage $= (0.80/3.20)^2 \\times 100 = ${fmt3PctTex(blk)}$. (c) $A_{\\text{eff}} = \\pi(1.60^2 - 0.40^2) = ${fmt3(eff, "m²")}$.`,
       };
     },
     planSummary: "Analyse Cassegrain magnification, secondary mirror obstruction percentage, and net area.",
@@ -2351,7 +2356,7 @@ function populateAstroExoplanetsBlackholes(ctx: BuilderContext): void {
       { value: 1.28, rationale: "Doubles the squared radius ratio." },
     ],
     workedSolution: (_q, ans) =>
-      `The fractional intensity dip equals the cross-sectional area ratio $\\frac{\\Delta I}{I} = \\left(\\frac{r_p}{R_s}\\right)^2 = \\left(\\frac{6.40 \\times 10^7}{8.00 \\times 10^8}\\right)^2 = 0.080^2 = 0.00640 = ${ans}$.`,
+      `The fractional intensity dip equals the cross-sectional area ratio $\\frac{\\Delta I}{I} = \\left(\\frac{r_p}{R_s}\\right)^2 = \\left(\\frac{6.40 \\times 10^7}{8.00 \\times 10^8}\\right)^2 = 0.080^2 = 0.00640 = ${ans.replace(/%/g, "\\%")}$.`,
     planSummary: "Calculate exoplanet transit percentage intensity dip from stellar and planetary radii.",
   });
 
@@ -2608,7 +2613,7 @@ function populateAstroExoplanetsBlackholes(ctx: BuilderContext): void {
             targetQuantityKey: "transitDipPercent",
             expectedAnswer: fmt3(dip, "%"),
             workingSteps: [
-              `$\\frac{\\Delta I}{I} = \\left(\\frac{8.00 \\times 10^7}{6.40 \\times 10^8}\\right)^2 = 0.015625 = ${fmt3(dip, "%")}$.`,
+              `$\\frac{\\Delta I}{I} = \\left(\\frac{8.00 \\times 10^7}{6.40 \\times 10^8}\\right)^2 = 0.015625 = ${fmt3PctTex(dip)}$.`,
             ],
           },
           {
@@ -2640,7 +2645,7 @@ function populateAstroExoplanetsBlackholes(ctx: BuilderContext): void {
           { code: "B1", criterion: "States orbital plane must lie almost along our line of sight.", marks: 1, partId: "c" },
           { code: "B1", criterion: "Notes very small transit dip or long wait to confirm periodicity.", marks: 1, partId: "c" },
         ],
-        workedSolution: `(a) Dip $= ${fmt3(dip, "%")}$. (b) $T = ${fmt3(pSec, "s")}$. (c) ${lim}.`,
+        workedSolution: `(a) Dip $= ${fmt3PctTex(dip)}$. (b) $T = ${fmt3(pSec, "s")}$. (c) ${lim}.`,
       };
     },
     planSummary: "Analyse exoplanet transit dip percentage, orbital period in seconds, and detection limits.",
@@ -2760,7 +2765,7 @@ function populateAstroExoplanetsBlackholes(ctx: BuilderContext): void {
             marks: 2,
             targetQuantityKey: "transitDipPercent",
             expectedAnswer: fmt3(dip, "%"),
-            workingSteps: [`$100 \\times (5.00 \\times 10^7 / 7.50 \\times 10^8)^2 = ${fmt3(dip, "%")}$.`],
+            workingSteps: [`$100 \\times (5.00 \\times 10^7 / 7.50 \\times 10^8)^2 = ${fmt3PctTex(dip)}$.`],
           },
           {
             partId: "c",
@@ -2783,7 +2788,7 @@ function populateAstroExoplanetsBlackholes(ctx: BuilderContext): void {
           { code: "B1", criterion: "States star and planet orbit their common centre of mass.", marks: 1, partId: "c" },
           { code: "B1", criterion: "Links line-of-sight wobble to periodic Doppler shift of stellar absorption lines.", marks: 1, partId: "c" },
         ],
-        workedSolution: `(a) $\\Delta\\lambda = ${fmt3(pm, "pm")}$. (b) Dip $= ${fmt3(dip, "%")}$. (c) ${rv}.`,
+        workedSolution: `(a) $\\Delta\\lambda = ${fmt3(pm, "pm")}$. (b) Dip $= ${fmt3PctTex(dip)}$. (c) ${rv}.`,
       };
     },
     planSummary: "Combine radial-velocity Doppler shift and transit photometry calculations for an exoplanet.",
@@ -4096,7 +4101,7 @@ function populateMedUltrasoundAscan(ctx: BuilderContext): void {
       ];
     },
     workedSolution: (_q, ans) =>
-      `$\\frac{I_r}{I_i} = \\left(\\frac{6.84 - 1.63}{6.84 + 1.63}\\right)^2 = \\left(\\frac{5.21}{8.47}\\right)^2 = 0.378 = ${ans}$.`,
+      `$\\frac{I_r}{I_i} = \\left(\\frac{6.84 - 1.63}{6.84 + 1.63}\\right)^2 = \\left(\\frac{5.21}{8.47}\\right)^2 = 0.378 = ${ans.replace(/%/g, "\\%")}$.`,
     planSummary: "Calculate percentage ultrasound intensity reflected at a tissue-bone boundary.",
   });
 
@@ -4163,7 +4168,7 @@ function populateMedUltrasoundAscan(ctx: BuilderContext): void {
     ],
     targetQuantityKey: "crystalThicknessMm",
     unit: "mm",
-    stem: "A diagnostic ultrasound probe uses a piezoelectric crystal that vibrates at its fundamental resonant frequency of 5.00 MHz. If longitudinal waves travel through the crystal at 4200 m s⁻¹, what is the required thickness of the crystal ($\\lambda / 2$)?",
+    stem: "A diagnostic ultrasound probe uses a piezoelectric crystal that vibrates at its first-harmonic resonant frequency of 5.00 MHz. If longitudinal waves travel through the crystal at 4200 m s⁻¹, what is the required thickness of the crystal ($\\lambda / 2$)?",
     distractors: (q) => {
       const mm = numQ(q, "crystalThicknessMm");
       return [
@@ -4349,7 +4354,7 @@ function populateMedUltrasoundAscan(ctx: BuilderContext): void {
             targetQuantityKey: "reflectionPercent",
             expectedAnswer: fmt3(rPct, "%"),
             workingSteps: [
-              `$\\frac{I_r}{I_i} = \\left(\\frac{1.63 \\times 10^6 - 426}{1.63 \\times 10^6 + 426}\\right)^2 = 0.9990 = ${fmt3(rPct, "%")}$.`,
+              `$\\frac{I_r}{I_i} = \\left(\\frac{1.63 \\times 10^6 - 426}{1.63 \\times 10^6 + 426}\\right)^2 = 0.9990 = ${fmt3PctTex(rPct)}$.`,
             ],
           },
           {
@@ -4373,7 +4378,7 @@ function populateMedUltrasoundAscan(ctx: BuilderContext): void {
           { code: "B1", criterion: "States gel displaces air from the skin surface.", marks: 1, partId: "c" },
           { code: "B1", criterion: "Explains gel matches tissue acoustic impedance to minimise reflection.", marks: 1, partId: "c" },
         ],
-        workedSolution: `(a) $Z_1 = ${fmt3(z1)}$, $Z_2 = ${fmt3(z2, "kg m⁻² s⁻¹")}$. (b) Reflected $= ${fmt3(rPct, "%")}$. (c) Gel ${gel}.`,
+        workedSolution: `(a) $Z_1 = ${fmt3(z1)}$, $Z_2 = ${fmt3(z2, "kg m⁻² s⁻¹")}$. (b) Reflected $= ${fmt3PctTex(rPct)}$. (c) Gel ${gel}.`,
       };
     },
     planSummary: "Demonstrate near-total reflection at an air-skin boundary and explain coupling gel matching.",
@@ -4489,7 +4494,7 @@ function populateMedUltrasoundAscan(ctx: BuilderContext): void {
             expectedAnswer: fmt3(rPct, "%"),
             workingSteps: [
               "$Z_1 = 1050 \\times 1540 = 1.617 \\times 10^6\\text{ kg m}^{-2}\\text{ s}^{-1}$; $Z_2 = 950 \\times 1450 = 1.378 \\times 10^6\\text{ kg m}^{-2}\\text{ s}^{-1}$.",
-              `$\\frac{I_r}{I_i} = \\left(\\frac{1.617 - 1.378}{1.617 + 1.378}\\right)^2 = ${fmt3(rPct, "%")}$.`,
+              `$\\frac{I_r}{I_i} = \\left(\\frac{1.617 - 1.378}{1.617 + 1.378}\\right)^2 = ${fmt3PctTex(rPct)}$.`,
             ],
           },
           {
@@ -4499,7 +4504,7 @@ function populateMedUltrasoundAscan(ctx: BuilderContext): void {
             dependsOnPartIds: ["a"],
             targetQuantityKey: "transmissionPercent",
             expectedAnswer: fmt3(tPct, "%"),
-            workingSteps: [`$100\\% - ${fmt3(rPct, "%")} = ${fmt3(tPct, "%")}$.`],
+            workingSteps: [`$100\\% - ${fmt3PctTex(rPct)} = ${fmt3PctTex(tPct)}$.`],
           },
           {
             partId: "c",
@@ -4522,7 +4527,7 @@ function populateMedUltrasoundAscan(ctx: BuilderContext): void {
           { code: "B1", criterion: "States backing block rapidly damps crystal vibrations to create short pulses.", marks: 1, partId: "c" },
           { code: "B1", criterion: "Links short pulse duration to improved axial resolution.", marks: 1, partId: "c" },
         ],
-        workedSolution: `(a) Reflected $= ${fmt3(rPct, "%")}$. (b) Transmitted $= ${fmt3(tPct, "%")}$. (c) Backing block ${bak}.`,
+        workedSolution: `(a) Reflected $= ${fmt3PctTex(rPct)}$. (b) Transmitted $= ${fmt3PctTex(tPct)}$. (c) Backing block ${bak}.`,
       };
     },
     planSummary: "Compute muscle-fat reflection and transmission percentages and explain transducer damping.",
@@ -4734,7 +4739,7 @@ function populateMedXrayAttenuation(ctx: BuilderContext): void {
       ];
     },
     workedSolution: (_q, ans) =>
-      `$\\frac{I}{I_0} = e^{-\\mu x} = e^{-60.0 \\times 0.0250} = e^{-1.50} = 0.223 = ${ans}$.`,
+      `$\\frac{I}{I_0} = e^{-\\mu x} = e^{-60.0 \\times 0.0250} = e^{-1.50} = 0.223 = ${ans.replace(/%/g, "\\%")}$.`,
     planSummary: "Calculate percentage X-ray intensity transmitted through a bone layer.",
   });
 
@@ -5044,7 +5049,7 @@ function populateMedXrayAttenuation(ctx: BuilderContext): void {
             marks: 2,
             targetQuantityKey: "transmissionPercent",
             expectedAnswer: fmt3(tPct, "%"),
-            workingSteps: [`$100 \\times e^{-2500 \\times 0.00150} = ${fmt3(tPct, "%")}$.`],
+            workingSteps: [`$100 \\times e^{-2500 \\times 0.00150} = ${fmt3PctTex(tPct)}$.`],
           },
           {
             partId: "c",
@@ -5065,7 +5070,7 @@ function populateMedXrayAttenuation(ctx: BuilderContext): void {
           { code: "M1", criterion: "Solves $x = \\ln(10) / 2500$.", marks: 1, partId: "c" },
           { code: "A1", criterion: `Correct tenth-value thickness ${fmt3(x10, "mm")}.`, marks: 1, partId: "c" },
         ],
-        workedSolution: `(a) $\\mu_m = ${fmt3(mm, "m² kg⁻¹")}$. (b) Transmitted $= ${fmt3(tPct, "%")}$. (c) $x = ${fmt3(x10, "mm")}$.`,
+        workedSolution: `(a) $\\mu_m = ${fmt3(mm, "m² kg⁻¹")}$. (b) Transmitted $= ${fmt3PctTex(tPct)}$. (c) $x = ${fmt3(x10, "mm")}$.`,
       };
     },
     planSummary: "Evaluate lead shielding mass attenuation, transmission, and tenth-value thickness.",
@@ -5119,7 +5124,7 @@ function populateMedXrayAttenuation(ctx: BuilderContext): void {
             targetQuantityKey: "absorbedPercent",
             expectedAnswer: fmt3(abs, "%"),
             workingSteps: [
-              `Transmitted fraction $= e^{-35.0 \\times 0.0400} = 0.247$; absorbed $= 100(1 - 0.247) = ${fmt3(abs, "%")}$.`,
+              `Transmitted fraction $= e^{-35.0 \\times 0.0400} = 0.247$; absorbed $= 100(1 - 0.247) = ${fmt3PctTex(abs)}$.`,
             ],
           },
           {
@@ -5143,7 +5148,7 @@ function populateMedXrayAttenuation(ctx: BuilderContext): void {
           { code: "B1", criterion: "Explains soft tissues have similar densities / atomic numbers and hence similar $\\mu$.", marks: 1, partId: "c" },
           { code: "B1", criterion: "Explains high-$Z$ barium increases photoelectric absorption to outline the tract.", marks: 1, partId: "c" },
         ],
-        workedSolution: `(a) $x_{1/2} = ${fmt3(hvl, "mm")}$. (b) Absorbed $= ${fmt3(abs, "%")}$. (c) ${ba}.`,
+        workedSolution: `(a) $x_{1/2} = ${fmt3(hvl, "mm")}$. (b) Absorbed $= ${fmt3PctTex(abs)}$. (c) ${ba}.`,
       };
     },
     planSummary: "Compute soft-tissue HVL and absorbed X-ray percentage and explain barium contrast.",
@@ -5402,7 +5407,7 @@ function populateMedNuclearImaging(ctx: BuilderContext): void {
       { value: 50.0, rationale: "Assumes one effective half-life equals 9.0 h." },
     ],
     workedSolution: (_q, ans) =>
-      `$T_E = \\frac{6.00 \\times 18.0}{6.00 + 18.0} = 4.50\\text{ h}$. Since $9.00\\text{ h} = 2 T_E$, the remaining activity is $100 \\times (1/2)^2 = ${ans}$.`,
+      `$T_E = \\frac{6.00 \\times 18.0}{6.00 + 18.0} = 4.50\\text{ h}$. Since $9.00\\text{ h} = 2 T_E$, the remaining activity is $100 \\times (1/2)^2 = ${ans.replace(/%/g, "\\%")}$.`,
     planSummary: "Determine remaining percentage of nuclear tracer activity after two effective half-lives.",
   });
 
@@ -5800,7 +5805,7 @@ function populateMedNuclearImaging(ctx: BuilderContext): void {
             expectedAnswer: `${fmt3(rem, "MBq")} (${fmt3(pct, "%")} of initial dose).`,
             workingSteps: [
               "Number of effective half-lives $= 8.00 / 2.667 = 3.00$.",
-              `$A = 720 \\times (1/2)^3 = ${fmt3(rem, "MBq")}$ ($${fmt3(pct, "%")}$).`,
+              `$A = 720 \\times (1/2)^3 = ${fmt3(rem, "MBq")}$ ($${fmt3PctTex(pct)}$).`,
             ],
           },
         ],
@@ -8341,18 +8346,18 @@ function populateTpMichelsonRelativity(ctx: BuilderContext): void {
     ],
     targetQuantityKey: "relativisticKeMeV",
     unit: "MeV",
-    stem: "In a Bertozzi-type accelerator experiment, electrons (rest energy $m_0 c^2 = 0.512\\text{ MeV}$) reach a speed of $0.9165c$. Calculate the relativistic kinetic energy $E_k = (\\gamma - 1) m_0 c^2$ of each electron in MeV.",
+    stem: "In a Bertozzi-type accelerator experiment, electrons (AQA Data Sheet rest energy $m_0 c^2 = 0.511\\text{ MeV}$) reach a speed of $0.9165c$. Calculate the relativistic kinetic energy $E_k = (\\gamma - 1) m_0 c^2$ of each electron in MeV.",
     distractors: (q) => {
       const tot = numQ(q, "totalEnergyMeV");
       const cls = numQ(q, "classicalKeMeV");
       return [
         { value: tot, rationale: "Calculates total energy gamma m_0 c^2 instead of subtracting rest energy m_0 c^2." },
         { value: cls, rationale: "Uses the invalid non-relativistic formula 0.5 m_0 v^2." },
-        { value: 0.5 * numQ(q, "lorentzFactor") * 0.512 * 0.9165 * 0.9165, rationale: "Uses the incorrect hybrid formula 0.5 (gamma m_0) v^2 instead of (gamma - 1) m_0 c^2." },
+        { value: 0.5 * numQ(q, "lorentzFactor") * 0.511 * 0.9165 * 0.9165, rationale: "Uses the incorrect hybrid formula 0.5 (gamma m_0) v^2 instead of (gamma - 1) m_0 c^2." },
       ];
     },
     workedSolution: (q, ans) =>
-      `$\\gamma = \\frac{1}{\\sqrt{1 - 0.9165^2}} = ${fmt3(numQ(q, "lorentzFactor"))}$. Rest energy $m_0 c^2 = \\frac{9.11 \\times 10^{-31} \\times (3.00 \\times 10^8)^2}{1.60 \\times 10^{-13}} = 0.512\\text{ MeV}$. Thus $E_k = (\\gamma - 1) m_0 c^2 = ${ans}$.`,
+      `$\\gamma = \\frac{1}{\\sqrt{1 - 0.9165^2}} = ${fmt3(numQ(q, "lorentzFactor"))}$. Using the electron rest energy $m_0 c^2 = 0.511\\text{ MeV}$ ($0.510999\\text{ MeV}$ on the AQA Data Sheet), $E_k = (\\gamma - 1) m_0 c^2 = ${ans}$.`,
     planSummary: "Compute Bertozzi relativistic electron kinetic energy in MeV from Lorentz factor and rest energy.",
   });
 
@@ -8370,10 +8375,10 @@ function populateTpMichelsonRelativity(ctx: BuilderContext): void {
     },
     hiddenQuantities: ["speedFractionC", "lorentzFactor"],
     requiredGivens: [
-      { name: "relativisticKeMeV", value: 1.025, unit: "MeV", source: "stem" },
+      { name: "relativisticKeMeV", value: 1.022, unit: "MeV", source: "stem" },
     ],
     targetQuantityKey: "speedFractionC",
-    stem: "An electron ($m_0 c^2 = 0.512\\text{ MeV}$) is accelerated until its relativistic kinetic energy reaches 1.025 MeV (twice its rest energy). Express the electron's speed as a fraction of the speed of light ($v/c$).",
+    stem: "An electron ($m_0 c^2 = 0.511\\text{ MeV}$) is accelerated until its relativistic kinetic energy reaches 1.022 MeV (twice its rest energy). Express the electron's speed as a fraction of the speed of light ($v/c$).",
     distractors: () => [
       { value: 0.866, rationale: "Sets gamma = 2 (forgetting to add rest energy 1 to E_k / m_0 c^2 = 2, so gamma = 3)." },
       { value: 0.889, rationale: "Reports v^2 / c^2 = 8 / 9 without taking the square root." },
@@ -8610,8 +8615,8 @@ function populateTpMichelsonRelativity(ctx: BuilderContext): void {
             expectedAnswer: fmt3(tot, "MeV"),
             workingSteps: [
               `$\\gamma = \\frac{1}{\\sqrt{1 - 0.900^2}} = ${fmt3(g)}$.`,
-              "Rest energy $m_0 c^2 = 8.20 \\times 10^{-14}\\text{ J} = 0.512\\text{ MeV}$.",
-              `$E = \\gamma m_0 c^2 = ${fmt3(g)} \\times 0.512 = ${fmt3(tot, "MeV")}$.`,
+              "Electron rest energy $m_0 c^2 = 0.511\\text{ MeV}$ ($0.510999\\text{ MeV}$ on the AQA Data Sheet).",
+              `$E = \\gamma m_0 c^2 = ${fmt3(g)} \\times 0.511 = ${fmt3(tot, "MeV")}$.`,
             ],
           },
           {
@@ -8621,7 +8626,7 @@ function populateTpMichelsonRelativity(ctx: BuilderContext): void {
             dependsOnPartIds: ["a"],
             targetQuantityKey: "relativisticKeMeV",
             expectedAnswer: fmt3(rKe, "MeV"),
-            workingSteps: [`$E_k = E - m_0 c^2 = ${fmt3(tot)} - 0.512 = ${fmt3(rKe, "MeV")}$.`],
+            workingSteps: [`$E_k = E - m_0 c^2 = ${fmt3(tot)} - 0.511 = ${fmt3(rKe, "MeV")}$.`],
           },
           {
             partId: "c",
@@ -8638,7 +8643,7 @@ function populateTpMichelsonRelativity(ctx: BuilderContext): void {
           { code: "M1", criterion: "Evaluates $\\gamma = 1 / \\sqrt{1 - 0.900^2} = 2.294$.", marks: 1, partId: "a" },
           { code: "M1", criterion: "Computes $E = \\gamma m_0 c^2$ and converts joules to MeV.", marks: 1, partId: "a" },
           { code: "A1", criterion: `Correct total energy ${fmt3(tot, "MeV")}.`, marks: 1, partId: "a" },
-          { code: "M1", criterion: "Subtracts rest energy $0.512\\text{ MeV}$ from total energy.", marks: 1, partId: "b" },
+          { code: "M1", criterion: "Subtracts rest energy $0.511\\text{ MeV}$ from total energy.", marks: 1, partId: "b" },
           { code: "A1", criterion: `Correct relativistic KE ${fmt3(rKe, "MeV")}.`, marks: 1, partId: "b" },
           { code: "M1", criterion: "Computes $\\frac{1}{2} m_0 (0.900c)^2$ and converts to MeV.", marks: 1, partId: "c" },
           { code: "A1", criterion: `Correct classical KE ${fmt3(cKe, "MeV")} noting severe underestimate.`, marks: 1, partId: "c" },

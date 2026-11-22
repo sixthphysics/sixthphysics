@@ -1192,12 +1192,19 @@ export function scopeSvgMarkup(svgMarkup: string, scopeKey: string): string {
     );
   }
 
-  // Ensure proportional scaling inside responsive max-height containers
-  scoped = scoped.replace(/<svg\b([^>]*)>/i, (openTag, attrs: string) => {
-    if (/preserveAspectRatio=/i.test(attrs)) {
-      return openTag;
+  // Ensure proportional scaling inside responsive max-height containers and stamp CC BY-NC-SA 4.0 provenance
+  scoped = scoped.replace(/<svg\b([^>]*)>/i, (_openTag, attrs: string) => {
+    let nextAttrs = attrs;
+    if (!/\bpreserveAspectRatio=/i.test(nextAttrs)) {
+      nextAttrs += ' preserveAspectRatio="xMidYMid meet"';
     }
-    return `<svg${attrs} preserveAspectRatio="xMidYMid meet">`;
+    if (!/\bdata-sp-source=/i.test(nextAttrs)) {
+      nextAttrs += ' data-sp-source="https://sixthphysics.github.io"';
+    }
+    if (!/\bdata-sp-license=/i.test(nextAttrs)) {
+      nextAttrs += ' data-sp-license="CC-BY-NC-SA-4.0"';
+    }
+    return `<svg${nextAttrs}>`;
   });
 
   return scoped;

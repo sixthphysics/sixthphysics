@@ -68,7 +68,11 @@ export const ALEVEL_OPTION_SUBTOPIC_IDS: readonly string[] = optionSubtopicIds;
  * - Sections 1–5 (`alevel-sec1-measurements-errors` through
  *   `alevel-sec5-electricity`, subtopics `3.1`–`3.5`) resolve to
  *   `{"Y12", "Y13"}` because AS / Year 12 content is cumulatively assessed in
- *   full A-Level (Year 13) examinations.
+ *   full A-Level (Year 13) examinations — **except** explicit Year 13
+ *   `3.1` practicals (`subtopicId === "alevel-3-1-si-uncertainties-estimation"`
+ *   with `tag.level === "Y13"`, e.g. log-linearization or Paper 3A AC RMS CRO),
+ *   which resolve strictly to `{"Y13"}` so A2 practical skills never leak into
+ *   AS / Year 12 mocks.
  * - Sections 6–8 (`3.6`–`3.8`) and Options 9–13 (`3.9`–`3.13`) resolve to
  *   `{"Y13"}` only.
  * - Any `"AS"` token is normalized cleanly to `"Y12"`.
@@ -87,6 +91,14 @@ export function resolveEffectiveAlevelLevels(
   }
 
   if (tag.subtopicId) {
+    // Explicit Year 13 Section 3.1 practicals (e.g. log-linearization, Paper 3A AC RMS)
+    // stay strictly in Y13 and never leak into Y12 / AS mocks.
+    if (
+      tag.subtopicId === "alevel-3-1-si-uncertainties-estimation" &&
+      normalizedTagLevel === "Y13"
+    ) {
+      return new Set<string>(["Y13"]);
+    }
     const subLevels = ALEVEL_SUBTOPIC_LEVELS.get(tag.subtopicId);
     if (subLevels) {
       return new Set<string>(subLevels);

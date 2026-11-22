@@ -444,7 +444,7 @@ function finalizeMcqOptions(params: {
       continue;
     }
     if (!isDirectional && cand.numericApprox !== undefined) {
-      const denom = Math.max(Math.abs(correctNumeric), 1e-12);
+      const denom = Math.max(Math.abs(correctNumeric), 1e-35);
       if (Math.abs(cand.numericApprox - correctNumeric) / denom < 0.025) {
         continue;
       }
@@ -488,7 +488,7 @@ function finalizeMcqOptions(params: {
   for (const backup of backupMultipliers) {
     if (selectedDistractors.length >= 3) break;
     const baseVal =
-      Math.abs(correctNumeric) < 1e-12
+      Math.abs(correctNumeric) < 1e-35
         ? 150 * backup.factor
         : (isDirectional ? Math.abs(correctNumeric) : correctNumeric) *
           backup.factor;

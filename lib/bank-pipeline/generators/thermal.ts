@@ -1765,7 +1765,16 @@ function buildIsobaricIsochoricOpenFirstLaw(
           };
 
   const sol = solveThermodynamicProcess(spec);
-  const hasNcuk = syllabi.some((s) => s.syllabus === "ncuk");
+  // Keep NCUK work-ON-gas (ΔU = ΔQ + ΔW) strictly separated from AQA Option 3.11 / IB HL work-BY-gas (Q = ΔU + W)
+  const ncukOnlyTags = syllabi.filter((s) => s.syllabus === "ncuk");
+  const workByGasTags = syllabi.filter((s) => s.syllabus !== "ncuk");
+  const effectiveSyllabi =
+    ncukOnlyTags.length > 0 && workByGasTags.length > 0
+      ? variantIndex % 3 === 1
+        ? ncukOnlyTags
+        : workByGasTags
+      : syllabi;
+  const hasNcuk = effectiveSyllabi.some((s) => s.syllabus === "ncuk");
   const hiddenQuantities = [
     "netWorkJ",
     "totalWorkJ",
@@ -1799,7 +1808,13 @@ function buildIsobaricIsochoricOpenFirstLaw(
 
   if (format === "mcq") {
     const targetKey =
-      mode === 0 ? "leg:0:heatJ" : mode === 1 ? "leg:0:workOnGasJ" : "netHeatJ";
+      mode === 0
+        ? "leg:0:heatJ"
+        : mode === 1
+          ? hasNcuk
+            ? "leg:0:workOnGasJ"
+            : "leg:0:workJ"
+          : "netHeatJ";
     const truth = sol.quantities[targetKey];
 
     const stems =
@@ -1811,16 +1826,22 @@ function buildIsobaricIsochoricOpenFirstLaw(
               `Inside ${apparatus}, ${fmtDatum(moles)} mol of monatomic ideal gas is heated at a steady pressure of ${fmtDatum(pHigh)} Pa so that its volume increases from ${fmtDatum(vLow)} m³ to ${fmtDatum(vHigh)} m³. Using ΔU = ΔQ + ΔW (work done on the gas positive), what total thermal energy ΔQ must be transferred into the gas?`,
             ]
           : [
-              `A sample of ${fmtDatum(moles)} mol of an ideal monatomic gas in ${apparatus} expands isobarically at constant pressure ${fmtDatum(pHigh)} Pa from volume ${fmtDatum(vLow)} m³ (state A) to ${fmtDatum(vHigh)} m³ (state B). Taking thermal energy supplied to the gas and work done by the gas as positive, how much thermal energy Q is supplied to the gas during A → B?`,
-              `On the P–V diagram, ${fmtDatum(moles)} mol of monatomic ideal gas inside ${apparatus} undergoes a constant-pressure expansion at ${fmtDatum(pHigh)} Pa from V_A = ${fmtDatum(vLow)} m³ to V_B = ${fmtDatum(vHigh)} m³. Defining heat transferred into the gas as positive (with expansion work done by the gas positive), calculate Q for process A → B.`,
-              `Inside ${apparatus}, ${fmtDatum(moles)} mol of monatomic ideal gas is heated at a steady pressure of ${fmtDatum(pHigh)} Pa so that its volume increases from ${fmtDatum(vLow)} m³ to ${fmtDatum(vHigh)} m³. What total thermal energy must be transferred into the gas (heat into gas positive)?`,
+              `A sample of ${fmtDatum(moles)} mol of an ideal monatomic gas in ${apparatus} expands isobarically at constant pressure ${fmtDatum(pHigh)} Pa from volume ${fmtDatum(vLow)} m³ (state A) to ${fmtDatum(vHigh)} m³ (state B). Using Q = ΔU + W (thermal energy supplied to the gas and work done by the gas positive), how much thermal energy Q is supplied to the gas during A → B?`,
+              `On the P–V diagram, ${fmtDatum(moles)} mol of monatomic ideal gas inside ${apparatus} undergoes a constant-pressure expansion at ${fmtDatum(pHigh)} Pa from V_A = ${fmtDatum(vLow)} m³ to V_B = ${fmtDatum(vHigh)} m³. Using Q = ΔU + W with heat transferred into the gas and expansion work done by the gas positive, calculate Q for process A → B.`,
+              `Inside ${apparatus}, ${fmtDatum(moles)} mol of monatomic ideal gas is heated at a steady pressure of ${fmtDatum(pHigh)} Pa so that its volume increases from ${fmtDatum(vLow)} m³ to ${fmtDatum(vHigh)} m³. Using Q = ΔU + W (work done by the gas positive), what total thermal energy Q must be transferred into the gas?`,
             ]
         : mode === 1
-          ? [
-              `In ${apparatus}, ${fmtDatum(moles)} mol of monatomic ideal gas is compressed at constant pressure ${fmtDatum(pHigh)} Pa from an initial volume of ${fmtDatum(vHigh)} m³ (state A) to a final volume of ${fmtDatum(vLow)} m³ (state B). Taking work done on the gas as positive, what is the work done on the gas during this compression?`,
-              `The P–V graph shows an isobaric compression of ${fmtDatum(moles)} mol of ideal monatomic gas inside ${apparatus} at ${fmtDatum(pHigh)} Pa from V_A = ${fmtDatum(vHigh)} m³ to V_B = ${fmtDatum(vLow)} m³. Using the sign convention where work done on the gas is positive, determine the compression work done on the gas.`,
-              `An external actuator compresses ${fmtDatum(moles)} mol of monatomic ideal gas in ${apparatus} isobarically at ${fmtDatum(pHigh)} Pa from ${fmtDatum(vHigh)} m³ down to ${fmtDatum(vLow)} m³. How much mechanical work is done on the gas (work on gas positive)?`,
-            ]
+          ? hasNcuk
+            ? [
+                `In ${apparatus}, ${fmtDatum(moles)} mol of monatomic ideal gas is compressed at constant pressure ${fmtDatum(pHigh)} Pa from an initial volume of ${fmtDatum(vHigh)} m³ (state A) to a final volume of ${fmtDatum(vLow)} m³ (state B). Taking work done on the gas as positive, what is the work done on the gas during this compression?`,
+                `The P–V graph shows an isobaric compression of ${fmtDatum(moles)} mol of ideal monatomic gas inside ${apparatus} at ${fmtDatum(pHigh)} Pa from V_A = ${fmtDatum(vHigh)} m³ to V_B = ${fmtDatum(vLow)} m³. Using the sign convention where work done on the gas is positive, determine the compression work done on the gas.`,
+                `An external actuator compresses ${fmtDatum(moles)} mol of monatomic ideal gas in ${apparatus} isobarically at ${fmtDatum(pHigh)} Pa from ${fmtDatum(vHigh)} m³ down to ${fmtDatum(vLow)} m³. How much mechanical work is done on the gas (work on gas positive)?`,
+              ]
+            : [
+                `In ${apparatus}, ${fmtDatum(moles)} mol of monatomic ideal gas is compressed at constant pressure ${fmtDatum(pHigh)} Pa from an initial volume of ${fmtDatum(vHigh)} m³ (state A) to a final volume of ${fmtDatum(vLow)} m³ (state B). Using W = pΔV (work done by the gas positive), what is the signed mechanical work W done by the gas during this compression?`,
+                `The P–V graph shows an isobaric compression of ${fmtDatum(moles)} mol of ideal monatomic gas inside ${apparatus} at ${fmtDatum(pHigh)} Pa from V_A = ${fmtDatum(vHigh)} m³ to V_B = ${fmtDatum(vLow)} m³. Taking work done by the gas as positive (W = pΔV), determine the work W done by the gas.`,
+                `An external actuator compresses ${fmtDatum(moles)} mol of monatomic ideal gas in ${apparatus} isobarically at ${fmtDatum(pHigh)} Pa from ${fmtDatum(vHigh)} m³ down to ${fmtDatum(vLow)} m³. Calculate the signed mechanical work W = p(V_B − V_A) done by the gas.`,
+              ]
           : hasNcuk
             ? [
                 `As shown on the P–V diagram, ${fmtDatum(moles)} mol of an ideal monatomic gas in ${apparatus} starts at state A (${fmtDatum(pLow)} Pa, ${fmtDatum(vLow)} m³), is heated isochorically to ${fmtDatum(pHigh)} Pa at state B, and then expands isobarically to ${fmtDatum(vHigh)} m³ at state C. Using ΔU = ΔQ + ΔW (heat supplied to the gas and work done on the gas positive), what is the total thermal energy ΔQ supplied to the gas along A → B → C?`,
@@ -1828,9 +1849,9 @@ function buildIsobaricIsochoricOpenFirstLaw(
                 `A monatomic ideal gas (${fmtDatum(moles)} mol) in ${apparatus} transitions from state A (${fmtDatum(pLow)} Pa, ${fmtDatum(vLow)} m³) to state B (${fmtDatum(pHigh)} Pa, ${fmtDatum(vLow)} m³) and then to state C (${fmtDatum(pHigh)} Pa, ${fmtDatum(vHigh)} m³). Defining work done on the gas as positive (ΔU = ΔQ + ΔW), calculate the total thermal energy ΔQ absorbed by the gas over A → B → C.`,
               ]
             : [
-                `As shown on the P–V diagram, ${fmtDatum(moles)} mol of an ideal monatomic gas in ${apparatus} starts at state A (${fmtDatum(pLow)} Pa, ${fmtDatum(vLow)} m³), is heated isochorically to ${fmtDatum(pHigh)} Pa at state B, and then expands isobarically to ${fmtDatum(vHigh)} m³ at state C. Taking heat supplied to the gas and work done by the gas as positive, what is the total thermal energy Q supplied to the gas along A → B → C?`,
-                `Inside ${apparatus}, ${fmtDatum(moles)} mol of monatomic ideal gas follows the two-leg path A → B → C: constant-volume heating at ${fmtDatum(vLow)} m³ from ${fmtDatum(pLow)} Pa to ${fmtDatum(pHigh)} Pa, followed by constant-pressure expansion at ${fmtDatum(pHigh)} Pa to ${fmtDatum(vHigh)} m³. Find the net heat transferred into the gas (heat into gas positive).`,
-                `A monatomic ideal gas (${fmtDatum(moles)} mol) in ${apparatus} transitions from state A (${fmtDatum(pLow)} Pa, ${fmtDatum(vLow)} m³) to state B (${fmtDatum(pHigh)} Pa, ${fmtDatum(vLow)} m³) and then to state C (${fmtDatum(pHigh)} Pa, ${fmtDatum(vHigh)} m³). Defining expansion work done by the gas as positive, calculate the total thermal energy absorbed by the gas over A → B → C.`,
+                `As shown on the P–V diagram, ${fmtDatum(moles)} mol of an ideal monatomic gas in ${apparatus} starts at state A (${fmtDatum(pLow)} Pa, ${fmtDatum(vLow)} m³), is heated isochorically to ${fmtDatum(pHigh)} Pa at state B, and then expands isobarically to ${fmtDatum(vHigh)} m³ at state C. Using Q = ΔU + W (heat supplied to the gas and work done by the gas positive), what is the total thermal energy Q supplied to the gas along A → B → C?`,
+                `Inside ${apparatus}, ${fmtDatum(moles)} mol of monatomic ideal gas follows the two-leg path A → B → C: constant-volume heating at ${fmtDatum(vLow)} m³ from ${fmtDatum(pLow)} Pa to ${fmtDatum(pHigh)} Pa, followed by constant-pressure expansion at ${fmtDatum(pHigh)} Pa to ${fmtDatum(vHigh)} m³. Using Q = ΔU + W with work done by the gas positive, find the net heat Q transferred into the gas.`,
+                `A monatomic ideal gas (${fmtDatum(moles)} mol) in ${apparatus} transitions from state A (${fmtDatum(pLow)} Pa, ${fmtDatum(vLow)} m³) to state B (${fmtDatum(pHigh)} Pa, ${fmtDatum(vLow)} m³) and then to state C (${fmtDatum(pHigh)} Pa, ${fmtDatum(vHigh)} m³). Defining expansion work done by the gas as positive (Q = ΔU + W), calculate the total thermal energy Q absorbed by the gas over A → B → C.`,
               ];
 
     const stem = stems[variantIndex % stems.length];
@@ -1839,6 +1860,7 @@ function buildIsobaricIsochoricOpenFirstLaw(
     }
 
     const dV = vHigh - vLow;
+    const mode1Sign = hasNcuk ? 1 : -1;
     const distractors: DistractorCandidate[] =
       mode === 0
         ? [
@@ -1861,30 +1883,30 @@ function buildIsobaricIsochoricOpenFirstLaw(
               value: 0.5 * pHigh * dV,
               rationale: hasNcuk
                 ? "Reverses the work sign in ΔU = ΔQ + ΔW, adding negative expansion work ΔW instead of subtracting ΔW (computing ΔU + ΔW = (3/2 − 1) P ΔV)."
-                : "Reverses the work sign in the first law, evaluating Q = ΔU − W_by = (3/2 − 1) P ΔV.",
+                : "Reverses the work sign in Q = ΔU + W, evaluating ΔU − W = (3/2 − 1) P ΔV.",
             },
           ]
         : mode === 1
           ? [
               {
-                value: 1.5 * pHigh * dV,
+                value: mode1Sign * 1.5 * pHigh * dV,
                 rationale:
-                  "Calculates the magnitude of internal energy change |ΔU| = (3/2) P |ΔV| instead of boundary work P |ΔV|.",
+                  "Calculates internal energy change (3/2) P ΔV instead of boundary work P ΔV.",
               },
               {
-                value: 2.5 * pHigh * dV,
+                value: mode1Sign * 2.5 * pHigh * dV,
                 rationale:
-                  "Calculates the total heat rejected |Q| = (5/2) P |ΔV| rather than the mechanical work done on the gas.",
+                  "Calculates the total heat transfer (5/2) P ΔV rather than the mechanical boundary work.",
               },
               {
-                value: pHigh * vHigh,
+                value: mode1Sign * pHigh * vHigh,
                 rationale:
-                  "Multiplies pressure by initial volume V_A instead of the volume change |V_B − V_A|.",
+                  "Multiplies pressure by initial volume V_A instead of the volume change (V_B − V_A).",
               },
               {
-                value: pHigh * vLow,
+                value: mode1Sign * pHigh * vLow,
                 rationale:
-                  "Multiplies pressure by final volume V_B instead of the volume change |V_B − V_A|.",
+                  "Multiplies pressure by final volume V_B instead of the volume change (V_B − V_A).",
               },
             ]
           : [
@@ -1897,7 +1919,7 @@ function buildIsobaricIsochoricOpenFirstLaw(
                 value: sol.quantities.totalDeltaUJ - sol.quantities.netWorkJ,
                 rationale: hasNcuk
                   ? "Reverses the sign of expansion work ΔW in ΔU = ΔQ + ΔW, adding the negative ΔW instead of evaluating ΔQ = ΔU − ΔW."
-                  : "Subtracts the positive expansion work done by the gas instead of adding Q = ΔU + W_by.",
+                  : "Subtracts the positive expansion work done by the gas instead of adding Q = ΔU + W.",
               },
               {
                 value: (pHigh * vHigh - pLow * vLow) + pHigh * dV,
@@ -1919,19 +1941,21 @@ function buildIsobaricIsochoricOpenFirstLaw(
       mode === 0
         ? hasNcuk
           ? `Work done on the gas during expansion is ΔW = −P(V_B − V_A) = −${fmtDatum(pHigh)} × (${fmtDatum(vHigh)} − ${fmtDatum(vLow)}) = -${formatThermalValue(pHigh * dV, 4)} J. For a monatomic ideal gas, ΔU = (3/2) P ΔV = ${formatThermalValue(1.5 * pHigh * dV, 4)} J. By the first law ΔU = ΔQ + ΔW, thermal energy supplied is ΔQ = ΔU − ΔW = (5/2) P ΔV = ${ans}.`
-          : `Work done by the gas W_by = P(V_B − V_A) = ${fmtDatum(pHigh)} × (${fmtDatum(vHigh)} − ${fmtDatum(vLow)}) = ${formatThermalValue(pHigh * dV, 4)} J. For a monatomic ideal gas, ΔU = (3/2) P ΔV = ${formatThermalValue(1.5 * pHigh * dV, 4)} J. By the first law, Q = ΔU + W_by = (5/2) P ΔV = ${ans}.`
+          : `Work done by the gas W = P(V_B − V_A) = ${fmtDatum(pHigh)} × (${fmtDatum(vHigh)} − ${fmtDatum(vLow)}) = ${formatThermalValue(pHigh * dV, 4)} J. For a monatomic ideal gas, ΔU = (3/2) P ΔV = ${formatThermalValue(1.5 * pHigh * dV, 4)} J. By the first law Q = ΔU + W, Q = (5/2) P ΔV = ${ans}.`
         : mode === 1
-          ? `During isobaric compression from ${fmtDatum(vHigh)} m³ to ${fmtDatum(vLow)} m³ at ${fmtDatum(pHigh)} Pa, work done on the gas ΔW = W_on = −P(V_B − V_A) = ${fmtDatum(pHigh)} × (${fmtDatum(vHigh)} − ${fmtDatum(vLow)}) = ${ans}.`
+          ? hasNcuk
+            ? `During isobaric compression from ${fmtDatum(vHigh)} m³ to ${fmtDatum(vLow)} m³ at ${fmtDatum(pHigh)} Pa, work done on the gas ΔW = −P(V_B − V_A) = ${fmtDatum(pHigh)} × (${fmtDatum(vHigh)} − ${fmtDatum(vLow)}) = ${ans}.`
+            : `During isobaric compression from ${fmtDatum(vHigh)} m³ to ${fmtDatum(vLow)} m³ at ${fmtDatum(pHigh)} Pa, work done by the gas W = P(V_B − V_A) = ${fmtDatum(pHigh)} × (${fmtDatum(vLow)} − ${fmtDatum(vHigh)}) = ${ans}.`
           : hasNcuk
             ? `Along A → B → C, work done on the gas is ΔW = 0 − P_B(V_C − V_B) = -${formatThermalValue(sol.quantities.netWorkJ, 4)} J. Total internal energy change ΔU = (3/2)(P_C V_C − P_A V_A) = ${formatThermalValue(sol.quantities.totalDeltaUJ, 4)} J. By the first law ΔU = ΔQ + ΔW, thermal energy supplied is ΔQ = ΔU − ΔW = ${ans}.`
-            : `Along A → B → C, work done by the gas is W_by = 0 + P_B(V_C − V_B) = ${formatThermalValue(sol.quantities.netWorkJ, 4)} J. Total internal energy change ΔU = (3/2)(P_C V_C − P_A V_A) = ${formatThermalValue(sol.quantities.totalDeltaUJ, 4)} J. Hence Q = ΔU + W_by = ${ans}.`;
+            : `Along A → B → C, work done by the gas is W = 0 + P_B(V_C − V_B) = ${formatThermalValue(sol.quantities.netWorkJ, 4)} J. Total internal energy change ΔU = (3/2)(P_C V_C − P_A V_A) = ${formatThermalValue(sol.quantities.totalDeltaUJ, 4)} J. By the first law Q = ΔU + W, Q = ${ans}.`;
 
     return {
       id,
       conceptId: "ideal-gas-pv-cycles",
       templateArchetype: "isobaric-isochoric-open-first-law",
       seed,
-      syllabi,
+      syllabi: effectiveSyllabi,
       format: "mcq",
       difficulty,
       domain: "thermal",
@@ -2036,7 +2060,7 @@ function buildIsobaricIsochoricOpenFirstLaw(
       workingSteps: [
         hasNcuk
           ? `By the first law of thermodynamics (ΔU = ΔQ + ΔW), ΔQ = ΔU_AC − ΔW = ${formatThermalValue(sol.quantities.totalDeltaUJ, 4)} − (${formatThermalValue(sol.quantities["leg:1:workOnGasJ"], 4)}) = ${qAns}.`
-          : `By the first law of thermodynamics, Q = ΔU_AC + W_by = ${formatThermalValue(sol.quantities.totalDeltaUJ, 4)} + ${formatThermalValue(sol.quantities.netWorkJ, 4)} = ${qAns}.`,
+          : `By the first law of thermodynamics (Q = ΔU + W), Q = ΔU_AC + W = ${formatThermalValue(sol.quantities.totalDeltaUJ, 4)} + ${formatThermalValue(sol.quantities.netWorkJ, 4)} = ${qAns}.`,
       ],
     },
   ];
@@ -2046,7 +2070,7 @@ function buildIsobaricIsochoricOpenFirstLaw(
     conceptId: "ideal-gas-pv-cycles",
     templateArchetype: "isobaric-isochoric-open-first-law",
     seed,
-    syllabi,
+    syllabi: effectiveSyllabi,
     format: "structured",
     difficulty,
     domain: "thermal",
@@ -2069,7 +2093,7 @@ function buildIsobaricIsochoricOpenFirstLaw(
     parts,
     workedSolution: hasNcuk
       ? `(a) Work is done only along B → C: ΔW = −${fmtDatum(pHigh)}(${fmtDatum(vHigh)} − ${fmtDatum(vLow)}) = ${wOnAns}. (b) ΔU_AC = (3/2)(P_C V_C − P_A V_A) = ${duAns}. (c) By ΔU = ΔQ + ΔW, total heat supplied ΔQ = ΔU_AC − ΔW = ${qAns}.`
-      : `(a) Work is done only along B → C: W_by = ${fmtDatum(pHigh)}(${fmtDatum(vHigh)} − ${fmtDatum(vLow)}) = ${wAns}. (b) ΔU_AC = (3/2)(P_C V_C − P_A V_A) = ${duAns}. (c) Total heat supplied Q = ΔU_AC + W_by = ${qAns}.`,
+      : `(a) Work is done only along B → C: W = ${fmtDatum(pHigh)}(${fmtDatum(vHigh)} − ${fmtDatum(vLow)}) = ${wAns}. (b) ΔU_AC = (3/2)(P_C V_C − P_A V_A) = ${duAns}. (c) By Q = ΔU + W, total heat supplied Q = ΔU_AC + W = ${qAns}.`,
     markScheme: hasNcuk
       ? [
           ...buildTwoMarkPartScheme("a", "Identifies ΔW_AB = 0 and computes ΔW = −P_B(V_C − V_B).", wOnAns),
@@ -2079,7 +2103,7 @@ function buildIsobaricIsochoricOpenFirstLaw(
       : [
           ...buildTwoMarkPartScheme("a", "Identifies W_AB = 0 and computes P_B(V_C − V_B).", wAns),
           ...buildTwoMarkPartScheme("b", "Applies ΔU = (3/2)(P_C V_C − P_A V_A).", duAns),
-          ...buildTwoMarkPartScheme("c", "Sums ΔU_AC and W_by to obtain total heat supplied.", qAns),
+          ...buildTwoMarkPartScheme("c", "Applies Q = ΔU + W (summing ΔU_AC and W) to obtain total heat supplied.", qAns),
         ],
     totalMarks: 6,
     generatorModel,
@@ -2435,18 +2459,14 @@ function buildAdiabaticMonatomicProcess(
 
   if (format === "mcq") {
     const askPressure = variantIndex % 2 === 0;
-    const targetKey = askPressure
-      ? "state:B:pressurePa"
-      : isCompression
-        ? "leg:0:workOnGasJ"
-        : "leg:0:workJ";
+    const targetKey = askPressure ? "state:B:pressurePa" : "leg:0:workJ";
     const targetUnit = askPressure ? "Pa" : "J";
     const truth = sol.quantities[targetKey];
 
     const actionWord = isCompression ? "compressed" : "expanded";
     const workAsk = isCompression
-      ? "Taking work done on the gas as positive, how much mechanical work is done on the gas during A → B?"
-      : "Taking work done by the gas as positive, how much mechanical work is done by the gas during A → B?";
+      ? "Using Q = ΔU + W (work done by the gas positive), what is the signed mechanical work W done by the gas during A → B?"
+      : "Using Q = ΔU + W (work done by the gas positive), how much mechanical work W is done by the gas during A → B?";
 
     const stems = [
       `Inside ${apparatus}, ${fmtDatum(moles)} mol of an ideal monatomic gas (adiabatic index γ = 5/3) initially at P_A = ${fmtDatum(pInit)} Pa and V_A = ${fmtDatum(vA)} m³ is reversibly and adiabatically ${actionWord} to V_B = ${fmtDatum(vB)} m³. Take R = 8.31 J mol⁻¹ K⁻¹. ${askPressure ? "What is the final pressure P_B in state B?" : workAsk}`,
@@ -2459,6 +2479,7 @@ function buildAdiabaticMonatomicProcess(
     }
 
     const pB = sol.quantities["state:B:pressurePa"];
+    const workSign = isCompression ? -1 : 1;
     const distractors: DistractorCandidate[] = askPressure
       ? [
           {
@@ -2484,19 +2505,19 @@ function buildAdiabaticMonatomicProcess(
         ]
       : [
           {
-            value: Math.abs(pInit * vA - pB * vB),
+            value: workSign * Math.abs(pInit * vA - pB * vB),
             rationale:
-              "Omits the 3/2 factor in |ΔU| = (3/2)|P_B V_B − P_A V_A| when applying Q = 0 => |W| = |ΔU|.",
+              "Omits the 3/2 factor in W = −ΔU = (3/2)(P_A V_A − P_B V_B) when applying Q = ΔU + W with Q = 0.",
           },
           {
-            value: pInit * Math.abs(vB - vA),
+            value: workSign * pInit * Math.abs(vB - vA),
             rationale:
-              "Treats pressure as constant at P_A, computing P_A |V_B − V_A| instead of adiabatic work.",
+              "Treats pressure as constant at P_A, computing P_A (V_B − V_A) instead of adiabatic work.",
           },
           {
-            value: pInit * vA * Math.abs(Math.log(vB / vA)),
+            value: workSign * pInit * vA * Math.abs(Math.log(vB / vA)),
             rationale:
-              "Uses the isothermal work formula P_A V_A |ln(V_B / V_A)| instead of adiabatic work.",
+              "Uses the isothermal work formula P_A V_A ln(V_B / V_A) instead of adiabatic work.",
           },
         ];
 
@@ -2531,11 +2552,11 @@ function buildAdiabaticMonatomicProcess(
       targetQuantityKey: targetKey,
       workedSolution: askPressure
         ? `For a monatomic adiabatic process, P_B = P_A (V_A / V_B)^(5/3) = ${fmtDatum(pInit)} × (${fmtDatum(vA)} / ${fmtDatum(vB)})^(5/3) = ${ans}.`
-        : `First find P_B = P_A (V_A / V_B)^(5/3) = ${formatThermalValue(pB, 4)} Pa. Since Q = 0 in an adiabatic process, ${isCompression ? "W_on = +ΔU = (3/2)(P_B V_B − P_A V_A)" : "W_by = −ΔU = (3/2)(P_A V_A − P_B V_B)"} = ${ans}.`,
+        : `First find P_B = P_A (V_A / V_B)^(5/3) = ${formatThermalValue(pB, 4)} Pa. Since Q = 0 in Q = ΔU + W, work done by the gas is W = −ΔU = (3/2)(P_A V_A − P_B V_B) = ${ans}.`,
       markScheme: [
         {
           code: "A1",
-          criterion: `Applies P V^(5/3) = const ${askPressure ? "" : "and Q = 0 "}to obtain ${ans} (${mcq.correctLabel}).`,
+          criterion: `Applies P V^(5/3) = const ${askPressure ? "" : "and Q = ΔU + W with Q = 0 "}to obtain ${ans} (${mcq.correctLabel}).`,
           marks: 1,
         },
       ],
@@ -2544,11 +2565,11 @@ function buildAdiabaticMonatomicProcess(
     };
   }
 
-  // Structured Paper 2
-  const workKey = isCompression ? "leg:0:workOnGasJ" : "leg:0:workJ";
+  // Structured Paper 2 (strict Q = ΔU + W, work done BY gas, matching AQA Option 3.11 & IB HL B.4)
+  const workKey = "leg:0:workJ";
   const workDirPhrase = isCompression
-    ? "work done on the gas (taking work done on the gas as positive)"
-    : "work done by the gas (taking work done by the gas as positive)";
+    ? "signed mechanical work W done by the gas (using Q = ΔU + W, work done by the gas positive)"
+    : "mechanical work W done by the gas (using Q = ΔU + W, work done by the gas positive)";
 
   const structStems = [
     `Inside ${apparatus}, ${fmtDatum(moles)} mol of an ideal monatomic gas (γ = 5/3) is thermally insulated from its surroundings and undergoes a reversible adiabatic ${isCompression ? "compression" : "expansion"} from state A (P_A = ${fmtDatum(pInit)} Pa, V_A = ${fmtDatum(vA)} m³) to state B of volume V_B = ${fmtDatum(vB)} m³. Take R = 8.31 J mol⁻¹ K⁻¹.`,
@@ -2595,10 +2616,8 @@ function buildAdiabaticMonatomicProcess(
       targetQuantityKey: workKey,
       expectedAnswer: wAns,
       workingSteps: [
-        "For an adiabatic process, Q = 0.",
-        isCompression
-          ? `W_on = ΔU = (3/2)(P_B V_B − P_A V_A) = ${wAns}.`
-          : `W_by = −ΔU = (3/2)(P_A V_A − P_B V_B) = ${wAns}.`,
+        "For an adiabatic process, Q = 0, so Q = ΔU + W gives W = −ΔU.",
+        `W = −ΔU = (3/2)(P_A V_A − P_B V_B) = ${wAns}.`,
       ],
     },
   ];
@@ -2627,11 +2646,11 @@ function buildAdiabaticMonatomicProcess(
     },
     stem,
     parts,
-    workedSolution: `(a) P_B = P_A (V_A / V_B)^(5/3) = ${pBAns}. (b) T_B = P_B V_B / (nR) = ${tBAns}. (c) With Q = 0, ${isCompression ? "W_on = ΔU" : "W_by = −ΔU"} = ${wAns}.`,
+    workedSolution: `(a) P_B = P_A (V_A / V_B)^(5/3) = ${pBAns}. (b) T_B = P_B V_B / (nR) = ${tBAns}. (c) With Q = 0 in Q = ΔU + W, work done by the gas W = −ΔU = ${wAns}.`,
     markScheme: [
       ...buildTwoMarkPartScheme("a", "Uses P_A V_A^(5/3) = P_B V_B^(5/3).", pBAns),
       ...buildTwoMarkPartScheme("b", "Uses T_B = P_B V_B / (nR) or T_A (V_A / V_B)^(2/3).", tBAns),
-      ...buildTwoMarkPartScheme("c", "Sets Q = 0 and evaluates |(3/2)(P_B V_B − P_A V_A)|.", wAns),
+      ...buildTwoMarkPartScheme("c", "Sets Q = 0 in Q = ΔU + W and evaluates W = (3/2)(P_A V_A − P_B V_B).", wAns),
     ],
     totalMarks: 6,
     generatorModel,
@@ -5326,7 +5345,7 @@ const ARCHETYPE_REGISTRATIONS: readonly ArchetypeRegistration[] = [
     policy: {
       ibForceHlOnly: true,
       ibSubtopicOverride: "ib-b4-thermodynamics",
-      alevelSubtopicOverride: "alevel-3-6-2-thermal-physics",
+      alevelSubtopicOverride: "alevel-3-11-engineering-physics",
       ncukSubtopicOverride: "ncuk-ac3-3",
     },
     build: buildIsobaricIsochoricOpenFirstLaw,

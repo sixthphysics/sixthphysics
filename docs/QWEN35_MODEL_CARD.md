@@ -297,6 +297,12 @@ step2_json = generate_turn(messages, max_new_tokens=1400)
 - **Residual Failure Concentrations:** Unseen-family Step 1 failures concentrate in schema-strict domains (`quantum-nuclear` transition level-ID formatting and `thermal` phase/heat-capacity validation), while Step 2 failures concentrate in `graphs` and multi-part `structured` items (`ground-truth-mismatch` and `mark-sum-mismatch`).
 - **Verification Environment Note:** All weights and rollouts were verified on Modal H100 (`vLLM` + `bfloat16`); local adapter safetensors integrity (`256` tensors, `0` NaN/Inf) and all `22/22` benchmark reports were independently verified on CPU while the local workstation operated in iGPU (`uni-battery`) mode.
 
+## Licensing
+
+- **Model weights (`d4ydy/sixthphysics-qwen3.5-9b-lora` and `d4ydy/sixthphysics-qwen3.5-9b-GGUF`):** Released under **Apache-2.0**, matching the base model `Qwen/Qwen3.5-9B`.
+- **SixthPhysics source code & deterministic TypeScript physics/SVG solver ([`sixthphysics/sixthphysics`](https://github.com/sixthphysics/sixthphysics)):** Licensed under **[PolyForm Noncommercial License 1.0.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE.md)** (non-commercial use only; commercial licensing available on request).
+- **Question bank, distillation dataset & rendered SVG diagrams ([`d4ydy/sixthphysics-bench-and-bank`](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank)):** Licensed under **[CC BY-NC-SA 4.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE-CONTENT.md)**.
+
 ## Acknowledgements & Sponsored Grading Inference
 
 <p>

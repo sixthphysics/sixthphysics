@@ -154,7 +154,7 @@ export const MOCK_PAPER_PRESETS: readonly MockPaperPreset[] = [
   {
     id: "alevel-mcq-sprint",
     syllabus: "alevel",
-    title: "Paper 1A MCQ Sprint · 20 Qs · 30 min",
+    title: "A-Level MCQ Sprint · 20 Qs · 30 min",
     subtitle:
       "20 synoptic UK A-Level multiple-choice questions testing quantitative fluency and experimental skills.",
     badgeLabel: "20 MCQs · 30 min",
@@ -167,7 +167,7 @@ export const MOCK_PAPER_PRESETS: readonly MockPaperPreset[] = [
   {
     id: "alevel-paper-2-structured",
     syllabus: "alevel",
-    title: "Paper 2 Structured · ~25 marks · 40 min",
+    title: "A-Level Structured Practice · ~25 marks · 40 min",
     subtitle:
       "Multi-step UK A-Level structured calculations and derivations with point-by-point rubric marking.",
     badgeLabel: "~25 marks · 40 min",
@@ -683,6 +683,55 @@ export function isOfficialAlevelBlueprintId(
   return Boolean(presetId && OFFICIAL_ALEVEL_BLUEPRINT_IDS.has(presetId));
 }
 
+/**
+ * Cross-board (OCR-A / Edexcel / CIE / IB / NCUK) families that are explicitly
+ * excluded from Official AQA 7407/7408 mock & PDF presets while remaining
+ * visible in general UK A-Level practice for OCR-A and Edexcel students.
+ * Any family whose `templateArchetype` starts with `al-xb-` is also excluded
+ * from Official AQA presets.
+ */
+export const AQA_EXCLUDED_CROSSBOARD_FAMILIES: ReadonlySet<string> = new Set([
+  "malus-polarized-analyzer-transmission",
+  "malus-unpolarized-two-filter-chain",
+  "dimensional-homogeneity-tension-wave-speed",
+  "incline-dynamic-friction-coefficient",
+  "bohr-hydrogenic-ion-series-limit",
+  "ncuk-drift-velocity-conductor-wire",
+  "series-parallel-capacitor-network-analysis",
+  "ncuk-capacitor-voltage-breakdown-rating",
+  "hydrostatic-depth-pressure-uncertainty",
+  "planetary-exterior-interior-field",
+  "bainbridge-mass-spectrometer-isotope-separation",
+  "crossed-fields-wein-velocity-selector",
+  "archimedes-upthrust-and-solution-density",
+  "hydrostatic-gauge-absolute-base-force",
+  "layered-tank-and-utube-hydrostatics",
+  "brownian-motion-smoke-cell-evidence",
+]);
+
+export function extractTemplateArchetypeFromFamilyKey(
+  familyGroupKey: string,
+): string {
+  const sepIdx = familyGroupKey.lastIndexOf("::");
+  const archetype =
+    sepIdx >= 0 ? familyGroupKey.slice(sepIdx + 2) : familyGroupKey;
+  return archetype.trim().toLowerCase();
+}
+
+export function isAqaExcludedCrossboardRow(
+  row: Pick<PublicQuestionIndexRow, "familyGroupKey">,
+): boolean {
+  const normalizedKey = row.familyGroupKey.trim().toLowerCase();
+  const archetype = extractTemplateArchetypeFromFamilyKey(normalizedKey);
+  if (archetype.startsWith("al-xb-")) {
+    return true;
+  }
+  return (
+    AQA_EXCLUDED_CROSSBOARD_FAMILIES.has(archetype) ||
+    AQA_EXCLUDED_CROSSBOARD_FAMILIES.has(normalizedKey)
+  );
+}
+
 export const ALEVEL_PAPER1_SUBTOPIC_IDS: readonly string[] = [
   ...ALEVEL_AS_SUBTOPIC_IDS,
   "alevel-3-6-1-periodic-motion-shm",
@@ -1111,6 +1160,9 @@ export function assembleOfficialAlevelBlueprint(
   rng: () => number,
   options: OfficialAlevelBlueprintOptions = {},
 ): OfficialAlevelBlueprintAssembly {
+  const aqaEligibleRows = eligibleRows.filter(
+    (row) => !isAqaExcludedCrossboardRow(row),
+  );
   const usedFamilies = new Set<string>();
   const usedIds = new Set<string>();
   const sectionAStructuredRows: PublicQuestionIndexRow[] = [];
@@ -1124,7 +1176,7 @@ export function assembleOfficialAlevelBlueprint(
   ): number => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty];
 
   if (blueprintId === "alevel-as-paper1-official") {
-    const scopedPool = eligibleRows.filter((row) =>
+    const scopedPool = aqaEligibleRows.filter((row) =>
       rowMatchesAlevelSubtopicScope(
         row,
         ALEVEL_AS_SUBTOPIC_SET,
@@ -1150,7 +1202,7 @@ export function assembleOfficialAlevelBlueprint(
   }
 
   if (blueprintId === "alevel-as-paper2-official") {
-    const scopedPool = eligibleRows.filter((row) =>
+    const scopedPool = aqaEligibleRows.filter((row) =>
       rowMatchesAlevelSubtopicScope(
         row,
         ALEVEL_AS_SUBTOPIC_SET,
@@ -1229,7 +1281,7 @@ export function assembleOfficialAlevelBlueprint(
       ? ALEVEL_A2_PAPER1_SECTIONS
       : ALEVEL_A2_PAPER2_SECTIONS;
 
-    const scopedPool = eligibleRows.filter((row) =>
+    const scopedPool = aqaEligibleRows.filter((row) =>
       rowMatchesAlevelSubtopicScope(row, allowedSubtopics, fallbackTopics),
     );
     const shuffled = deterministicShuffle(scopedPool, rng);
@@ -1276,7 +1328,7 @@ export function assembleOfficialAlevelBlueprint(
 
   // alevel-a2-paper3-official: Section A (~45m Practical Skills/Data Analysis)
   // + Section B (~35m single Option subtopic from 3.9-3.13)
-  const structuredOnly = eligibleRows.filter((row) => row.format === "structured");
+  const structuredOnly = aqaEligibleRows.filter((row) => row.format === "structured");
   const sectionAPool = deterministicShuffle(
     structuredOnly.filter((row) => !rowIsAlevelOption(row)),
     rng,

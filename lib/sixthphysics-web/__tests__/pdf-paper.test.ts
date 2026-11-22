@@ -546,5 +546,73 @@ describe('pdf-paper generator logic', () => {
     );
     expect(p3OptionRows).toHaveLength(6);
     expect(p3OptionRows.every((r) => getSub(r) === 'alevel-3-11-engineering-physics')).toBe(true);
+
+    // Paper 3 swap works reliably when draft.topicIds holds an Option subtopicId (e.g. alevel-3-11-engineering-physics)!
+    const extraOptRow: PublicQuestionIndexRow = {
+      id: 'pdf-al-s-extra-eng',
+      syllabi: [
+        {
+          syllabus: 'alevel',
+          level: 'Y13',
+          topicId: 'alevel-options-9-13',
+          subtopicId: 'alevel-3-11-engineering-physics',
+        },
+      ],
+      format: 'structured',
+      difficulty: 'standard',
+      visualFamily: 'mechanics',
+      totalMarks: 6,
+      hasSvg: true,
+      chunkKey: 'mechanics',
+      conceptId: 'alevel-3-11-engineering-physics',
+      familyGroupKey: 'pdf-fam-s-extra-eng-unique',
+      questionStyle: 'calculation',
+    };
+    const swapManifest = buildPublicBankManifest(
+      [...rows, extraOptRow],
+      '2026-11-21T00:00:00.000Z'
+    );
+    const optIndex = p3Draft.questionRows.findIndex(
+      (r) => getSub(r) === 'alevel-3-11-engineering-physics'
+    );
+    expect(optIndex).toBeGreaterThanOrEqual(0);
+    const swappedP3 = swapQuestionInDraft(swapManifest, p3Draft, optIndex, 9001);
+    expect(swappedP3).not.toBeNull();
+    expect(swappedP3!.questionRows[optIndex].id).toBe('pdf-al-s-extra-eng');
+
+    // Option-specific Data Sheet selection prints THAT Option's equations (3.11 / 3.12 / 3.13), NOT 3.9/3.10!
+    const engGroups = selectBookletEquationsForPaper(
+      'alevel',
+      'Y13',
+      ['alevel-options-9-13'],
+      6,
+      ['alevel-3-11-engineering-physics']
+    );
+    expect(engGroups).toHaveLength(1);
+    expect(engGroups[0].topicCode).toBe('3.11');
+    expect(engGroups[0].equations.some((eq) => eq.latex.includes('COP'))).toBe(true);
+    expect(engGroups[0].equations.some((eq) => eq.latex.includes('R_{\\text{s}}'))).toBe(false);
+
+    const tpGroups = selectBookletEquationsForPaper(
+      'alevel',
+      'Y13',
+      ['alevel-3-12-turning-points'],
+      6
+    );
+    expect(tpGroups).toHaveLength(1);
+    expect(tpGroups[0].topicCode).toBe('3.12');
+    expect(tpGroups[0].equations.some((eq) => eq.latex.includes('6\\pi\\eta'))).toBe(true);
+
+    const elecGroups = selectBookletEquationsForPaper(
+      'alevel',
+      'Y13',
+      ['alevel-options-9-13'],
+      6,
+      ['alevel-3-13-electronics']
+    );
+    expect(elecGroups).toHaveLength(1);
+    expect(elecGroups[0].topicCode).toBe('3.13');
+    expect(elecGroups[0].equations.some((eq) => eq.latex.includes('A_{\\text{OL}}'))).toBe(true);
+    expect(elecGroups[0].equations.some((eq) => eq.latex.includes('f_0 = \\frac{1}{2\\pi\\sqrt{LC}}'))).toBe(true);
   });
 });

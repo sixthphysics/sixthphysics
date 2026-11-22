@@ -491,6 +491,9 @@ describe("SixthPhysics Live Generator — Closed-Loop 2-Turn Neuro-Symbolic Harn
       expect(fs.existsSync(saved.jsonPath)).toBe(true);
       expect(fs.existsSync(saved.markdownPath)).toBe(true);
       expect(saved.svgPath && fs.existsSync(saved.svgPath)).toBe(true);
+      const savedSvg = fs.readFileSync(saved.svgPath!, "utf8");
+      expect(savedSvg).toContain('data-sp-source="https://sixthphysics.github.io"');
+      expect(savedSvg).toContain('data-sp-license="CC-BY-NC-SA-4.0"');
 
       const md = formatQuestionMarkdown(result, path.basename(saved.svgPath!));
       expect(md).toContain("VERIFIED");

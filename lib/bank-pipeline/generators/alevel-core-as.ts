@@ -64,8 +64,9 @@ function fmtSig(value: number, sf = 3, unit?: string): string {
   const sign = value < 0 ? "-" : "";
   const abs = Math.abs(value);
   const rounded = Number(abs.toPrecision(sf));
+  const plain = abs.toPrecision(sf);
   let numStr: string;
-  if (rounded >= 1e4 || rounded < 1e-2) {
+  if (rounded >= 10 ** sf || rounded < 1e-2 || /e[+-]/i.test(plain)) {
     let exp = Math.floor(Math.log10(abs));
     let mant = abs / 10 ** exp;
     if (Number(mant.toPrecision(sf)) >= 10) {
@@ -74,7 +75,7 @@ function fmtSig(value: number, sf = 3, unit?: string): string {
     }
     numStr = `${sign}${mant.toPrecision(sf)} × 10${supInt(exp)}`;
   } else {
-    numStr = `${sign}${abs.toPrecision(sf)}`;
+    numStr = `${sign}${plain}`;
   }
   if (!unit) return numStr;
   return unit === "%" ? `${numStr}%` : `${numStr} ${unit}`;
@@ -5959,7 +5960,7 @@ function buildFamily14Superconductivity(ctx: BuilderContext): void {
     stem: "Magnesium diboride becomes superconducting at a critical temperature of $T_{\\text{c}} = 39.0\\text{ K}$. By how many kelvin must a sample initially at room temperature ($293\\text{ K}$) be cooled to reach its transition temperature?",
     distractors: [
       { value: 293 + 39, rationale: "Adds room temperature and Tc instead of subtracting." },
-      { value: 273 - 39, rationale: "Subtracts from 0 °C (273 K) instead of room temperature 293 K." },
+      { value: 273.15 - 39, rationale: "Subtracts from 0 °C (273.15 K) instead of room temperature 293 K." },
       { value: 39, rationale: "Quotes Tc itself rather than the temperature drop from 293 K." },
     ],
     workedSolution: `$\\Delta T = 293 - 39.0 = ${fmtSig(numVal(scC2, "coolingBelowRoomK"), 3, "K")}$.`,

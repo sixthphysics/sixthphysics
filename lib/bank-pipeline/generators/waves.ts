@@ -282,27 +282,38 @@ function fmtSig3(value: number): string {
   if (!Number.isFinite(value)) {
     throw new Error(`Non-finite quantity in formatter: ${String(value)}`);
   }
-  if (Math.abs(value) < 1e-14) {
+  if (Math.abs(value) < 1e-35) {
     return "0";
   }
   const abs = Math.abs(value);
-  if (abs >= 1e4 || abs < 1e-2) {
+  const rounded = Number(abs.toPrecision(3));
+  const plain = value.toPrecision(3);
+  if (rounded >= 1e3 || rounded < 1e-2 || /e[+-]/i.test(plain)) {
     const [mantissa, expRaw] = value.toExponential(2).split("e");
     const expSup = [...expRaw].map((c) => SUPERSCRIPT_DIGITS[c] ?? c).join("");
     return `${mantissa} × 10${expSup}`;
   }
-  return value.toPrecision(3);
+  return plain;
 }
 
 function fmtQuantity(value: number, unit: string): string {
+  if (unit === "°") {
+    const abs = Math.abs(value);
+    if (abs < 1e-35) return "0°";
+    const rounded = Number(abs.toPrecision(3));
+    if (rounded >= 1000 && rounded < 1e4 && Number.isInteger(rounded)) {
+      return `${value < 0 ? "-" : ""}${rounded}°`;
+    }
+    const numStr = fmtSig3(value);
+    return numStr.includes("× 10") ? `(${numStr})°` : `${numStr}°`;
+  }
   const numStr = fmtSig3(value);
   if (!unit) return numStr;
-  if (unit === "°") return `${numStr}°`;
   return `${numStr} ${unit}`;
 }
 
 function fmtGivenScalar(value: number, unit: string): string {
-  if (Math.abs(value) < 1e-14) {
+  if (Math.abs(value) < 1e-35) {
     return unit === "°" ? "0°" : unit ? `0 ${unit}` : "0";
   }
   const abs = Math.abs(value);
@@ -316,7 +327,7 @@ function fmtGivenScalar(value: number, unit: string): string {
     numStr = Number(value.toPrecision(4)).toString();
   }
   if (!unit) return numStr;
-  if (unit === "°") return `${numStr}°`;
+  if (unit === "°") return numStr.includes("× 10") ? `(${numStr})°` : `${numStr}°`;
   return `${numStr} ${unit}`;
 }
 
@@ -1606,7 +1617,7 @@ function buildStandingStringKinematics(
           {
             value: 2 * lengthM * sol.harmonicFrequencyHz,
             rationale:
-              "Treats the harmonic frequency as the fundamental mode (omitting division by n).",
+              "Treats the harmonic frequency as the first-harmonic mode (omitting division by n).",
           },
           {
             value: (4 * lengthM * sol.harmonicFrequencyHz) / harmonicNumber,
@@ -1649,7 +1660,7 @@ function buildStandingStringKinematics(
             "Determine transverse wave speed on a fixed-both-ends string from harmonic index, length, and resonant frequency",
           distractorStrategy: [
             "omit-factor-two-in-string-harmonic-wavelength",
-            "ignore-harmonic-number-treating-as-fundamental",
+            "ignore-harmonic-number-treating-as-first-harmonic",
             "apply-quarter-wave-closed-pipe-boundary",
           ],
         },
@@ -1764,7 +1775,7 @@ function buildStandingStringKinematics(
         {
           value: sol.fundamentalFrequencyHz,
           rationale:
-            "Calculates the first-harmonic fundamental frequency v / (2L) instead of multiplying by harmonic number n.",
+            "Calculates the first-harmonic frequency v / (2L) instead of multiplying by harmonic number n.",
         },
         {
           value: (harmonicNumber * waveSpeedMs) / lengthM,
@@ -1811,7 +1822,7 @@ function buildStandingStringKinematics(
         targetSummary:
           "Calculate the n-th harmonic standing-wave frequency on a string fixed at both ends",
         distractorStrategy: [
-          "compute-fundamental-instead-of-nth-harmonic",
+          "compute-first-harmonic-instead-of-nth-harmonic",
           "omit-factor-of-two-in-wavelength",
           "apply-closed-pipe-denominator",
         ],
@@ -1866,7 +1877,7 @@ function buildStandingStringKinematics(
     {
       partId: "c",
       prompt:
-        "Calculate the fundamental (first-harmonic) frequency of the string when kept at the same tension.",
+        "Calculate the first-harmonic frequency of the string when kept at the same tension.",
       marks: 1,
       dependsOnPartIds: ["b"],
       targetQuantityKey: "fundamentalFrequencyHz",
@@ -1895,7 +1906,7 @@ function buildStandingStringKinematics(
     ],
     questionPlan: {
       targetSummary:
-        "Derive harmonic wavelength, resonant frequency, and fundamental mode frequency on a fixed string",
+        "Derive harmonic wavelength, resonant frequency, and first-harmonic frequency on a fixed string",
       subpartStrategy: [
         "part (a): target wavelengthM",
         "part (b): target harmonicFrequencyHz",
@@ -1904,7 +1915,7 @@ function buildStandingStringKinematics(
     },
     stem,
     parts,
-    workedSolution: `(a) λ_${harmonicNumber} = 2L / n = 2(${lengthM}) / ${harmonicNumber} = ${fmtQuantity(sol.wavelengthM, "m")}. (b) f_${harmonicNumber} = v / λ_${harmonicNumber} = ${waveSpeedMs} / ${fmtSig3(sol.wavelengthM)} = ${fmtQuantity(sol.harmonicFrequencyHz, "Hz")}. (c) Fundamental frequency f₁ = f_${harmonicNumber} / ${harmonicNumber} = ${fmtQuantity(sol.fundamentalFrequencyHz, "Hz")}.`,
+    workedSolution: `(a) λ_${harmonicNumber} = 2L / n = 2(${lengthM}) / ${harmonicNumber} = ${fmtQuantity(sol.wavelengthM, "m")}. (b) f_${harmonicNumber} = v / λ_${harmonicNumber} = ${waveSpeedMs} / ${fmtSig3(sol.wavelengthM)} = ${fmtQuantity(sol.harmonicFrequencyHz, "Hz")}. (c) First-harmonic frequency f₁ = f_${harmonicNumber} / ${harmonicNumber} = ${fmtQuantity(sol.fundamentalFrequencyHz, "Hz")}.`,
     markScheme: [
       {
         code: "M1",
@@ -2013,7 +2024,7 @@ function buildStandingStringTensionDensity(
     if (!isInverseTension) {
       const modePhrase =
         harmonicNumber === 1
-          ? "its first harmonic (fundamental, n = 1)"
+          ? "its first harmonic (n = 1)"
           : `harmonic mode n = ${harmonicNumber}`;
       const stems = [
         `On a laboratory sonometer, ${stringDesc} of length ${lStr} and mass per unit length ${muStr} is held under a tension of ${tStr}. What is the frequency when it vibrates in ${modePhrase}?`,
@@ -2397,7 +2408,7 @@ function buildStandingOpenPipeHarmonics(
           {
             value: waveSpeedMs / (2 * sol.harmonicFrequencyHz),
             rationale:
-              "Omits harmonic number n, computing fundamental half-wavelength v / (2f_n).",
+              "Omits harmonic number n, computing first-harmonic half-wavelength v / (2f_n).",
           },
           {
             value: (harmonicNumber * waveSpeedMs) / sol.harmonicFrequencyHz,
@@ -2502,7 +2513,7 @@ function buildStandingOpenPipeHarmonics(
           {
             value: waveSpeedMs / (2 * lengthM),
             rationale:
-              "Computes the fundamental frequency f₁ instead of the n-th harmonic.",
+              "Computes the first-harmonic frequency f₁ instead of the n-th harmonic.",
           },
           {
             value: (harmonicNumber * waveSpeedMs) / (4 * lengthM),
@@ -2794,9 +2805,9 @@ function buildStandingClosedPipeOddHarmonics(
   if (format === "mcq") {
     if (isFirstOvertoneTrap) {
       const stems = [
-        `Neglecting end corrections, ${pipeDesc} of length ${lStr} is excited from its fundamental mode up to the very next resonant standing-wave mode (first overtone), as shown. If the speed of sound is ${vStr}, what is this resonant frequency?`,
-        `Figure depicts ${pipeDesc} of length ${lStr} resonating in the lowest-frequency overtone above its fundamental mode. Taking the speed of sound as ${vStr} and ignoring end correction, calculate this resonant frequency.`,
-        `Sound travels at ${vStr} inside ${pipeDesc} of length ${lStr}. What is the frequency of the second resonant mode (first overtone above the fundamental) supported by this one-end-closed air column?`,
+        `Neglecting end corrections, ${pipeDesc} of length ${lStr} is excited from its first harmonic up to the very next resonant standing-wave mode (next higher harmonic), as shown. If the speed of sound is ${vStr}, what is this resonant frequency?`,
+        `Figure depicts ${pipeDesc} of length ${lStr} resonating in the lowest-frequency higher harmonic above its first-harmonic mode. Taking the speed of sound as ${vStr} and ignoring end correction, calculate this resonant frequency.`,
+        `Sound travels at ${vStr} inside ${pipeDesc} of length ${lStr}. What is the frequency of the second resonant mode (next higher harmonic above the first harmonic) supported by this one-end-closed air column?`,
       ];
       const stem = pickOffset(stems, slotIndex, rng);
       const built = buildDistinctMcqOptions(
@@ -2811,7 +2822,7 @@ function buildStandingClosedPipeOddHarmonics(
           {
             value: sol.fundamentalFrequencyHz,
             rationale:
-              "Calculates the fundamental (first-harmonic) frequency v / (4L) instead of the first overtone 3v / (4L).",
+              "Calculates the first-harmonic frequency v / (4L) instead of the next higher harmonic 3v / (4L).",
           },
           {
             value: (3 * waveSpeedMs) / (2 * lengthM),
@@ -2822,7 +2833,7 @@ function buildStandingClosedPipeOddHarmonics(
         [
           {
             value: 5 * sol.fundamentalFrequencyHz,
-            rationale: "Calculates the n = 5 mode instead of the first overtone n = 3.",
+            rationale: "Calculates the n = 5 mode instead of the next higher harmonic n = 3.",
           },
         ],
       );
@@ -2850,17 +2861,17 @@ function buildStandingClosedPipeOddHarmonics(
         ],
         questionPlan: {
           targetSummary:
-            "Identify odd-only closed-pipe harmonics to compute the first overtone frequency above fundamental",
+            "Identify odd-only closed-pipe harmonics to compute the next higher harmonic frequency above the first harmonic",
           distractorStrategy: [
             "assume-even-second-harmonic-exists-on-closed-pipe",
-            "stop-at-fundamental-quarter-wave-frequency",
+            "stop-at-first-harmonic-quarter-wave-frequency",
             "use-open-pipe-half-wavelength-denominator",
           ],
         },
         stem,
         options: built.options,
         targetQuantityKey: "harmonicFrequencyHz",
-        workedSolution: `A pipe closed at one end supports odd harmonics only (n = 1, 3, 5, ...), so the next resonant mode above the fundamental is n = 3. Thus f₃ = 3v / (4L) = 3(${waveSpeedMs}) / (4 × ${lengthM}) = ${fmtQuantity(sol.harmonicFrequencyHz, "Hz")}.`,
+        workedSolution: `A pipe closed at one end supports odd harmonics only (n = 1, 3, 5, ...), so the next resonant mode above the first harmonic is n = 3. Thus f₃ = 3v / (4L) = 3(${waveSpeedMs}) / (4 × ${lengthM}) = ${fmtQuantity(sol.harmonicFrequencyHz, "Hz")}.`,
         markScheme: [
           {
             code: "A1",
@@ -2897,7 +2908,7 @@ function buildStandingClosedPipeOddHarmonics(
           {
             value: 4 * lengthM * sol.harmonicFrequencyHz,
             rationale:
-              "Treats the n-th harmonic frequency as the fundamental mode v = 4Lf.",
+              "Treats the n-th harmonic frequency as the first-harmonic mode v = 4Lf.",
           },
         ],
         [
@@ -3001,7 +3012,7 @@ function buildStandingClosedPipeOddHarmonics(
           {
             value: sol.fundamentalFrequencyHz,
             rationale:
-              "Computes only the n = 1 fundamental frequency v / (4L).",
+              "Computes only the n = 1 first-harmonic frequency v / (4L).",
           },
         ];
 
@@ -3092,7 +3103,7 @@ function buildStandingClosedPipeOddHarmonics(
     {
       partId: "a",
       prompt:
-        "Calculate the fundamental (first-harmonic, n = 1) frequency of this closed-end air column.",
+        "Calculate the first-harmonic (n = 1) frequency of this closed-end air column.",
       marks: 2,
       targetQuantityKey: "fundamentalFrequencyHz",
       expectedAnswer: fmtQuantity(sol.fundamentalFrequencyHz, "Hz"),
@@ -3155,7 +3166,7 @@ function buildStandingClosedPipeOddHarmonics(
     ],
     questionPlan: {
       targetSummary:
-        "Analyse fundamental frequency, odd-harmonic wavelength, and overtone frequency in a closed-one-end pipe",
+        "Analyse first-harmonic frequency, odd-harmonic wavelength, and higher-harmonic frequency in a closed-one-end pipe",
       subpartStrategy: [
         "part (a): target fundamentalFrequencyHz",
         "part (b): target wavelengthM",
@@ -3169,7 +3180,7 @@ function buildStandingClosedPipeOddHarmonics(
       {
         code: "M1",
         partId: "a",
-        criterion: "Applies quarter-wave fundamental relation f₁ = v / (4L_eff).",
+        criterion: "Applies quarter-wave first-harmonic relation f₁ = v / (4L_eff).",
         marks: 1,
       },
       {
@@ -3193,7 +3204,7 @@ function buildStandingClosedPipeOddHarmonics(
       {
         code: "M1",
         partId: "c",
-        criterion: `Multiplies fundamental frequency by odd harmonic index ${effectiveN} (or uses v / λ).`,
+        criterion: `Multiplies first-harmonic frequency by odd harmonic index ${effectiveN} (or uses v / λ).`,
         marks: 1,
       },
       {
@@ -3224,13 +3235,9 @@ function buildDoubleSlitFringeSpacing(
     "all-core",
     slotIndex,
   );
-  const hasNcuk = syllabi.some((s) => s.syllabus === "ncuk");
-  const ncukFringeNote = hasNcuk
-    ? " (In NCUK/A-Level notation, w = λD / s where w is fringe spacing and s is slit separation.)"
-    : "";
-  const ncukInverseNote = hasNcuk
-    ? " (In NCUK/A-Level notation, w = λD / s rearranges to λ = ws / D.)"
-    : "";
+  const hasAlevel = syllabi.some((s) => s.syllabus === "alevel");
+  const fringeFormula = hasAlevel ? "w = λD / s" : "s = λD / d";
+  const invWlFormula = hasAlevel ? "λ = ws / D" : "λ = sd / D";
   const wavelengthNm = pick(rng, [
     405, 445, 473, 488, 514, 532, 589, 612, 633, 650, 670,
   ]);
@@ -3360,7 +3367,7 @@ function buildDoubleSlitFringeSpacing(
         stem,
         options: built.options,
         targetQuantityKey: "fringeSpacingM",
-        workedSolution: `Converting to SI units: λ = ${fmtQuantity(wavelengthM, "m")} and slit separation = ${fmtQuantity(slitSeparationM, "m")}. Fringe spacing = λD / (slit separation) = (${fmtSig3(wavelengthM)} × ${screenDistanceM}) / ${fmtSig3(slitSeparationM)} = ${fmtQuantity(sol.fringeSpacingM, "m")}.${ncukFringeNote}`,
+        workedSolution: `Converting to SI units: λ = ${fmtQuantity(wavelengthM, "m")} and slit separation = ${fmtQuantity(slitSeparationM, "m")}. Fringe spacing (${fringeFormula}) = (${fmtSig3(wavelengthM)} × ${screenDistanceM}) / ${fmtSig3(slitSeparationM)} = ${fmtQuantity(sol.fringeSpacingM, "m")}.`,
         markScheme: [
           {
             code: "A1",
@@ -3453,7 +3460,7 @@ function buildDoubleSlitFringeSpacing(
       stem,
       options: built.options,
       targetQuantityKey: "wavelengthM",
-      workedSolution: `Rearranging fringe spacing Δy = λD / d gives λ = Δy × d / D = (${fmtSig3(sol.fringeSpacingM)} × ${fmtSig3(slitSeparationM)}) / ${screenDistanceM} = ${fmtQuantity(wavelengthM, "m")}.${ncukInverseNote}`,
+      workedSolution: `Rearranging ${fringeFormula} gives ${invWlFormula} = (${fmtSig3(sol.fringeSpacingM)} × ${fmtSig3(slitSeparationM)}) / ${screenDistanceM} = ${fmtQuantity(wavelengthM, "m")}.`,
       markScheme: [
         {
           code: "A1",
@@ -3550,7 +3557,7 @@ function buildDoubleSlitFringeSpacing(
     },
     stem,
     parts,
-    workedSolution: `(a) Fringe spacing = λD / d = (${fmtSig3(wavelengthM)} × ${screenDistanceM}) / ${fmtSig3(slitSeparationM)} = ${fmtQuantity(sol.fringeSpacingM, "m")}.${ncukFringeNote} (b) First dark fringe distance = ½ × ${fmtSig3(sol.fringeSpacingM)} = ${fmtQuantity(sol.firstDarkPositionM, "m")}. (c) At order n = ${orderN}, path difference = nλ = ${orderN} × ${fmtSig3(wavelengthM)} = ${fmtQuantity(sol.pathDifferenceM, "m")}.`,
+    workedSolution: `(a) Fringe spacing (${fringeFormula}) = (${fmtSig3(wavelengthM)} × ${screenDistanceM}) / ${fmtSig3(slitSeparationM)} = ${fmtQuantity(sol.fringeSpacingM, "m")}. (b) First dark fringe distance = ½ × ${fmtSig3(sol.fringeSpacingM)} = ${fmtQuantity(sol.firstDarkPositionM, "m")}. (c) At order n = ${orderN}, path difference = nλ = ${orderN} × ${fmtSig3(wavelengthM)} = ${fmtQuantity(sol.pathDifferenceM, "m")}.`,
     markScheme: [
       {
         code: "M1",
@@ -3610,13 +3617,9 @@ function buildDoubleSlitOffAxisOrders(
     "all-core",
     slotIndex,
   );
-  const hasNcuk = syllabi.some((s) => s.syllabus === "ncuk");
-  const ncukOffAxisNote = hasNcuk
-    ? " (In NCUK/A-Level notation, fringe spacing w = λD / s so y_n = nw = nλD / s.)"
-    : "";
-  const ncukOffAxisInvNote = hasNcuk
-    ? " (In NCUK/A-Level notation, w = λD / s gives slit separation s = nλD / y_n.)"
-    : "";
+  const hasAlevel = syllabi.some((s) => s.syllabus === "alevel");
+  const fringeFormula = hasAlevel ? "w = λD / s" : "s = λD / d";
+  const slitSym = hasAlevel ? "s" : "d";
   const wavelengthNm = pick(rng, [420, 460, 488, 532, 560, 589, 633, 660]);
   const wavelengthM = Number((wavelengthNm * 1e-9).toPrecision(6));
   const slitSeparationM = pick(rng, [
@@ -3742,7 +3745,7 @@ function buildDoubleSlitOffAxisOrders(
         stem,
         options: built.options,
         targetQuantityKey: "nthBrightPositionM",
-        workedSolution: `Single fringe spacing = λD / d = ${fmtSig3(sol.fringeSpacingM)} m. Distance from n = 0 to the n = ${orderN} bright fringe is y_${orderN} = ${orderN} × λD / d = ${fmtQuantity(sol.nthBrightPositionM, "m")}.${ncukOffAxisNote}`,
+        workedSolution: `Single fringe spacing (${fringeFormula}) = ${fmtSig3(sol.fringeSpacingM)} m. Distance from n = 0 to the n = ${orderN} bright fringe is y_${orderN} = ${orderN} × λD / ${slitSym} = ${fmtQuantity(sol.nthBrightPositionM, "m")}.`,
         markScheme: [
           {
             code: "A1",
@@ -3828,7 +3831,7 @@ function buildDoubleSlitOffAxisOrders(
       stem,
       options: built.options,
       targetQuantityKey: "slitSeparationM",
-      workedSolution: `Since y_n = nλD / d, slit separation d = nλD / y_n = (${orderN} × ${fmtSig3(wavelengthM)} × ${screenDistanceM}) / ${fmtSig3(sol.nthBrightPositionM)} = ${fmtQuantity(slitSeparationM, "m")}.${ncukOffAxisInvNote}`,
+      workedSolution: `Since y_n = nλD / ${slitSym}, slit separation ${slitSym} = nλD / y_n = (${orderN} × ${fmtSig3(wavelengthM)} × ${screenDistanceM}) / ${fmtSig3(sol.nthBrightPositionM)} = ${fmtQuantity(slitSeparationM, "m")}.`,
       markScheme: [
         {
           code: "A1",
@@ -3925,7 +3928,7 @@ function buildDoubleSlitOffAxisOrders(
     },
     stem,
     parts,
-    workedSolution: `(a) Δℓ = nλ = ${orderN} × ${fmtSig3(wavelengthM)} = ${fmtQuantity(sol.pathDifferenceM, "m")}. (b) θ_${orderN} = arcsin(nλ / d) = ${fmtQuantity(sol.nthOrderAngleDegrees, "°")}. (c) y_${orderN} = nλD / d = ${fmtQuantity(sol.nthBrightPositionM, "m")}.${ncukOffAxisNote}`,
+    workedSolution: `(a) Δℓ = nλ = ${orderN} × ${fmtSig3(wavelengthM)} = ${fmtQuantity(sol.pathDifferenceM, "m")}. (b) θ_${orderN} = arcsin(nλ / ${slitSym}) = ${fmtQuantity(sol.nthOrderAngleDegrees, "°")}. (c) y_${orderN} = nλD / ${slitSym} = ${fmtQuantity(sol.nthBrightPositionM, "m")}.`,
     markScheme: [
       {
         code: "M1",

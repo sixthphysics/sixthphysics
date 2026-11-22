@@ -2,15 +2,15 @@
   "name": "ibphysiq",
   "version": "1.0.0",
   "private": true,
-  "description": "Local IB Physics question-generation harness, review tools, and research pipeline.",
+  "description": "SixthPhysics neuro-symbolic pre-university physics solver, SVG renderer, static practice bank, and Qwen3.5-9B distillation harness.",
   "author": {
-    "name": "melonwer",
-    "url": "https://github.com/melonwer"
+    "name": "SixthPhysics / Dmitrii Burkov",
+    "url": "https://github.com/sixthphysics"
   },
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/melonwer/ibphysiq.git"
+    "url": "https://github.com/sixthphysics/sixthphysics.git"
   },
   "engines": {
     "node": ">=22.0.0",

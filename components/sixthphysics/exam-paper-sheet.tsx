@@ -13,6 +13,7 @@ import {
   formatCompactTopicTitle,
 } from '@/components/sixthphysics/topic-rail';
 import {
+  ALEVEL_DATA_BOOKLET_REFERENCE_NOTES,
   estimateStructuredLineCount,
   getSyllabusExamMetadata,
   selectBookletEquationsForPaper,
@@ -112,7 +113,39 @@ function getPaperTopicIds(draft: ExamPaperDraft): string[] {
       }
     }
   }
+  for (const id of draft.topicIds) {
+    seen.add(id);
+  }
   return [...seen];
+}
+
+function getPaperSubtopicIds(draft: ExamPaperDraft): string[] {
+  const seen = new Set<string>();
+  for (const row of draft.questionRows) {
+    for (const tag of row.syllabi) {
+      if (tag.syllabus === draft.syllabus && tag.subtopicId) {
+        seen.add(tag.subtopicId);
+      }
+    }
+  }
+  for (const id of draft.topicIds) {
+    seen.add(id);
+  }
+  return [...seen];
+}
+
+function isStructuredFirstPaper(
+  draft: ExamPaperDraft,
+  meta: ReturnType<typeof getSyllabusExamMetadata>
+): boolean {
+  if (typeof meta.structuredFirst === 'boolean') {
+    return meta.structuredFirst;
+  }
+  return (
+    draft.syllabus === 'alevel' &&
+    draft.questionRows.length > 0 &&
+    draft.questionRows[0].format === 'structured'
+  );
 }
 
 function formatDurationHuman(minutes: number): string {
@@ -281,7 +314,28 @@ function ExamCoverPage({
 
   // UK A-Level cover layout (AQA-inspired with For Examiner's Use score table)
   if (draft.syllabus === 'alevel') {
-    const firstStructuredNumber = draft.mcqRows.length + 1;
+    const structuredFirst = isStructuredFirstPaper(draft, meta);
+    const firstStructuredNumber = structuredFirst
+      ? 1
+      : draft.mcqRows.length + 1;
+    const firstMcqNumber = structuredFirst
+      ? draft.structuredRows.length + 1
+      : 1;
+    const lastMcqNumber = firstMcqNumber + draft.mcqRows.length - 1;
+    const isThreeSectionAsPaper2 = meta.sectionATitle.startsWith('Section C');
+    const structuredMinutes = Math.max(
+      10,
+      Math.round(
+        (draft.structuredMarks / Math.max(1, draft.totalMarks)) *
+          draft.durationMinutes
+      )
+    );
+    const mcqMinutes = Math.max(
+      10,
+      Math.round(
+        (draft.mcqMarks / Math.max(1, draft.totalMarks)) * draft.durationMinutes
+      )
+    );
     return (
       <section className="sp-exam-page sp-exam-cover sp-exam-cover--alevel">
         {/* Candidate block capitals header */}
@@ -390,7 +444,13 @@ function ExamCoverPage({
               <p className="mt-1 text-[9.5pt] leading-[1.45] text-[#111111]">
                 You are advised to spend about{' '}
                 {hasMcq && hasStructured
-                  ? `${Math.max(10, Math.round((draft.mcqMarks / Math.max(1, draft.totalMarks)) * draft.durationMinutes))} minutes on Section A and ${Math.max(10, draft.durationMinutes - Math.round((draft.mcqMarks / Math.max(1, draft.totalMarks)) * draft.durationMinutes))} minutes on Section B.`
+                  ? structuredFirst
+                    ? `${structuredMinutes} minutes on ${
+                        isThreeSectionAsPaper2 ? 'Sections A & B' : 'Section A'
+                      } and ${Math.max(10, draft.durationMinutes - structuredMinutes)} minutes on ${
+                        isThreeSectionAsPaper2 ? 'Section C' : 'Section B'
+                      }.`
+                    : `${mcqMinutes} minutes on Section A and ${Math.max(10, draft.durationMinutes - mcqMinutes)} minutes on Section B.`
                   : '1.3 minutes per mark across all questions.'}
               </p>
             </div>
@@ -417,10 +477,10 @@ function ExamCoverPage({
                 </tr>
               </thead>
               <tbody>
-                {hasMcq && (
+                {!structuredFirst && hasMcq && (
                   <tr>
                     <td className="border border-[#111111] px-2 py-1">
-                      Sec A (1–{draft.mcqRows.length})
+                      Sec A ({firstMcqNumber}–{lastMcqNumber})
                     </td>
                     <td className="border border-[#111111] px-2 py-1 text-right text-[#6B7280]">
                       / {draft.mcqMarks}
@@ -437,6 +497,17 @@ function ExamCoverPage({
                     </td>
                   </tr>
                 ))}
+                {structuredFirst && hasMcq && (
+                  <tr>
+                    <td className="border border-[#111111] px-2 py-1">
+                      {isThreeSectionAsPaper2 ? 'Sec C' : 'Sec B'} (
+                      {firstMcqNumber}–{lastMcqNumber})
+                    </td>
+                    <td className="border border-[#111111] px-2 py-1 text-right text-[#6B7280]">
+                      / {draft.mcqMarks}
+                    </td>
+                  </tr>
+                )}
                 <tr className="bg-[#F3F4F6] font-bold">
                   <td className="border border-[#111111] px-2 py-1.5">TOTAL</td>
                   <td className="border border-[#111111] px-2 py-1.5 text-right">
@@ -648,15 +719,17 @@ function ExamFormulaReferencePage({
 }) {
   const constants = SYLLABUS_CONSTANTS[draft.syllabus];
   const topicIds = useMemo(() => getPaperTopicIds(draft), [draft]);
+  const subtopicIds = useMemo(() => getPaperSubtopicIds(draft), [draft]);
   const equationGroups = useMemo(
     () =>
       selectBookletEquationsForPaper(
         draft.syllabus,
         draft.level,
         topicIds,
-        topicIds.length > 5 ? 3 : 5
+        topicIds.length > 5 ? 3 : 5,
+        subtopicIds
       ),
-    [draft.syllabus, draft.level, topicIds]
+    [draft.syllabus, draft.level, topicIds, subtopicIds]
   );
 
   return (
@@ -679,11 +752,11 @@ function ExamFormulaReferencePage({
         <h3 className="text-[9.5pt] font-bold tracking-[0.04em] text-[#111111] uppercase">
           Fundamental Constants
         </h3>
-        <div className="mt-1.5 grid grid-cols-1 gap-x-4 gap-y-0.5 border border-[#D1D5DB] p-2.5 text-[8.5pt] sm:grid-cols-2 print:grid-cols-2">
-          {constants.slice(0, 14).map((row) => (
+        <div className="mt-1.5 grid grid-cols-1 gap-x-4 gap-y-0.5 border border-[#D1D5DB] p-2.5 text-[8pt] sm:grid-cols-2 print:grid-cols-2">
+          {constants.map((row) => (
             <div
               key={`${row.symbolLatex}-${row.name}`}
-              className="flex min-w-0 items-baseline justify-between gap-2 border-b border-[#E5E7EB] py-1 last:border-b-0"
+              className="flex min-w-0 items-baseline justify-between gap-2 border-b border-[#E5E7EB] py-0.5 last:border-b-0"
             >
               <span className="min-w-0 truncate text-[#1F2937]">
                 <span
@@ -694,13 +767,24 @@ function ExamFormulaReferencePage({
                 />
                 {row.name}
               </span>
-              <span className="shrink-0 font-mono text-[8pt] font-semibold whitespace-nowrap text-[#111111]">
+              <span className="shrink-0 font-mono text-[7.8pt] font-semibold whitespace-nowrap text-[#111111]">
                 <MathText text={`${row.valueText} ${row.siUnit}`} />
               </span>
             </div>
           ))}
         </div>
       </div>
+
+      {draft.syllabus === 'alevel' && (
+        <div className="mt-2.5 space-y-1 border border-[#D1D5DB] bg-[#FAFAFA] px-2.5 py-2 text-[7.6pt] leading-snug text-[#1F2937]">
+          {ALEVEL_DATA_BOOKLET_REFERENCE_NOTES.map((note) => (
+            <div key={note.id}>
+              <strong className="text-[#111111]">{note.title}:</strong>{' '}
+              <MathText text={note.summary} />
+            </div>
+          ))}
+        </div>
+      )}
 
       {equationGroups.length > 0 && (
         <div className="mt-4">
@@ -756,10 +840,12 @@ function ExamMcqBubbleSheet({
   mcqCount,
   paperCode,
   title,
+  startNumber = 1,
 }: {
   mcqCount: number;
   paperCode: string;
   title: string;
+  startNumber?: number;
 }) {
   return (
     <section className="sp-exam-bubble-sheet">
@@ -785,7 +871,7 @@ function ExamMcqBubbleSheet({
             className="flex items-center justify-between border-b border-[#E5E7EB] py-1 text-[9.5pt]"
           >
             <span className="w-6 font-bold tabular-nums text-[#111111]">
-              {idx + 1}.
+              {startNumber + idx}.
             </span>
             <div className="flex items-center gap-1.5">
               {OPTION_LETTERS.map((letter) => (
@@ -821,7 +907,8 @@ export function ExamPaperSheet({
           structuredCount: draft.structuredRows.length,
           totalMarks: draft.totalMarks,
         },
-        options.includeFormulaSheet
+        options.includeFormulaSheet,
+        draft.presetId
       ),
     [
       draft.syllabus,
@@ -830,18 +917,25 @@ export function ExamPaperSheet({
       draft.structuredRows.length,
       draft.totalMarks,
       options.includeFormulaSheet,
+      draft.presetId,
     ]
   );
 
   const showQuestionPaper = mode === 'paper' || mode === 'both';
   const showMarkScheme = mode === 'markscheme' || mode === 'both';
   const isCompact = options.density === 'compact';
+  const structuredFirst = isStructuredFirstPaper(draft, meta);
+  const firstStructuredNumber = structuredFirst ? 1 : draft.mcqRows.length + 1;
+  const firstMcqNumber = structuredFirst ? draft.structuredRows.length + 1 : 1;
 
-  // Precompute sequential figure numbers for questions with SVGs
+  // Precompute sequential figure numbers in exact printed section order
   const figureNumberByQuestionId = useMemo(() => {
     const map = new Map<string, number>();
     let counter = 0;
-    for (const row of draft.questionRows) {
+    const ordered = structuredFirst
+      ? [...draft.structuredRows, ...draft.mcqRows]
+      : [...draft.mcqRows, ...draft.structuredRows];
+    for (const row of ordered) {
       const item = itemsById[row.id];
       if (item?.svgMarkup) {
         counter += 1;
@@ -849,9 +943,437 @@ export function ExamPaperSheet({
       }
     }
     return map;
-  }, [draft.questionRows, itemsById]);
+  }, [structuredFirst, draft.structuredRows, draft.mcqRows, itemsById]);
 
-  const firstStructuredNumber = draft.mcqRows.length + 1;
+  const renderMcqPaperSection = (withPageBreak: boolean) =>
+    draft.mcqRows.length > 0 ? (
+      <section
+        className={
+          withPageBreak
+            ? 'sp-exam-section sp-exam-section--break'
+            : 'sp-exam-section'
+        }
+      >
+        <div className="mb-4 border-b-2 border-[#111111] pb-1.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[11.5pt] font-extrabold text-[#111111]">
+              {meta.sectionATitle}
+            </h2>
+            <span className="shrink-0 text-[9.5pt] font-bold tabular-nums text-[#111111]">
+              {meta.formatMarkTag(draft.mcqMarks)}
+            </span>
+          </div>
+          <p className="mt-0.5 text-[9pt] text-[#374151]">
+            Answer all questions in this section. Each question carries 1 mark.
+          </p>
+        </div>
+
+        <div className="space-y-5">
+          {draft.mcqRows.map((row, idx) => {
+            const item = itemsById[row.id];
+            const questionNumber = firstMcqNumber + idx;
+            const figureNumber = figureNumberByQuestionId.get(row.id);
+
+            if (!item) {
+              return (
+                <article key={row.id} className="sp-exam-question">
+                  <div className="text-[10pt] text-[#6B7280]">
+                    Loading question {questionNumber}…
+                  </div>
+                </article>
+              );
+            }
+
+            const optionsList = item.options ?? [];
+            const useCompactGrid = shouldUseCompactOptionGrid(optionsList);
+
+            return (
+              <article key={row.id} className="sp-exam-question">
+                <div className="flex items-start gap-3">
+                  <span className="w-7 shrink-0 pt-0.5 text-[10.5pt] font-bold tabular-nums text-[#111111]">
+                    {questionNumber}.
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <MathText
+                        text={item.stem}
+                        block
+                        className="flex-1 text-[10.5pt] leading-[1.48] text-[#111111]"
+                      />
+                      <span className="shrink-0 pt-0.5 text-[9.5pt] font-bold tabular-nums text-[#111111]">
+                        {meta.formatMarkTag(item.totalMarks)}
+                      </span>
+                    </div>
+
+                    {item.svgMarkup && (
+                      <PrintSvgFigure
+                        svgMarkup={item.svgMarkup}
+                        scopeKey={`${scopePrefix}-q-${row.id}`}
+                        figureNumber={figureNumber ?? questionNumber}
+                        compact={isCompact}
+                      />
+                    )}
+
+                    <div
+                      className={
+                        useCompactGrid
+                          ? 'mt-2.5 grid grid-cols-2 gap-x-6 gap-y-1.5'
+                          : 'mt-2.5 space-y-1.5'
+                      }
+                    >
+                      {optionsList.map((opt, optIdx) => (
+                        <div
+                          key={opt.label ?? optIdx}
+                          className="flex items-baseline gap-2 text-[10pt] leading-[1.42] text-[#111111]"
+                        >
+                          <span className="w-5 shrink-0 font-bold text-[#111111]">
+                            {opt.label || OPTION_LETTERS[optIdx]}.
+                          </span>
+                          <MathText
+                            text={opt.text}
+                            className="min-w-0 flex-1"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {options.includeMcqBubbleSheet && (
+          <ExamMcqBubbleSheet
+            mcqCount={draft.mcqRows.length}
+            paperCode={draft.paperCode}
+            title={options.title}
+            startNumber={firstMcqNumber}
+          />
+        )}
+      </section>
+    ) : null;
+
+  const renderStructuredPaperSection = (withPageBreak: boolean) =>
+    draft.structuredRows.length > 0 ? (
+      <section
+        className={
+          withPageBreak
+            ? 'sp-exam-section sp-exam-section--break'
+            : 'sp-exam-section'
+        }
+      >
+        <div className="mb-4 border-b-2 border-[#111111] pb-1.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[11.5pt] font-extrabold text-[#111111]">
+              {meta.sectionBTitle}
+            </h2>
+            <span className="shrink-0 text-[9.5pt] font-bold tabular-nums text-[#111111]">
+              {meta.formatMarkTag(draft.structuredMarks)}
+            </span>
+          </div>
+          <p className="mt-0.5 text-[9pt] text-[#374151]">
+            Answer all questions in the spaces provided. Show clear working and
+            include units with every numerical answer.
+          </p>
+        </div>
+
+        <div className="space-y-7">
+          {draft.structuredRows.map((row, idx) => {
+            const item = itemsById[row.id];
+            const questionNumber = firstStructuredNumber + idx;
+            const figureNumber = figureNumberByQuestionId.get(row.id);
+
+            if (!item) {
+              return (
+                <article key={row.id} className="sp-exam-structured-q">
+                  <div className="text-[10pt] text-[#6B7280]">
+                    Loading question {questionNumber}…
+                  </div>
+                </article>
+              );
+            }
+
+            const parts = item.parts ?? [];
+
+            return (
+              <article key={row.id} className="sp-exam-structured-q">
+                <div className="sp-exam-stem-block">
+                  <div className="flex items-start gap-3">
+                    <span className="w-7 shrink-0 pt-0.5 text-[10.5pt] font-bold tabular-nums text-[#111111]">
+                      {questionNumber}.
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <MathText
+                        text={item.stem}
+                        block
+                        className="text-[10.5pt] leading-[1.48] text-[#111111]"
+                      />
+
+                      {item.svgMarkup && (
+                        <PrintSvgFigure
+                          svgMarkup={item.svgMarkup}
+                          scopeKey={`${scopePrefix}-sq-${row.id}`}
+                          figureNumber={figureNumber ?? questionNumber}
+                          compact={isCompact}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3.5 space-y-4 pl-7">
+                  {parts.map((part) => {
+                    const lineCount = estimateStructuredLineCount(
+                      part.marks,
+                      options.density
+                    );
+                    return (
+                      <div key={part.partId} className="sp-exam-subpart">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 flex-1 items-start gap-2">
+                            <span className="shrink-0 font-bold text-[#111111]">
+                              ({part.partId})
+                            </span>
+                            <MathText
+                              text={part.prompt}
+                              block
+                              className="flex-1 text-[10.2pt] leading-[1.46] text-[#111111]"
+                            />
+                          </div>
+                          <span className="shrink-0 pt-0.5 text-[9.5pt] font-bold tabular-nums text-[#111111]">
+                            {meta.formatMarkTag(part.marks)}
+                          </span>
+                        </div>
+
+                        {/* Ruled answer lines */}
+                        <div
+                          className="sp-exam-answer-lines"
+                          aria-hidden="true"
+                        >
+                          {Array.from({ length: lineCount }).map(
+                            (_, lineIdx) => (
+                              <div
+                                key={lineIdx}
+                                className="sp-exam-answer-line"
+                              />
+                            )
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  <div className="border-t border-[#D1D5DB] pt-1 text-right text-[9pt] font-bold text-[#111111]">
+                    (Total for Question {questionNumber} = {item.totalMarks}{' '}
+                    {item.totalMarks === 1 ? 'mark' : 'marks'})
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    ) : null;
+
+  const renderMcqMarkSchemeSection = (withPageBreak: boolean) =>
+    draft.mcqRows.length > 0 ? (
+      <div className={withPageBreak ? 'sp-exam-section--break' : ''}>
+        {/* Quick MCQ Answer Key Grid */}
+        <div className="mb-5 break-inside-avoid border border-[#111111] p-3">
+          <h3 className="text-[9.5pt] font-bold tracking-[0.04em] text-[#111111] uppercase">
+            Quick Answer Key — Multiple Choice ({draft.mcqMarks} marks)
+          </h3>
+          <div className="mt-2 grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+            {draft.mcqRows.map((row, idx) => {
+              const item = itemsById[row.id];
+              const correctIdx = item ? resolveOptionCorrectIndex(item) : 0;
+              const letter =
+                item?.options?.[correctIdx]?.label ??
+                OPTION_LETTERS[correctIdx];
+              return (
+                <div
+                  key={row.id}
+                  className="flex items-center justify-between border border-[#D1D5DB] bg-[#FAFAFA] px-2 py-1 text-[9pt]"
+                >
+                  <span className="font-semibold tabular-nums text-[#4B5563]">
+                    {firstMcqNumber + idx}
+                  </span>
+                  <span className="font-extrabold text-[#111111]">
+                    {item ? letter : '—'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Detailed MCQ Explanations */}
+        <div className="mb-6">
+          <h3 className="mb-2.5 border-b border-[#111111] pb-1 text-[10.5pt] font-extrabold text-[#111111]">
+            {meta.sectionATitle} — Worked Explanations
+          </h3>
+          <div className="space-y-3">
+            {draft.mcqRows.map((row, idx) => {
+              const item = itemsById[row.id];
+              if (!item) return null;
+              const correctIdx = resolveOptionCorrectIndex(item);
+              const correctOpt = item.options?.[correctIdx];
+              const letter =
+                correctOpt?.label ?? OPTION_LETTERS[correctIdx];
+              const distractorTraps = options.includeDistractorNotes
+                ? (item.options ?? []).filter(
+                    (opt, optIdx) =>
+                      optIdx !== correctIdx &&
+                      Boolean(opt.distractorRationale?.trim())
+                  )
+                : [];
+
+              return (
+                <div
+                  key={row.id}
+                  className="break-inside-avoid border-b border-[#E5E7EB] pb-2.5 text-[9.5pt]"
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    <div className="font-bold text-[#111111]">
+                      Q{firstMcqNumber + idx}. Correct answer: {letter}
+                      {correctOpt ? (
+                        <span className="font-normal">
+                          {' '}
+                          (
+                          <MathText text={correctOpt.text} />)
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="shrink-0 font-mono text-[8.5pt] font-bold text-[#374151]">
+                      {meta.formatMarkTag(item.totalMarks)}
+                    </span>
+                  </div>
+
+                  <div className="mt-1 text-[#1F2937]">
+                    <MathText text={item.workedSolution} block />
+                  </div>
+
+                  {distractorTraps.length > 0 && (
+                    <div className="mt-1.5 pl-3 text-[8.5pt] text-[#4B5563]">
+                      {distractorTraps.map((trap) => (
+                        <div key={trap.label}>
+                          <strong className="text-[#374151]">
+                            Trap ({trap.label}):
+                          </strong>{' '}
+                          <MathText text={trap.distractorRationale ?? ''} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    ) : null;
+
+  const renderStructuredMarkSchemeSection = (withPageBreak: boolean) =>
+    draft.structuredRows.length > 0 ? (
+      <div className={withPageBreak ? 'sp-exam-section--break' : ''}>
+        <h3 className="mb-3 border-b border-[#111111] pb-1 text-[10.5pt] font-extrabold text-[#111111]">
+          {meta.sectionBTitle} — Examiner Rubric &amp; Worked Solutions
+        </h3>
+        <div className="space-y-5">
+          {draft.structuredRows.map((row, idx) => {
+            const item = itemsById[row.id];
+            const questionNumber = firstStructuredNumber + idx;
+            if (!item) return null;
+
+            const parts = item.parts ?? [];
+
+            return (
+              <div
+                key={row.id}
+                className="break-inside-avoid border border-[#D1D5DB] p-3"
+              >
+                <div className="flex items-baseline justify-between border-b border-[#111111] pb-1.5">
+                  <h4 className="text-[10.5pt] font-extrabold text-[#111111]">
+                    Question {questionNumber}
+                  </h4>
+                  <span className="text-[9pt] font-bold text-[#111111]">
+                    Total: {item.totalMarks}{' '}
+                    {item.totalMarks === 1 ? 'mark' : 'marks'}
+                  </span>
+                </div>
+
+                {/* Examiner mark scheme table */}
+                {item.markScheme.length > 0 && (
+                  <table className="mt-2.5 w-full border-collapse border border-[#9CA3AF] text-[9pt]">
+                    <thead>
+                      <tr className="bg-[#F3F4F6]">
+                        <th className="w-12 border border-[#9CA3AF] px-2 py-1 text-left font-bold">
+                          Part
+                        </th>
+                        <th className="w-14 border border-[#9CA3AF] px-2 py-1 text-center font-bold">
+                          Code
+                        </th>
+                        <th className="border border-[#9CA3AF] px-2 py-1 text-left font-bold">
+                          Marking Criterion
+                        </th>
+                        <th className="w-14 border border-[#9CA3AF] px-2 py-1 text-right font-bold">
+                          Marks
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {item.markScheme.map((point, ptIdx) => (
+                        <tr key={`${point.partId ?? 'all'}-${ptIdx}`}>
+                          <td className="border border-[#9CA3AF] px-2 py-1 font-semibold">
+                            {point.partId ? `(${point.partId})` : '—'}
+                          </td>
+                          <td className="border border-[#9CA3AF] px-2 py-1 text-center font-mono font-bold">
+                            {point.code}
+                          </td>
+                          <td className="border border-[#9CA3AF] px-2 py-1">
+                            <MathText text={point.criterion} />
+                          </td>
+                          <td className="border border-[#9CA3AF] px-2 py-1 text-right font-bold tabular-nums">
+                            {point.marks}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+
+                {/* Worked solutions per part */}
+                {parts.length > 0 ? (
+                  <div className="mt-2.5 space-y-1.5 text-[9pt] text-[#1F2937]">
+                    {parts.map((part) => (
+                      <div key={part.partId}>
+                        <strong className="text-[#111111]">
+                          ({part.partId}) Answer:
+                        </strong>{' '}
+                        <span className="font-semibold text-[#111111]">
+                          <MathText text={part.expectedAnswer} />
+                        </span>
+                        {part.workingSteps && part.workingSteps.length > 0 && (
+                          <span className="text-[#374151]">
+                            {' '}
+                            — <MathText text={part.workingSteps.join(' ')} />
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-2.5 text-[9pt] text-[#1F2937]">
+                    <MathText text={item.workedSolution} block />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    ) : null;
 
   return (
     <div
@@ -927,231 +1449,16 @@ export function ExamPaperSheet({
               </div>
             )}
 
-            {/* SECTION A: MULTIPLE CHOICE */}
-            {draft.mcqRows.length > 0 && (
-              <section className="sp-exam-section">
-                <div className="mb-4 border-b-2 border-[#111111] pb-1.5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h2 className="text-[11.5pt] font-extrabold text-[#111111]">
-                      {meta.sectionATitle}
-                    </h2>
-                    <span className="shrink-0 text-[9.5pt] font-bold tabular-nums text-[#111111]">
-                      {meta.formatMarkTag(draft.mcqMarks)}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[9pt] text-[#374151]">
-                    Answer all questions in this section. Each question carries
-                    1 mark.
-                  </p>
-                </div>
-
-                <div className="space-y-5">
-                  {draft.mcqRows.map((row, idx) => {
-                    const item = itemsById[row.id];
-                    const questionNumber = idx + 1;
-                    const figureNumber = figureNumberByQuestionId.get(row.id);
-
-                    if (!item) {
-                      return (
-                        <article key={row.id} className="sp-exam-question">
-                          <div className="text-[10pt] text-[#6B7280]">
-                            Loading question {questionNumber}…
-                          </div>
-                        </article>
-                      );
-                    }
-
-                    const optionsList = item.options ?? [];
-                    const useCompactGrid =
-                      shouldUseCompactOptionGrid(optionsList);
-
-                    return (
-                      <article key={row.id} className="sp-exam-question">
-                        <div className="flex items-start gap-3">
-                          <span className="w-7 shrink-0 pt-0.5 text-[10.5pt] font-bold tabular-nums text-[#111111]">
-                            {questionNumber}.
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-3">
-                              <MathText
-                                text={item.stem}
-                                block
-                                className="flex-1 text-[10.5pt] leading-[1.48] text-[#111111]"
-                              />
-                              <span className="shrink-0 pt-0.5 text-[9.5pt] font-bold tabular-nums text-[#111111]">
-                                {meta.formatMarkTag(item.totalMarks)}
-                              </span>
-                            </div>
-
-                            {item.svgMarkup && (
-                              <PrintSvgFigure
-                                svgMarkup={item.svgMarkup}
-                                scopeKey={`${scopePrefix}-q-${row.id}`}
-                                figureNumber={figureNumber ?? questionNumber}
-                                compact={isCompact}
-                              />
-                            )}
-
-                            <div
-                              className={
-                                useCompactGrid
-                                  ? 'mt-2.5 grid grid-cols-2 gap-x-6 gap-y-1.5'
-                                  : 'mt-2.5 space-y-1.5'
-                              }
-                            >
-                              {optionsList.map((opt, optIdx) => (
-                                <div
-                                  key={opt.label ?? optIdx}
-                                  className="flex items-baseline gap-2 text-[10pt] leading-[1.42] text-[#111111]"
-                                >
-                                  <span className="w-5 shrink-0 font-bold text-[#111111]">
-                                    {opt.label || OPTION_LETTERS[optIdx]}.
-                                  </span>
-                                  <MathText
-                                    text={opt.text}
-                                    className="min-w-0 flex-1"
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-
-                {options.includeMcqBubbleSheet && (
-                  <ExamMcqBubbleSheet
-                    mcqCount={draft.mcqRows.length}
-                    paperCode={draft.paperCode}
-                    title={options.title}
-                  />
-                )}
-              </section>
-            )}
-
-            {/* SECTION B: STRUCTURED QUESTIONS */}
-            {draft.structuredRows.length > 0 && (
-              <section
-                className={
-                  draft.mcqRows.length > 0
-                    ? 'sp-exam-section sp-exam-section--break'
-                    : 'sp-exam-section'
-                }
-              >
-                <div className="mb-4 border-b-2 border-[#111111] pb-1.5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h2 className="text-[11.5pt] font-extrabold text-[#111111]">
-                      {meta.sectionBTitle}
-                    </h2>
-                    <span className="shrink-0 text-[9.5pt] font-bold tabular-nums text-[#111111]">
-                      {meta.formatMarkTag(draft.structuredMarks)}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[9pt] text-[#374151]">
-                    Answer all questions in the spaces provided. Show clear
-                    working and include units with every numerical answer.
-                  </p>
-                </div>
-
-                <div className="space-y-7">
-                  {draft.structuredRows.map((row, idx) => {
-                    const item = itemsById[row.id];
-                    const questionNumber = firstStructuredNumber + idx;
-                    const figureNumber = figureNumberByQuestionId.get(row.id);
-
-                    if (!item) {
-                      return (
-                        <article key={row.id} className="sp-exam-structured-q">
-                          <div className="text-[10pt] text-[#6B7280]">
-                            Loading question {questionNumber}…
-                          </div>
-                        </article>
-                      );
-                    }
-
-                    const parts = item.parts ?? [];
-
-                    return (
-                      <article key={row.id} className="sp-exam-structured-q">
-                        <div className="sp-exam-stem-block">
-                          <div className="flex items-start gap-3">
-                            <span className="w-7 shrink-0 pt-0.5 text-[10.5pt] font-bold tabular-nums text-[#111111]">
-                              {questionNumber}.
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <MathText
-                                text={item.stem}
-                                block
-                                className="text-[10.5pt] leading-[1.48] text-[#111111]"
-                              />
-
-                              {item.svgMarkup && (
-                                <PrintSvgFigure
-                                  svgMarkup={item.svgMarkup}
-                                  scopeKey={`${scopePrefix}-sq-${row.id}`}
-                                  figureNumber={figureNumber ?? questionNumber}
-                                  compact={isCompact}
-                                />
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="mt-3.5 space-y-4 pl-7">
-                          {parts.map((part) => {
-                            const lineCount = estimateStructuredLineCount(
-                              part.marks,
-                              options.density
-                            );
-                            return (
-                              <div key={part.partId} className="sp-exam-subpart">
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="flex min-w-0 flex-1 items-start gap-2">
-                                    <span className="shrink-0 font-bold text-[#111111]">
-                                      ({part.partId})
-                                    </span>
-                                    <MathText
-                                      text={part.prompt}
-                                      block
-                                      className="flex-1 text-[10.2pt] leading-[1.46] text-[#111111]"
-                                    />
-                                  </div>
-                                  <span className="shrink-0 pt-0.5 text-[9.5pt] font-bold tabular-nums text-[#111111]">
-                                    {meta.formatMarkTag(part.marks)}
-                                  </span>
-                                </div>
-
-                                {/* Ruled answer lines */}
-                                <div
-                                  className="sp-exam-answer-lines"
-                                  aria-hidden="true"
-                                >
-                                  {Array.from({ length: lineCount }).map(
-                                    (_, lineIdx) => (
-                                      <div
-                                        key={lineIdx}
-                                        className="sp-exam-answer-line"
-                                      />
-                                    )
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-
-                          <div className="border-t border-[#D1D5DB] pt-1 text-right text-[9pt] font-bold text-[#111111]">
-                            (Total for Question {questionNumber} ={' '}
-                            {item.totalMarks}{' '}
-                            {item.totalMarks === 1 ? 'mark' : 'marks'})
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
+            {structuredFirst ? (
+              <>
+                {renderStructuredPaperSection(false)}
+                {renderMcqPaperSection(draft.structuredRows.length > 0)}
+              </>
+            ) : (
+              <>
+                {renderMcqPaperSection(false)}
+                {renderStructuredPaperSection(draft.mcqRows.length > 0)}
+              </>
             )}
 
             <div className="mt-8 border-t-2 border-[#111111] pt-3 text-center">
@@ -1203,210 +1510,16 @@ export function ExamPaperSheet({
             </div>
           </header>
 
-          {/* Quick MCQ Answer Key Grid */}
-          {draft.mcqRows.length > 0 && (
-            <div className="mb-5 break-inside-avoid border border-[#111111] p-3">
-              <h3 className="text-[9.5pt] font-bold tracking-[0.04em] text-[#111111] uppercase">
-                Quick Answer Key — Multiple Choice ({draft.mcqMarks} marks)
-              </h3>
-              <div className="mt-2 grid grid-cols-5 gap-1.5 sm:grid-cols-10">
-                {draft.mcqRows.map((row, idx) => {
-                  const item = itemsById[row.id];
-                  const correctIdx = item ? resolveOptionCorrectIndex(item) : 0;
-                  const letter =
-                    item?.options?.[correctIdx]?.label ??
-                    OPTION_LETTERS[correctIdx];
-                  return (
-                    <div
-                      key={row.id}
-                      className="flex items-center justify-between border border-[#D1D5DB] bg-[#FAFAFA] px-2 py-1 text-[9pt]"
-                    >
-                      <span className="font-semibold tabular-nums text-[#4B5563]">
-                        {idx + 1}
-                      </span>
-                      <span className="font-extrabold text-[#111111]">
-                        {item ? letter : '—'}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Detailed MCQ Explanations */}
-          {draft.mcqRows.length > 0 && (
-            <div className="mb-6">
-              <h3 className="mb-2.5 border-b border-[#111111] pb-1 text-[10.5pt] font-extrabold text-[#111111]">
-                {meta.sectionATitle} — Worked Explanations
-              </h3>
-              <div className="space-y-3">
-                {draft.mcqRows.map((row, idx) => {
-                  const item = itemsById[row.id];
-                  if (!item) return null;
-                  const correctIdx = resolveOptionCorrectIndex(item);
-                  const correctOpt = item.options?.[correctIdx];
-                  const letter =
-                    correctOpt?.label ?? OPTION_LETTERS[correctIdx];
-                  const distractorTraps = options.includeDistractorNotes
-                    ? (item.options ?? []).filter(
-                        (opt, optIdx) =>
-                          optIdx !== correctIdx &&
-                          Boolean(opt.distractorRationale?.trim())
-                      )
-                    : [];
-
-                  return (
-                    <div
-                      key={row.id}
-                      className="break-inside-avoid border-b border-[#E5E7EB] pb-2.5 text-[9.5pt]"
-                    >
-                      <div className="flex items-baseline justify-between gap-3">
-                        <div className="font-bold text-[#111111]">
-                          Q{idx + 1}. Correct answer: {letter}
-                          {correctOpt ? (
-                            <span className="font-normal">
-                              {' '}
-                              (
-                              <MathText text={correctOpt.text} />)
-                            </span>
-                          ) : null}
-                        </div>
-                        <span className="shrink-0 font-mono text-[8.5pt] font-bold text-[#374151]">
-                          {meta.formatMarkTag(item.totalMarks)}
-                        </span>
-                      </div>
-
-                      <div className="mt-1 text-[#1F2937]">
-                        <MathText text={item.workedSolution} block />
-                      </div>
-
-                      {distractorTraps.length > 0 && (
-                        <div className="mt-1.5 pl-3 text-[8.5pt] text-[#4B5563]">
-                          {distractorTraps.map((trap) => (
-                            <div key={trap.label}>
-                              <strong className="text-[#374151]">
-                                Trap ({trap.label}):
-                              </strong>{' '}
-                              <MathText text={trap.distractorRationale ?? ''} />
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Detailed Structured Mark Schemes */}
-          {draft.structuredRows.length > 0 && (
-            <div
-              className={
-                draft.mcqRows.length > 0 ? 'sp-exam-section--break' : ''
-              }
-            >
-              <h3 className="mb-3 border-b border-[#111111] pb-1 text-[10.5pt] font-extrabold text-[#111111]">
-                {meta.sectionBTitle} — Examiner Rubric &amp; Worked Solutions
-              </h3>
-              <div className="space-y-5">
-                {draft.structuredRows.map((row, idx) => {
-                  const item = itemsById[row.id];
-                  const questionNumber = firstStructuredNumber + idx;
-                  if (!item) return null;
-
-                  const parts = item.parts ?? [];
-
-                  return (
-                    <div
-                      key={row.id}
-                      className="break-inside-avoid border border-[#D1D5DB] p-3"
-                    >
-                      <div className="flex items-baseline justify-between border-b border-[#111111] pb-1.5">
-                        <h4 className="text-[10.5pt] font-extrabold text-[#111111]">
-                          Question {questionNumber}
-                        </h4>
-                        <span className="text-[9pt] font-bold text-[#111111]">
-                          Total: {item.totalMarks}{' '}
-                          {item.totalMarks === 1 ? 'mark' : 'marks'}
-                        </span>
-                      </div>
-
-                      {/* Examiner mark scheme table */}
-                      {item.markScheme.length > 0 && (
-                        <table className="mt-2.5 w-full border-collapse border border-[#9CA3AF] text-[9pt]">
-                          <thead>
-                            <tr className="bg-[#F3F4F6]">
-                              <th className="w-12 border border-[#9CA3AF] px-2 py-1 text-left font-bold">
-                                Part
-                              </th>
-                              <th className="w-14 border border-[#9CA3AF] px-2 py-1 text-center font-bold">
-                                Code
-                              </th>
-                              <th className="border border-[#9CA3AF] px-2 py-1 text-left font-bold">
-                                Marking Criterion
-                              </th>
-                              <th className="w-14 border border-[#9CA3AF] px-2 py-1 text-right font-bold">
-                                Marks
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {item.markScheme.map((point, ptIdx) => (
-                              <tr key={`${point.partId ?? 'all'}-${ptIdx}`}>
-                                <td className="border border-[#9CA3AF] px-2 py-1 font-semibold">
-                                  {point.partId ? `(${point.partId})` : '—'}
-                                </td>
-                                <td className="border border-[#9CA3AF] px-2 py-1 text-center font-mono font-bold">
-                                  {point.code}
-                                </td>
-                                <td className="border border-[#9CA3AF] px-2 py-1">
-                                  <MathText text={point.criterion} />
-                                </td>
-                                <td className="border border-[#9CA3AF] px-2 py-1 text-right font-bold tabular-nums">
-                                  {point.marks}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      )}
-
-                      {/* Worked solutions per part */}
-                      {parts.length > 0 ? (
-                        <div className="mt-2.5 space-y-1.5 text-[9pt] text-[#1F2937]">
-                          {parts.map((part) => (
-                            <div key={part.partId}>
-                              <strong className="text-[#111111]">
-                                ({part.partId}) Answer:
-                              </strong>{' '}
-                              <span className="font-semibold text-[#111111]">
-                                <MathText text={part.expectedAnswer} />
-                              </span>
-                              {part.workingSteps &&
-                                part.workingSteps.length > 0 && (
-                                  <span className="text-[#374151]">
-                                    {' '}
-                                    —{' '}
-                                    <MathText
-                                      text={part.workingSteps.join(' ')}
-                                    />
-                                  </span>
-                                )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="mt-2.5 text-[9pt] text-[#1F2937]">
-                          <MathText text={item.workedSolution} block />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+          {structuredFirst ? (
+            <>
+              {renderStructuredMarkSchemeSection(false)}
+              {renderMcqMarkSchemeSection(draft.structuredRows.length > 0)}
+            </>
+          ) : (
+            <>
+              {renderMcqMarkSchemeSection(false)}
+              {renderStructuredMarkSchemeSection(draft.mcqRows.length > 0)}
+            </>
           )}
 
           <div className="mt-7 border-t border-[#9CA3AF] pt-2.5 text-center text-[8.5pt] text-[#4B5563]">

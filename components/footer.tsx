@@ -8,7 +8,7 @@ export function Footer() {
           </p>
           <div className="flex items-center gap-4 text-sm">
             <a
-              href="https://github.com/melonwer"
+              href="https://github.com/sixthphysics/sixthphysics"
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted-foreground hover:text-primary transition-all duration-300 hover:underline"
@@ -17,12 +17,12 @@ export function Footer() {
             </a>
             <span className="text-muted-foreground/50">•</span>
             <a
-              href="https://huggingface.co/d4ydy/ibphysiq"
+              href="https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE.md"
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted-foreground hover:text-primary transition-all duration-300 hover:underline"
             >
-              MIT License
+              PolyForm Noncommercial 1.0.0
             </a>
           </div>
         </div>

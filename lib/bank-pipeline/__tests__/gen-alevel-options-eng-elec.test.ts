@@ -361,8 +361,55 @@ describe("UK A-Level Options 3.11 Engineering & 3.13 Electronics plugins and gen
             `${item.id} (${f.label}): raw LaTeX command leaked into visible text "${visibleText}"`,
           );
         }
+        // Strict regression: zero unescaped `%` inside `$...$` math
+        for (const match of f.value.matchAll(/\$([^$]+)\$/g)) {
+          if (/(?<!\\)%/.test(match[1])) {
+            failures.push(
+              `${item.id} (${f.label}): unescaped % inside KaTeX math "$${match[1]}$"`,
+            );
+          }
+        }
+        // Strict regression: zero raw JS scientific notation (e.g. 1.23e+3)
+        if (/\b\d+(?:\.\d+)?e[+-]\d+\b/i.test(f.value)) {
+          failures.push(
+            `${item.id} (${f.label}): raw JS scientific notation in "${f.value}"`,
+          );
+        }
+        // Strict regression: AQA 3.13 exclusions (zero series LC, zero Zener shunt stabiliser/regulator, zero 555 chip / Pin 7)
+        if (/\bseries\s+LC\b/i.test(f.value)) {
+          failures.push(`${item.id} (${f.label}): excluded series LC mention in "${f.value}"`);
+        }
+        if (/\b(?:shunt\s+(?:voltage\s+)?regulator|zener\s+(?:shunt\s+)?(?:voltage\s+)?regulator|zener[- ]stabilis|voltage[- ]stabilis|stabiliser)\b/i.test(f.value)) {
+          failures.push(`${item.id} (${f.label}): excluded Zener stabiliser/regulator mention in "${f.value}"`);
+        }
+        if (/\b555\b/.test(f.value) || /\bpin\s*7\b/i.test(f.value)) {
+          failures.push(`${item.id} (${f.label}): excluded 555 chip / Pin 7 mention in "${f.value}"`);
+        }
+        // Strict regression: zero indefinite article vowel typos
+        if (/\ba\s+(?:inverting|adiabatic|isobaric|AND|OR|EOR)\b/.test(f.value)) {
+          failures.push(`${item.id} (${f.label}): article typo in "${f.value}"`);
+        }
       }
     }
     expect(failures).toEqual([]);
+
+    // Strict regression: preserved item IDs for reframed AQA 3.13 items
+    const expectedPreservedSlugs = [
+      "elec-lc-04",
+      "elec-lc-07",
+      "elec-lc-10",
+      "elec-lc-12",
+      "elec-semi-01",
+      "elec-semi-02",
+      "elec-semi-06",
+      "elec-semi-08",
+      "elec-semi-09",
+      "elec-semi-12",
+      ...Array.from({ length: 12 }, (_, i) => `elec-555-${String(i + 1).padStart(2, "0")}`),
+    ];
+    const idSet = new Set(candidates.map((c) => c.id));
+    for (const slug of expectedPreservedSlugs) {
+      expect(idSet.has(`${ALEVEL_OPT_EE_ID_PREFIX}-${slug}`)).toBe(true);
+    }
   });
 });

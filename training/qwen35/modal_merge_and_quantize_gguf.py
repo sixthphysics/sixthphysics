@@ -504,7 +504,9 @@ Full methodology, 95% Wilson confidence intervals, per-syllabus breakdowns, and 
 
 ## License & Independence Disclaimer
 
-Apache 2.0 (matching `{BASE_MODEL_ID}` and `{SOURCE_LORA_REPO_ID}`).
+- **Model weights (GGUF & LoRA):** Apache 2.0 (matching `{BASE_MODEL_ID}` and `{SOURCE_LORA_REPO_ID}`).
+- **SixthPhysics source code & TypeScript solver/SVG engine:** [PolyForm Noncommercial License 1.0.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE.md) (non-commercial use only; commercial licensing on request).
+- **Question bank, dataset & rendered SVG diagrams:** [CC BY-NC-SA 4.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE-CONTENT.md).
 
 SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IB, AQA, Pearson Edexcel, OCR, Cambridge, WJEC, or NCUK. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution.
 """

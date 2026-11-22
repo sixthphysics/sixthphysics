@@ -56,8 +56,9 @@ function fmtSf(value: number, sigFigs: number, unit?: string): string {
   const sign = value < 0 ? "-" : "";
   const abs = Math.abs(value);
   const rounded = Number(abs.toPrecision(sigFigs));
+  const plain = abs.toPrecision(sigFigs);
   let numStr: string;
-  if (rounded >= 1e4 || rounded < 1e-2) {
+  if (rounded >= 10 ** sigFigs || rounded < 1e-2 || /e[+-]/i.test(plain)) {
     let exp = Math.floor(Math.log10(abs));
     let mant = abs / 10 ** exp;
     if (Number(mant.toPrecision(sigFigs)) >= 10) {
@@ -66,7 +67,7 @@ function fmtSf(value: number, sigFigs: number, unit?: string): string {
     }
     numStr = `${sign}${mant.toPrecision(sigFigs)} × 10${toSupInt(exp)}`;
   } else {
-    numStr = `${sign}${abs.toPrecision(sigFigs)}`;
+    numStr = `${sign}${plain}`;
   }
   if (!unit) return numStr;
   return unit === "%" ? `${numStr}%` : `${numStr} ${unit}`;
@@ -74,6 +75,20 @@ function fmtSf(value: number, sigFigs: number, unit?: string): string {
 
 function f3(value: number, unit?: string): string {
   return fmtSf(value, 3, unit);
+}
+
+function f3PctTex(value: number): string {
+  return `${fmtSf(value, 3)}\\%`;
+}
+
+function f3Tex(value: number, unit?: string): string {
+  return unit === "%" ? f3PctTex(value) : f3(value, unit);
+}
+
+function withArt(phrase: string, cap = false): string {
+  const isVowel = /^[aeiou]/i.test(phrase) && !/^(?:uni|use|eu)/i.test(phrase);
+  const art = isVowel ? (cap ? "An" : "an") : cap ? "A" : "a";
+  return `${art} ${phrase}`;
 }
 
 function f4(value: number, unit?: string): string {
@@ -645,7 +660,7 @@ export function generateAlevelPracticalsCandidates(
         workedSolution: askIntercept
           ? `Using half the spread between extreme intercepts, $\\Delta c = \\frac{1}{2}(c_{\\max} - c_{\\min}) = \\frac{1}{2}(${f3(cMax)} - ${f3(cMin)}) = ${f3(deltaC, c.unitC)}$.`
           : askPct
-            ? `First calculate the half-spread $\\Delta m = \\frac{1}{2}(m_{\\max} - m_{\\min}) = \\frac{1}{2}(${f3(mMax)} - ${f3(mMin)}) = ${f3(deltaM, c.unitM)}$. Then percentage uncertainty $= (\\Delta m / m_{\\mathrm{best}}) \\times 100\\% = ${f3(pctUncM, "%")}$.`
+            ? `First calculate the half-spread $\\Delta m = \\frac{1}{2}(m_{\\max} - m_{\\min}) = \\frac{1}{2}(${f3(mMax)} - ${f3(mMin)}) = ${f3(deltaM, c.unitM)}$. Then percentage uncertainty $= (\\Delta m / m_{\\mathrm{best}}) \\times 100\\% = ${f3PctTex(pctUncM)}$.`
             : `The absolute uncertainty in the gradient is half the difference between the steepest and shallowest worst-fit lines: $\\Delta m = \\frac{1}{2}(${f3(mMax)} - ${f3(mMin)}) = ${f3(deltaM, c.unitM)}$.`,
         markScheme: [
           {
@@ -893,7 +908,7 @@ export function generateAlevelPracticalsCandidates(
             expectedAnswer: f3(pctUncM, "%"),
             workingSteps: [
               `$\\Delta m = \\frac{1}{2}(${f3(mMax)} - ${f3(mMin)}) = ${f3(deltaM, c.unitM)}$.`,
-              `Percentage uncertainty $= (${f3(deltaM)} / ${f3(c.mBest)}) \\times 100\\% = ${f3(pctUncM, "%")}$.`,
+              `Percentage uncertainty $= (${f3(deltaM)} / ${f3(c.mBest)}) \\times 100\\% = ${f3PctTex(pctUncM)}$.`,
             ],
           },
           {
@@ -920,12 +935,12 @@ export function generateAlevelPracticalsCandidates(
             ],
           },
         ],
-        workedSolution: `(a) Using the large gradient triangle: $m = (${f3(yLast)} - ${f3(yFirst)}) / (${f3(xLast)} - ${f3(xFirst)}) = ${f3(c.mBest, c.unitM)}$. (b) $\\Delta m = \\frac{1}{2}(${f3(mMax)} - ${f3(mMin)}) = ${f3(deltaM, c.unitM)}$, giving percentage uncertainty $= ${f3(pctUncM, "%")}$. (c) $\\Delta c = \\frac{1}{2}(${f3(cMax)} - ${f3(cMin)}) = ${f3(deltaC, c.unitC)}$. (d) ${verdict}; a non-zero intercept indicates a systematic error.`,
+        workedSolution: `(a) Using the large gradient triangle: $m = (${f3(yLast)} - ${f3(yFirst)}) / (${f3(xLast)} - ${f3(xFirst)}) = ${f3(c.mBest, c.unitM)}$. (b) $\\Delta m = \\frac{1}{2}(${f3(mMax)} - ${f3(mMin)}) = ${f3(deltaM, c.unitM)}$, giving percentage uncertainty $= ${f3PctTex(pctUncM)}$. (c) $\\Delta c = \\frac{1}{2}(${f3(cMax)} - ${f3(cMin)}) = ${f3(deltaC, c.unitC)}$. (d) ${verdict}; a non-zero intercept indicates a systematic error.`,
         markScheme: [
           { code: "M1", criterion: "Uses large gradient triangle spanning >50% of line.", marks: 1, partId: "a" },
           { code: "A1", criterion: `Best-fit gradient $m = ${f3(c.mBest, c.unitM)}$.`, marks: 1, partId: "a" },
           { code: "M1", criterion: `Calculates half-spread $\\Delta m = ${f3(deltaM, c.unitM)}$.`, marks: 1, partId: "b" },
-          { code: "A1", criterion: `Percentage uncertainty $= ${f3(pctUncM, "%")}$.`, marks: 1, partId: "b" },
+          { code: "A1", criterion: `Percentage uncertainty $= ${f3PctTex(pctUncM)}$.`, marks: 1, partId: "b" },
           { code: "M1", criterion: "Applies $\\Delta c = \\frac{1}{2}(c_{\\max} - c_{\\min})$.", marks: 1, partId: "c" },
           { code: "A1", criterion: `Absolute intercept uncertainty $\\Delta c = ${f3(deltaC, c.unitC)}$.`, marks: 1, partId: "c" },
           { code: "B1", criterion: verdict, marks: 1, partId: "d" },
@@ -1120,7 +1135,7 @@ export function generateAlevelPracticalsCandidates(
         conceptId: "precision-instruments-cro",
         templateArchetype: "al-prac-instruments-cro",
         seed,
-        syllabi: TAG_3_1_Y12,
+        syllabi: TAG_3_7_5_Y13,
         format: "mcq",
         questionStyle: "experimental",
         difficulty: "standard",
@@ -1385,8 +1400,8 @@ export function generateAlevelPracticalsCandidates(
             targetQuantityKey: "pctUncArea",
             expectedAnswer: f3(pctArea, "%"),
             workingSteps: [
-              `$\\%\\Delta d = (0.01 / ${corr.toFixed(2)}) \\times 100\\% = ${f3(pctUnc, "%")}$.`,
-              `$\\%\\Delta A = 2 \\times \\%\\Delta d = ${f3(pctArea, "%")}$.`,
+              `$\\%\\Delta d = (0.01 / ${corr.toFixed(2)}) \\times 100\\% = ${f3PctTex(pctUnc)}$.`,
+              `$\\%\\Delta A = 2 \\times \\%\\Delta d = ${f3PctTex(pctArea)}$.`,
             ],
           },
           {
@@ -1402,12 +1417,12 @@ export function generateAlevelPracticalsCandidates(
             ],
           },
         ],
-        workedSolution: `(a) Corrected diameter $d = ${(m.mainScaleMm + m.thimbleDiv * 0.01).toFixed(2)} - 0.04 = ${corr.toFixed(2)}$ mm. (b) $\\%\\Delta d = ${f3(pctUnc, "%")}$, so $\\%\\Delta A = 2 \\times \\%\\Delta d = ${f3(pctArea, "%")}$. (c) ${anchor}.`,
+        workedSolution: `(a) Corrected diameter $d = ${(m.mainScaleMm + m.thimbleDiv * 0.01).toFixed(2)} - 0.04 = ${corr.toFixed(2)}$ mm. (b) $\\%\\Delta d = ${f3PctTex(pctUnc)}$, so $\\%\\Delta A = 2 \\times \\%\\Delta d = ${f3PctTex(pctArea)}$. (c) ${anchor}.`,
         markScheme: [
           { code: "M1", criterion: "Reads sleeve + thimble correctly and subtracts positive zero error.", marks: 1, partId: "a" },
           { code: "A1", criterion: `Corrected diameter $d = ${corr.toFixed(2)}$ mm.`, marks: 1, partId: "a" },
-          { code: "M1", criterion: `Computes $\\%\\Delta d = ${f3(pctUnc, "%")}$ and doubles for $d^2$.`, marks: 1, partId: "b" },
-          { code: "A1", criterion: `Percentage uncertainty in area $= ${f3(pctArea, "%")}$.`, marks: 1, partId: "b" },
+          { code: "M1", criterion: `Computes $\\%\\Delta d = ${f3PctTex(pctUnc)}$ and doubles for $d^2$.`, marks: 1, partId: "b" },
+          { code: "A1", criterion: `Percentage uncertainty in area $= ${f3PctTex(pctArea)}$.`, marks: 1, partId: "b" },
           { code: "B1", criterion: "Close spindle using the ratchet to avoid compressing/deforming the wire.", marks: 1, partId: "c" },
           { code: "B1", criterion: "Take repeat measurements in perpendicular/orthogonal directions at >= 3 positions along the wire.", marks: 1, partId: "c" },
         ],
@@ -1473,7 +1488,7 @@ export function generateAlevelPracticalsCandidates(
             targetQuantityKey: "pctUnc",
             expectedAnswer: f3(vPct, "%"),
             workingSteps: [
-              `$\\%\\Delta t = (${v.resolutionMm.toFixed(2)} / ${vCorr.toFixed(2)}) \\times 100\\% = ${f3(vPct, "%")}$.`,
+              `$\\%\\Delta t = (${v.resolutionMm.toFixed(2)} / ${vCorr.toFixed(2)}) \\times 100\\% = ${f3PctTex(vPct)}$.`,
             ],
           },
           {
@@ -1489,12 +1504,12 @@ export function generateAlevelPracticalsCandidates(
             ],
           },
         ],
-        workedSolution: `(a) Raw reading $= ${(v.mainScaleMm + v.vernierCoincidence * v.resolutionMm).toFixed(2)}$ mm; subtracting $-0.04$ mm gives ${vCorr.toFixed(2)} mm. (b) Percentage uncertainty $= (0.02 / ${vCorr.toFixed(2)}) \\times 100\\% = ${f3(vPct, "%")}$. (c) ${vAnchor}.`,
+        workedSolution: `(a) Raw reading $= ${(v.mainScaleMm + v.vernierCoincidence * v.resolutionMm).toFixed(2)}$ mm; subtracting $-0.04$ mm gives ${vCorr.toFixed(2)} mm. (b) Percentage uncertainty $= (0.02 / ${vCorr.toFixed(2)}) \\times 100\\% = ${f3PctTex(vPct)}$. (c) ${vAnchor}.`,
         markScheme: [
           { code: "M1", criterion: "Combines main scale and Vernier coincidence, then subtracts negative zero error.", marks: 1, partId: "a" },
           { code: "A1", criterion: `Corrected thickness $= ${vCorr.toFixed(2)}$ mm.`, marks: 1, partId: "a" },
           { code: "M1", criterion: "Divides instrument resolution by corrected thickness and multiplies by 100%.", marks: 1, partId: "b" },
-          { code: "A1", criterion: `Percentage uncertainty $= ${f3(vPct, "%")}$.`, marks: 1, partId: "b" },
+          { code: "A1", criterion: `Percentage uncertainty $= ${f3PctTex(vPct)}$.`, marks: 1, partId: "b" },
           { code: "B1", criterion: "Check and correct for closed-jaw zero error.", marks: 1, partId: "c" },
           { code: "B1", criterion: "View the aligned scale mark perpendicularly at eye level to eliminate parallax.", marks: 1, partId: "c" },
         ],
@@ -1522,7 +1537,7 @@ export function generateAlevelPracticalsCandidates(
           conceptId: "precision-instruments-cro",
           templateArchetype: "al-prac-instruments-cro",
           seed: nextSeed(),
-          syllabi: TAG_3_1_Y12,
+          syllabi: TAG_3_7_5_Y13,
           format: "structured",
           questionStyle: "mixed-exam",
           difficulty: idx === 0 ? "standard" : "higher",
@@ -1537,7 +1552,7 @@ export function generateAlevelPracticalsCandidates(
           ],
           questionPlan: {
             targetSummary:
-              "Paper three section A oscilloscope waveform calculation of frequency, rms voltage, and time base technique",
+              "Paper three section A cathode-ray oscilloscope waveform calculation of frequency, rms voltage, and time base technique",
           },
           stem: `A laboratory signal generator feeds a sinusoidal voltage to a calibrated cathode-ray oscilloscope set to time-base ${c.timeBaseMsPerDiv.toFixed(1)} ms div⁻¹ and Y-gain ${c.yGainVPerDiv.toFixed(1)} V div⁻¹. The trace spans ${c.divsPerCycle.toFixed(1)} horizontal divisions per cycle and ${c.peakToPeakDivs.toFixed(1)} vertical divisions peak-to-peak.`,
           parts: [
@@ -1785,7 +1800,7 @@ export function generateAlevelPracticalsCandidates(
         markScheme: [
           {
             code: "A1",
-            criterion: `Correctly evaluates ${targetKey} $= ${f3(truth, unit)}$ without falling for the false-origin intercept trap.`,
+            criterion: `Correctly evaluates ${targetKey} $= ${f3Tex(truth, unit)}$ without falling for the false-origin intercept trap.`,
             marks: 1,
           },
         ],
@@ -2173,10 +2188,10 @@ export function generateAlevelPracticalsCandidates(
       const f1 = numQ(q, "fundamentalFreqHz");
 
       const stems = [
-        `In Required Practical 1, a ${c.mat} of mass per unit length $\\mu = ${f3(c.linearDensityKgPerM, "kg m⁻¹")}$ passes over a bridge and bench pulley supporting a hanging mass of ${c.hangingMassKg.toFixed(2)} kg ($g = 9.81$ m s⁻²). What is the transverse wave speed along the string?`,
-        `A ${c.mat} of length ${c.stringLengthM.toFixed(2)} m between bridge and pulley has linear density ${f3(c.linearDensityKgPerM, "kg m⁻¹")} under a hanging mass of ${c.hangingMassKg.toFixed(2)} kg ($g = 9.81$ m s⁻²). Calculate its first harmonic (fundamental) frequency.`,
-        `While performing Required Practical 1 on a ${c.mat} ($\\mu = ${f3(c.linearDensityKgPerM, "kg m⁻¹")}$, hanging mass ${c.hangingMassKg.toFixed(2)} kg, $g = 9.81$ m s⁻²), a student plots first-harmonic frequency $f_1$ against $1/L$. What is the theoretical gradient of this line?`,
-        `A student determines mass per unit length $\\mu = T / (4 f_1^2 L^2)$ of a ${c.mat}. The percentage uncertainties are ${c.pctUncMass}% in hanging mass, ${c.pctUncFreq}% in resonant frequency $f_1$, and ${c.pctUncLength}% in length $L$. What is the total percentage uncertainty in $\\mu$?`,
+        `In Required Practical 1, ${withArt(c.mat)} of mass per unit length $\\mu = ${f3(c.linearDensityKgPerM, "kg m⁻¹")}$ passes over a bridge and bench pulley supporting a hanging mass of ${c.hangingMassKg.toFixed(2)} kg ($g = 9.81$ m s⁻²). What is the transverse wave speed along the string?`,
+        `${withArt(c.mat, true)} of length ${c.stringLengthM.toFixed(2)} m between bridge and pulley has linear density ${f3(c.linearDensityKgPerM, "kg m⁻¹")} under a hanging mass of ${c.hangingMassKg.toFixed(2)} kg ($g = 9.81$ m s⁻²). Calculate its first harmonic frequency.`,
+        `While performing Required Practical 1 on ${withArt(c.mat)} ($\\mu = ${f3(c.linearDensityKgPerM, "kg m⁻¹")}$, hanging mass ${c.hangingMassKg.toFixed(2)} kg, $g = 9.81$ m s⁻²), a student plots first-harmonic frequency $f_1$ against $1/L$. What is the theoretical gradient of this line?`,
+        `A student determines mass per unit length $\\mu = T / (4 f_1^2 L^2)$ of ${withArt(c.mat)}. The percentage uncertainties are ${c.pctUncMass}% in hanging mass, ${c.pctUncFreq}% in resonant frequency $f_1$, and ${c.pctUncLength}% in length $L$. What is the total percentage uncertainty in $\\mu$?`,
       ];
 
       const dists: NumericDistractor[][] = [
@@ -2227,15 +2242,15 @@ export function generateAlevelPracticalsCandidates(
               ],
         questionPlan: {
           targetSummary:
-            "Calculate standing wave speed, fundamental frequency, graph gradient, or linear density uncertainty in required practical one",
+            "Calculate standing wave speed, first harmonic frequency, graph gradient, or linear density uncertainty in required practical one",
         },
         stem: stems[i],
         options: buildNumOptions(truth, unit, dists[i], seed),
         targetMode: "quantitative",
         targetQuantityKey: tKey,
-        workedSolution: `With $T = mg = ${c.hangingMassKg} \\times 9.81 = ${f3(T, "N")}$, wave speed $v = \\sqrt{T/\\mu} = ${f3(v, "m s⁻¹")}$, $f_1 = v/(2L) = ${f3(f1, "Hz")}$, gradient $= v/2 = ${f3(v / 2, "m s⁻¹")}$, and $\\%\\Delta \\mu = ${c.pctUncMass} + 2(${c.pctUncFreq}) + 2(${c.pctUncLength}) = ${f3(numQ(q, "pctUncMu"), "%")}$. Answer: ${f3(truth, unit)}.`,
+        workedSolution: `With $T = mg = ${c.hangingMassKg} \\times 9.81 = ${f3(T, "N")}$, wave speed $v = \\sqrt{T/\\mu} = ${f3(v, "m s⁻¹")}$, $f_1 = v/(2L) = ${f3(f1, "Hz")}$, gradient $= v/2 = ${f3(v / 2, "m s⁻¹")}$, and $\\%\\Delta \\mu = ${c.pctUncMass} + 2(${c.pctUncFreq}) + 2(${c.pctUncLength}) = ${f3PctTex(numQ(q, "pctUncMu"))}$. Answer: ${f3(truth, unit)}.`,
         markScheme: [
-          { code: "A1", criterion: `Correctly evaluates ${tKey} $= ${f3(truth, unit)}$.`, marks: 1 },
+          { code: "A1", criterion: `Correctly evaluates ${tKey} $= ${f3Tex(truth, unit)}$.`, marks: 1 },
         ],
         totalMarks: 1,
         generatorModel: model,
@@ -2256,7 +2271,7 @@ export function generateAlevelPracticalsCandidates(
             rationale: "Both the wooden bridge and the pulley contact point act as fixed nodes.",
           },
           {
-            text: "Because the hanging section of string vibrates at twice the fundamental frequency of the horizontal section.",
+            text: "Because the hanging section of string vibrates at twice the first harmonic frequency of the horizontal section.",
             rationale: "Only the taut section bounded by the bridge and pulley forms the measured stationary wave.",
           },
           {
@@ -2302,7 +2317,7 @@ export function generateAlevelPracticalsCandidates(
             rationale: "Length L is always measured between the two outer fixed nodes (bridge to pulley).",
           },
           {
-            text: "Increasing the signal-generator amplitude shifts the fundamental frequency upward.",
+            text: "Increasing the signal-generator amplitude shifts the first harmonic frequency upward.",
             rationale: "Amplitude does not change the resonant frequency of a linear taut string.",
           },
         ] as const,
@@ -2413,7 +2428,7 @@ export function generateAlevelPracticalsCandidates(
           targetSummary:
             "Paper three section A required practical one structured determination of wave speed, mass per unit length, uncertainty, and node technique",
         },
-        stem: `In Required Practical 1, a ${c.mat} is held under constant tension by a hanging mass of ${c.hangingMassKg.toFixed(2)} kg ($g = 9.81$ m s⁻²). The student varies the vibrating length $L$ and plots first-harmonic frequency $f_1$ against $1/L$, obtaining a straight line through the origin of gradient ${f3(grad, "m s⁻¹")}. Percentage uncertainties in mass, frequency, and length are ${c.pctUncMass}%, ${c.pctUncFreq}%, and ${c.pctUncLength}% respectively.`,
+        stem: `In Required Practical 1, ${withArt(c.mat)} is held under constant tension by a hanging mass of ${c.hangingMassKg.toFixed(2)} kg ($g = 9.81$ m s⁻²). The student varies the vibrating length $L$ and plots first-harmonic frequency $f_1$ against $1/L$, obtaining a straight line through the origin of gradient ${f3(grad, "m s⁻¹")}. Percentage uncertainties in mass, frequency, and length are ${c.pctUncMass}%, ${c.pctUncFreq}%, and ${c.pctUncLength}% respectively.`,
         parts: [
           {
             partId: "a",
@@ -2445,7 +2460,7 @@ export function generateAlevelPracticalsCandidates(
             targetQuantityKey: "pctUncMu",
             expectedAnswer: f3(pctMu, "%"),
             workingSteps: [
-              `Since $\\mu = mg / (4 f_1^2 L^2)$, $\\%\\Delta \\mu = ${c.pctUncMass} + 2(${c.pctUncFreq}) + 2(${c.pctUncLength}) = ${f3(pctMu, "%")}$.`,
+              `Since $\\mu = mg / (4 f_1^2 L^2)$, $\\%\\Delta \\mu = ${c.pctUncMass} + 2(${c.pctUncFreq}) + 2(${c.pctUncLength}) = ${f3PctTex(pctMu)}$.`,
             ],
           },
           {
@@ -2461,13 +2476,13 @@ export function generateAlevelPracticalsCandidates(
             ],
           },
         ],
-        workedSolution: `(a) $v = 2 \\times ${f3(grad)} = ${f3(v, "m s⁻¹")}$. (b) $T = ${f3(T, "N")}$, $\\mu = T/v^2 = ${f3(c.linearDensityKgPerM, "kg m⁻¹")}$. (c) $\\%\\Delta \\mu = ${c.pctUncMass} + 2(${c.pctUncFreq}) + 2(${c.pctUncLength}) = ${f3(pctMu, "%")}$. (d) ${anchor}.`,
+        workedSolution: `(a) $v = 2 \\times ${f3(grad)} = ${f3(v, "m s⁻¹")}$. (b) $T = ${f3(T, "N")}$, $\\mu = T/v^2 = ${f3(c.linearDensityKgPerM, "kg m⁻¹")}$. (c) $\\%\\Delta \\mu = ${c.pctUncMass} + 2(${c.pctUncFreq}) + 2(${c.pctUncLength}) = ${f3PctTex(pctMu)}$. (d) ${anchor}.`,
         markScheme: [
           { code: "A1", criterion: `Wave speed $v = 2 \\times \\mathrm{gradient} = ${f3(v, "m s⁻¹")}$.`, marks: 1, partId: "a" },
           { code: "M1", criterion: `Calculates $T = mg = ${f3(T, "N")}$ and substitutes into $\\mu = T/v^2$.`, marks: 1, partId: "b" },
           { code: "A1", criterion: `Mass per unit length $\\mu = ${f3(c.linearDensityKgPerM, "kg m⁻¹")}$.`, marks: 1, partId: "b" },
           { code: "M1", criterion: "Doubles percentage uncertainties in both $f_1$ and $L$ before adding $\\%\\Delta m$.", marks: 1, partId: "c" },
-          { code: "A1", criterion: `Percentage uncertainty in $\\mu = ${f3(pctMu, "%")}$.`, marks: 1, partId: "c" },
+          { code: "A1", criterion: `Percentage uncertainty in $\\mu = ${f3PctTex(pctMu)}$.`, marks: 1, partId: "c" },
           { code: "B1", criterion: "Measures vibrating length between wooden bridge and top of pulley (fixed nodes).", marks: 1, partId: "d" },
           { code: "B1", criterion: "Links fixed-node span to first-harmonic condition $f_1 = v/(2L)$.", marks: 1, partId: "d" },
         ],
@@ -2845,7 +2860,7 @@ export function generateAlevelPracticalsCandidates(
             targetQuantityKey: "pctUncLambda",
             expectedAnswer: f3(pctLam, "%"),
             workingSteps: [
-              `$\\%\\Delta\\lambda = (${c.uncSpanMm}/${c.totalSpanMm} + ${c.uncDistanceM}/${c.screenDistanceM} + ${c.uncSlitMm}/${c.slitSeparationMm})\\times 100\\% = ${f3(pctLam, "%")}$.`,
+              `$\\%\\Delta\\lambda = (${c.uncSpanMm}/${c.totalSpanMm} + ${c.uncDistanceM}/${c.screenDistanceM} + ${c.uncSlitMm}/${c.slitSeparationMm})\\times 100\\% = ${f3PctTex(pctLam)}$.`,
             ],
           },
           {
@@ -2861,14 +2876,14 @@ export function generateAlevelPracticalsCandidates(
             ],
           },
         ],
-        workedSolution: `(a) $w = ${c.totalSpanMm}/${c.numFringeSpaces} = ${f3(wMm, "mm")}$. (b) $\\lambda = ws/D = ${f3(lamNm, "nm")}$. (c) $\\%\\Delta\\lambda = ${f3(pctLam, "%")}$. (d) ${anchor}.`,
+        workedSolution: `(a) $w = ${c.totalSpanMm}/${c.numFringeSpaces} = ${f3(wMm, "mm")}$. (b) $\\lambda = ws/D = ${f3(lamNm, "nm")}$. (c) $\\%\\Delta\\lambda = ${f3PctTex(pctLam)}$. (d) ${anchor}.`,
         markScheme: [
           { code: "M1", criterion: `Uses ${c.numFringeSpaces} fringe spaces (not ${nBright}).`, marks: 1, partId: "a" },
           { code: "A1", criterion: `Fringe spacing $w = ${f3(wMm, "mm")}$.`, marks: 1, partId: "a" },
           { code: "M1", criterion: "Converts mm to m and substitutes into $\\lambda = ws/D$.", marks: 1, partId: "b" },
           { code: "A1", criterion: `Laser wavelength $\\lambda = ${f3(lamNm, "nm")}$.`, marks: 1, partId: "b" },
           { code: "M1", criterion: "Sums percentage uncertainties of span, $D$, and $s$.", marks: 1, partId: "c" },
-          { code: "A1", criterion: `Total percentage uncertainty $= ${f3(pctLam, "%")}$.`, marks: 1, partId: "c" },
+          { code: "A1", criterion: `Total percentage uncertainty $= ${f3PctTex(pctLam)}$.`, marks: 1, partId: "c" },
           { code: "B1", criterion: "Avoid eye exposure / remove reflective objects / display warning sign (reject sunglasses).", marks: 1, partId: "d" },
           { code: "B1", criterion: "Measuring across many fringe spaces lowers fractional/percentage uncertainty.", marks: 1, partId: "d" },
         ],
@@ -3151,9 +3166,9 @@ export function generateAlevelPracticalsCandidates(
         ),
         targetMode: "quantitative",
         targetQuantityKey: tKey,
-        workedSolution: `From $h = ut + \\frac{1}{2}gt^2$, rearranging gives $2h/t = gt + 2u$. Thus $g = ${c.grad2hOverTvsT.toFixed(2)}$ m s⁻², $u = ${c.intercept2u.toFixed(2)} / 2 = ${f3(uVal, "m s⁻¹")}$, and percentage difference $= |${c.grad2hOverTvsT} - 9.81|/9.81 \\times 100\\% = ${f3(pctDiff, "%")}$.`,
+        workedSolution: `From $h = ut + \\frac{1}{2}gt^2$, rearranging gives $2h/t = gt + 2u$. Thus $g = ${c.grad2hOverTvsT.toFixed(2)}$ m s⁻², $u = ${c.intercept2u.toFixed(2)} / 2 = ${f3(uVal, "m s⁻¹")}$, and percentage difference $= |${c.grad2hOverTvsT} - 9.81|/9.81 \\times 100\\% = ${f3PctTex(pctDiff)}$.`,
         markScheme: [
-          { code: "A1", criterion: `Correctly evaluates ${tKey} $= ${f3(truth, unit)}$.`, marks: 1 },
+          { code: "A1", criterion: `Correctly evaluates ${tKey} $= ${f3Tex(truth, unit)}$.`, marks: 1 },
         ],
         totalMarks: 1,
         generatorModel: model,
@@ -3418,7 +3433,7 @@ export function generateAlevelPracticalsCandidates(
             targetMode: "quantitative",
             targetQuantityKey: "pctDiffG",
             expectedAnswer: f3(pctDiff, "%"),
-            workingSteps: [`$\\%\\text{diff} = |${c.grad2hOverTvsT} - 9.81|/9.81 \\times 100\\% = ${f3(pctDiff, "%")}$.`],
+            workingSteps: [`$\\%\\text{diff} = |${c.grad2hOverTvsT} - 9.81|/9.81 \\times 100\\% = ${f3PctTex(pctDiff)}$.`],
           },
           {
             partId: "d",
@@ -3433,14 +3448,14 @@ export function generateAlevelPracticalsCandidates(
             ],
           },
         ],
-        workedSolution: `(a) $u = ${c.intercept2u}/2 = ${f3(uVal, "m s⁻¹")}$. (b) $\\Delta g = ${f3(absUncG, "m s⁻²")}$. (c) Percentage difference $= ${f3(pctDiff, "%")}$ (smaller than the ${c.pctUncGrad}% experimental uncertainty, so result is consistent with 9.81 m s⁻²). (d) ${anchor}.`,
+        workedSolution: `(a) $u = ${c.intercept2u}/2 = ${f3(uVal, "m s⁻¹")}$. (b) $\\Delta g = ${f3(absUncG, "m s⁻²")}$. (c) Percentage difference $= ${f3PctTex(pctDiff)}$ (smaller than the ${c.pctUncGrad}% experimental uncertainty, so result is consistent with 9.81 m s⁻²). (d) ${anchor}.`,
         markScheme: [
           { code: "M1", criterion: "Identifies vertical intercept equals $2u$.", marks: 1, partId: "a" },
           { code: "A1", criterion: `Initial speed $u = ${f3(uVal, "m s⁻¹")}$.`, marks: 1, partId: "a" },
           { code: "M1", criterion: "Multiplies measured $g$ by fractional uncertainty.", marks: 1, partId: "b" },
           { code: "A1", criterion: `Absolute uncertainty $\\Delta g = ${f3(absUncG, "m s⁻²")}$.`, marks: 1, partId: "b" },
           { code: "M1", criterion: "Computes $|g_{\\mathrm{meas}} - 9.81|/9.81 \\times 100\\%$.", marks: 1, partId: "c" },
-          { code: "A1", criterion: `Percentage difference $= ${f3(pctDiff, "%")}$.`, marks: 1, partId: "c" },
+          { code: "A1", criterion: `Percentage difference $= ${f3PctTex(pctDiff)}$.`, marks: 1, partId: "c" },
           { code: "B1", criterion: "Uses a plumb line / set square against bench to ensure ruler is strictly vertical.", marks: 1, partId: "d" },
           { code: "B1", criterion: "Shows $2h/t = gt + 2u$ keeps gradient equal to $g$ regardless of initial speed $u$.", marks: 1, partId: "d" },
         ],
@@ -3503,7 +3518,7 @@ export function generateAlevelPracticalsCandidates(
             targetMode: "quantitative",
             targetQuantityKey: "pctDiffG",
             expectedAnswer: f3(pctDiff, "%"),
-            workingSteps: [`$|${f3(gMeas)} - 9.81|/9.81 \\times 100\\% = ${f3(pctDiff, "%")}$.`],
+            workingSteps: [`$|${f3(gMeas)} - 9.81|/9.81 \\times 100\\% = ${f3PctTex(pctDiff)}$.`],
           },
           {
             partId: "c",
@@ -3527,12 +3542,12 @@ export function generateAlevelPracticalsCandidates(
             ],
           },
         ],
-        workedSolution: `(a) $g = 2 \\times ${c.gradHvsT2} = ${f3(gMeas, "m s⁻²")}$. (b) Percentage difference $= ${f3(pctDiff, "%")}$. (c) Single drop gives $g = ${f3(gSingle, "m s⁻²")}$. (d) ${anchor}.`,
+        workedSolution: `(a) $g = 2 \\times ${c.gradHvsT2} = ${f3(gMeas, "m s⁻²")}$. (b) Percentage difference $= ${f3PctTex(pctDiff)}$. (c) Single drop gives $g = ${f3(gSingle, "m s⁻²")}$. (d) ${anchor}.`,
         markScheme: [
           { code: "M1", criterion: "Uses $g = 2 \\times \\mathrm{gradient}$.", marks: 1, partId: "a" },
           { code: "A1", criterion: `Measured $g = ${f3(gMeas, "m s⁻²")}$.`, marks: 1, partId: "a" },
           { code: "M1", criterion: "Divides absolute discrepancy by accepted $9.81$ m s⁻².", marks: 1, partId: "b" },
-          { code: "A1", criterion: `Percentage difference $= ${f3(pctDiff, "%")}$.`, marks: 1, partId: "b" },
+          { code: "A1", criterion: `Percentage difference $= ${f3PctTex(pctDiff)}$.`, marks: 1, partId: "b" },
           { code: "M1", criterion: "Substitutes into $g = 2h/t^2$.", marks: 1, partId: "c" },
           { code: "A1", criterion: `Apparent $g = ${f3(gSingle, "m s⁻²")}$.`, marks: 1, partId: "c" },
           { code: "B1", criterion: "Residual magnetism delays release so recorded $t$ is systematically too large.", marks: 1, partId: "d" },
@@ -3611,8 +3626,8 @@ export function generateAlevelPracticalsCandidates(
             "Calculate young modulus or total percentage uncertainty from Searle apparatus wire length, micrometer diameters, and force extension gradient",
         },
         stem: askPct
-          ? `In Required Practical 4 on a ${c.mat} of length $(${c.wireLengthM.toFixed(2)} \\pm ${(c.uncLengthMm * 1e-3).toFixed(3)})$ m, orthogonal micrometer readings give mean diameters ${c.d1Mm.toFixed(2)} mm, ${c.d2Mm.toFixed(2)} mm, and ${c.d3Mm.toFixed(2)} mm (uncertainty $\\pm ${c.uncDiameterMm.toFixed(2)}$ mm). The gradient of the $F$ against $e$ graph has percentage uncertainty ${c.pctUncGrad.toFixed(1)}%. Calculate the total percentage uncertainty in the Young modulus $E$.`
-          : `During Required Practical 4 on a ${c.mat} of length $L = ${c.wireLengthM.toFixed(2)}$ m, three micrometer diameter pairs average to ${c.d1Mm.toFixed(2)} mm, ${c.d2Mm.toFixed(2)} mm, and ${c.d3Mm.toFixed(2)} mm. The linear elastic graph of force $F$ against extension $e$ has gradient ${c.gradFvsE_NPerMm.toFixed(1)} N mm⁻¹. Determine the Young modulus $E$ in GPa.`,
+          ? `In Required Practical 4 on ${withArt(c.mat)} of length $(${c.wireLengthM.toFixed(2)} \\pm ${(c.uncLengthMm * 1e-3).toFixed(3)})$ m, orthogonal micrometer readings give mean diameters ${c.d1Mm.toFixed(2)} mm, ${c.d2Mm.toFixed(2)} mm, and ${c.d3Mm.toFixed(2)} mm (uncertainty $\\pm ${c.uncDiameterMm.toFixed(2)}$ mm). The gradient of the $F$ against $e$ graph has percentage uncertainty ${c.pctUncGrad.toFixed(1)}%. Calculate the total percentage uncertainty in the Young modulus $E$.`
+          : `During Required Practical 4 on ${withArt(c.mat)} of length $L = ${c.wireLengthM.toFixed(2)}$ m, three micrometer diameter pairs average to ${c.d1Mm.toFixed(2)} mm, ${c.d2Mm.toFixed(2)} mm, and ${c.d3Mm.toFixed(2)} mm. The linear elastic graph of force $F$ against extension $e$ has gradient ${c.gradFvsE_NPerMm.toFixed(1)} N mm⁻¹. Determine the Young modulus $E$ in GPa.`,
         options: buildNumOptions(
           truth,
           unit,
@@ -3631,9 +3646,9 @@ export function generateAlevelPracticalsCandidates(
         ),
         targetMode: "quantitative",
         targetQuantityKey: tKey,
-        workedSolution: `Mean diameter $d = ${dMean.toFixed(2)}$ mm gives $A = \\pi d^2/4 = ${f3(area, "m²")}$. $E = L \\times \\mathrm{grad} / A = ${f3(eGPa, "GPa")}$. Percentage uncertainty $\\%\\Delta E = \\%\\Delta L + 2\\%\\Delta d + \\%\\Delta\\mathrm{grad} = ${f3(pctL)} + 2(${f3(pctD)}) + ${c.pctUncGrad} = ${f3(pctE, "%")}$.`,
+        workedSolution: `Mean diameter $d = ${dMean.toFixed(2)}$ mm gives $A = \\pi d^2/4 = ${f3(area, "m²")}$. $E = L \\times \\mathrm{grad} / A = ${f3(eGPa, "GPa")}$. Percentage uncertainty $\\%\\Delta E = \\%\\Delta L + 2\\%\\Delta d + \\%\\Delta\\mathrm{grad} = ${f3(pctL)} + 2(${f3(pctD)}) + ${c.pctUncGrad} = ${f3PctTex(pctE)}$.`,
         markScheme: [
-          { code: "A1", criterion: `Correctly evaluates ${tKey} $= ${f3(truth, unit)}$.`, marks: 1 },
+          { code: "A1", criterion: `Correctly evaluates ${tKey} $= ${f3Tex(truth, unit)}$.`, marks: 1 },
         ],
         totalMarks: 1,
         generatorModel: model,
@@ -3814,7 +3829,7 @@ export function generateAlevelPracticalsCandidates(
           targetSummary:
             "Paper three section A required practical four determination of cross sectional area, young modulus, uncertainty propagation, and Searle precautions",
         },
-        stem: `In Searle's Young modulus investigation (RP4) on a ${c.mat} of unstretched length $(${c.wireLengthM.toFixed(2)} \\pm ${(c.uncLengthMm * 1e-3).toFixed(3)})$ m, micrometer diameter measurements at three orthogonal positions average to ${c.d1Mm.toFixed(2)} mm, ${c.d2Mm.toFixed(2)} mm, and ${c.d3Mm.toFixed(2)} mm (each $\\pm ${c.uncDiameterMm.toFixed(2)}$ mm). Plotting load $F$ against extension $e$ yields a straight line through the origin of gradient ${c.gradFvsE_NPerMm.toFixed(1)} N mm⁻¹ ($\\pm ${c.pctUncGrad.toFixed(1)}\\%$).`,
+        stem: `In Searle's Young modulus investigation (RP4) on ${withArt(c.mat)} of unstretched length $(${c.wireLengthM.toFixed(2)} \\pm ${(c.uncLengthMm * 1e-3).toFixed(3)})$ m, micrometer diameter measurements at three orthogonal positions average to ${c.d1Mm.toFixed(2)} mm, ${c.d2Mm.toFixed(2)} mm, and ${c.d3Mm.toFixed(2)} mm (each $\\pm ${c.uncDiameterMm.toFixed(2)}$ mm). Plotting load $F$ against extension $e$ yields a straight line through the origin of gradient ${c.gradFvsE_NPerMm.toFixed(1)} N mm⁻¹ ($\\pm ${c.pctUncGrad.toFixed(1)}\\%$).`,
         parts: [
           {
             partId: "a",
@@ -3848,7 +3863,7 @@ export function generateAlevelPracticalsCandidates(
             targetQuantityKey: "pctUncE",
             expectedAnswer: f3(pctE, "%"),
             workingSteps: [
-              `$\\%\\Delta E = \\%\\Delta L + 2\\%\\Delta d + \\%\\Delta\\mathrm{grad} = ${f3(pctE, "%")}$.`,
+              `$\\%\\Delta E = \\%\\Delta L + 2\\%\\Delta d + \\%\\Delta\\mathrm{grad} = ${f3PctTex(pctE)}$.`,
             ],
           },
           {
@@ -3864,14 +3879,14 @@ export function generateAlevelPracticalsCandidates(
             ],
           },
         ],
-        workedSolution: `(a) $A = \\pi d^2/4 = ${f3(area, "m²")}$. (b) $E = L(\\mathrm{grad})/A = ${f3(eGPa, "GPa")}$. (c) $\\%\\Delta E = ${f3(pctE, "%")}$. (d) ${anchor}.`,
+        workedSolution: `(a) $A = \\pi d^2/4 = ${f3(area, "m²")}$. (b) $E = L(\\mathrm{grad})/A = ${f3(eGPa, "GPa")}$. (c) $\\%\\Delta E = ${f3PctTex(pctE)}$. (d) ${anchor}.`,
         markScheme: [
           { code: "M1", criterion: "Averages three diameters and converts mm to m in $A = \\pi d^2/4$.", marks: 1, partId: "a" },
           { code: "A1", criterion: `Cross-sectional area $A = ${f3(area, "m²")}$.`, marks: 1, partId: "a" },
           { code: "M1", criterion: "Converts gradient to N m⁻¹ and substitutes into $E = (L/A)\\,\\mathrm{grad}$.", marks: 1, partId: "b" },
           { code: "A1", criterion: `Young modulus $E = ${f3(eGPa, "GPa")}$.`, marks: 1, partId: "b" },
           { code: "M1", criterion: "Combines $\\%\\Delta L + 2\\%\\Delta d + \\%\\Delta\\mathrm{grad}$.", marks: 1, partId: "c" },
-          { code: "A1", criterion: `Percentage uncertainty in $E = ${f3(pctE, "%")}$.`, marks: 1, partId: "c" },
+          { code: "A1", criterion: `Percentage uncertainty in $E = ${f3PctTex(pctE)}$.`, marks: 1, partId: "c" },
           { code: "B1", criterion: "Identical reference wire compensates both support sag and temperature expansion.", marks: 1, partId: "d" },
           { code: "B1", criterion: "Orthogonal micrometer readings at >= 3 positions detect non-uniformity/oval cross-section.", marks: 1, partId: "d" },
         ],
@@ -4009,8 +4024,8 @@ export function generateAlevelPracticalsCandidates(
             "Determine wire resistivity or percentage uncertainty from resistance against length gradient and micrometer diameter in required practical five",
         },
         stem: askPct
-          ? `In Required Practical 5, the diameter of a ${c.mat} is measured as $(${c.wireDiameterMm.toFixed(2)} \\pm ${c.uncDiameterMm.toFixed(2)})$ mm and the gradient of the $R$ against $L$ graph has percentage uncertainty ${c.pctUncGrad.toFixed(1)}%. Calculate the percentage uncertainty in resistivity $\\rho$.`
-          : `During Required Practical 5, a ${c.mat} of mean diameter ${c.wireDiameterMm.toFixed(2)} mm is taped to a metre ruler. Plotting resistance $R$ against length $L$ produces a straight line of gradient ${c.gradRvsL_OhmPerM.toFixed(1)} Ω m⁻¹ with a small positive vertical intercept ${c.contactResistanceOhm.toFixed(2)} Ω. Calculate the resistivity $\\rho$ of the alloy.`,
+          ? `In Required Practical 5, the diameter of ${withArt(c.mat)} is measured as $(${c.wireDiameterMm.toFixed(2)} \\pm ${c.uncDiameterMm.toFixed(2)})$ mm and the gradient of the $R$ against $L$ graph has percentage uncertainty ${c.pctUncGrad.toFixed(1)}%. Calculate the percentage uncertainty in resistivity $\\rho$.`
+          : `During Required Practical 5, ${withArt(c.mat)} of mean diameter ${c.wireDiameterMm.toFixed(2)} mm is taped to a metre ruler. Plotting resistance $R$ against length $L$ produces a straight line of gradient ${c.gradRvsL_OhmPerM.toFixed(1)} Ω m⁻¹ with a small positive vertical intercept ${c.contactResistanceOhm.toFixed(2)} Ω. Calculate the resistivity $\\rho$ of the alloy.`,
         options: buildNumOptions(
           truth,
           unit,
@@ -4029,9 +4044,9 @@ export function generateAlevelPracticalsCandidates(
         ),
         targetMode: "quantitative",
         targetQuantityKey: tKey,
-        workedSolution: `Cross-sectional area $A = \\pi (${c.wireDiameterMm} \\times 10^{-3})^2 / 4 = ${f3(area, "m²")}$. Resistivity $\\rho = \\mathrm{gradient} \\times A = ${f3(rho, "Ω m")}$. Percentage uncertainty $\\%\\Delta\\rho = ${c.pctUncGrad} + 2(${f3(numQ(q, "pctUncD"))}) = ${f3(pctRho, "%")}$.`,
+        workedSolution: `Cross-sectional area $A = \\pi (${c.wireDiameterMm} \\times 10^{-3})^2 / 4 = ${f3(area, "m²")}$. Resistivity $\\rho = \\mathrm{gradient} \\times A = ${f3(rho, "Ω m")}$. Percentage uncertainty $\\%\\Delta\\rho = ${c.pctUncGrad} + 2(${f3(numQ(q, "pctUncD"))}) = ${f3PctTex(pctRho)}$.`,
         markScheme: [
-          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3(truth, unit)}$.`, marks: 1 },
+          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3Tex(truth, unit)}$.`, marks: 1 },
         ],
         totalMarks: 1,
         generatorModel: model,
@@ -4159,7 +4174,7 @@ export function generateAlevelPracticalsCandidates(
           targetSummary:
             "Paper three section A required practical five determination of wire area, resistivity, percentage uncertainty, and heating precautions",
         },
-        stem: `In Required Practical 5, a student measures the resistance $R$ of varying lengths $L$ of a ${c.mat} of mean diameter $(${c.wireDiameterMm.toFixed(2)} \\pm ${c.uncDiameterMm.toFixed(2)})$ mm. The straight-line graph of $R$ against $L$ has gradient ${c.gradRvsL_OhmPerM.toFixed(1)} Ω m⁻¹ ($\\pm ${c.pctUncGrad.toFixed(1)}\\%$) and vertical intercept ${c.contactResistanceOhm.toFixed(2)} Ω.`,
+        stem: `In Required Practical 5, a student measures the resistance $R$ of varying lengths $L$ of ${withArt(c.mat)} of mean diameter $(${c.wireDiameterMm.toFixed(2)} \\pm ${c.uncDiameterMm.toFixed(2)})$ mm. The straight-line graph of $R$ against $L$ has gradient ${c.gradRvsL_OhmPerM.toFixed(1)} Ω m⁻¹ ($\\pm ${c.pctUncGrad.toFixed(1)}\\%$) and vertical intercept ${c.contactResistanceOhm.toFixed(2)} Ω.`,
         parts: [
           {
             partId: "a",
@@ -4187,7 +4202,7 @@ export function generateAlevelPracticalsCandidates(
             targetMode: "quantitative",
             targetQuantityKey: "pctUncRho",
             expectedAnswer: f3(pctRho, "%"),
-            workingSteps: [`$\\%\\Delta\\rho = ${c.pctUncGrad} + 2(${c.uncDiameterMm}/${c.wireDiameterMm} \\times 100) = ${f3(pctRho, "%")}$.`],
+            workingSteps: [`$\\%\\Delta\\rho = ${c.pctUncGrad} + 2(${c.uncDiameterMm}/${c.wireDiameterMm} \\times 100) = ${f3PctTex(pctRho)}$.`],
           },
           {
             partId: "d",
@@ -4202,14 +4217,14 @@ export function generateAlevelPracticalsCandidates(
             ],
           },
         ],
-        workedSolution: `(a) $A = ${f3(area, "m²")}$. (b) $\\rho = ${f3(rho, "Ω m")}$. (c) $\\%\\Delta\\rho = ${f3(pctRho, "%")}$. (d) ${anchor}.`,
+        workedSolution: `(a) $A = ${f3(area, "m²")}$. (b) $\\rho = ${f3(rho, "Ω m")}$. (c) $\\%\\Delta\\rho = ${f3PctTex(pctRho)}$. (d) ${anchor}.`,
         markScheme: [
           { code: "M1", criterion: "Converts diameter to metres and applies $A = \\pi d^2/4$.", marks: 1, partId: "a" },
           { code: "A1", criterion: `Cross-sectional area $A = ${f3(area, "m²")}$.`, marks: 1, partId: "a" },
           { code: "M1", criterion: "Uses $\\rho = \\mathrm{gradient} \\times A$ (ignoring intercept).", marks: 1, partId: "b" },
           { code: "A1", criterion: `Resistivity $\\rho = ${f3(rho, "Ω m")}$.`, marks: 1, partId: "b" },
           { code: "M1", criterion: "Adds gradient percentage uncertainty to twice diameter percentage uncertainty.", marks: 1, partId: "c" },
-          { code: "A1", criterion: `Percentage uncertainty $= ${f3(pctRho, "%")}$.`, marks: 1, partId: "c" },
+          { code: "A1", criterion: `Percentage uncertainty $= ${f3PctTex(pctRho)}$.`, marks: 1, partId: "c" },
           { code: "B1", criterion: "Open switch / low current prevents Joule heating that would change wire temperature and $\\rho$.", marks: 1, partId: "d" },
           { code: "B1", criterion: "Positive intercept represents contact and connecting-lead resistance.", marks: 1, partId: "d" },
         ],
@@ -4241,9 +4256,9 @@ export function generateAlevelPracticalsCandidates(
       const truth = numQ(q, tKey);
 
       const stems = [
-        `In Required Practical 6 on a ${c.cell}, two points on the best-fit straight line of terminal potential difference $V$ against current $I$ are $(${c.i1A.toFixed(2)}\\text{ A}, ${v1.toFixed(2)}\\text{ V})$ and $(${c.i2A.toFixed(2)}\\text{ A}, ${v2.toFixed(2)}\\text{ V})$. Determine the internal resistance $r$ of the cell.`,
-        `During Required Practical 6 using a ${c.cell}, the $V$ against $I$ line passes through $(${c.i1A.toFixed(2)}\\text{ A}, ${v1.toFixed(2)}\\text{ V})$ and $(${c.i2A.toFixed(2)}\\text{ A}, ${v2.toFixed(2)}\\text{ V})$. Calculate the electromotive force $\\varepsilon$ of the battery.`,
-        `A ${c.cell} of emf $\\varepsilon = ${c.emfV.toFixed(2)}$ V and internal resistance $r = ${c.internalResistanceOhm.toFixed(2)}$ Ω is connected in series with a fixed protective resistor of ${c.protectiveResistanceOhm.toFixed(1)} Ω and a variable rheostat (RP6). What is the maximum safe current when the rheostat is reduced to zero?`,
+        `In Required Practical 6 on ${withArt(c.cell)}, two points on the best-fit straight line of terminal potential difference $V$ against current $I$ are $(${c.i1A.toFixed(2)}\\text{ A}, ${v1.toFixed(2)}\\text{ V})$ and $(${c.i2A.toFixed(2)}\\text{ A}, ${v2.toFixed(2)}\\text{ V})$. Determine the internal resistance $r$ of the cell.`,
+        `During Required Practical 6 using ${withArt(c.cell)}, the $V$ against $I$ line passes through $(${c.i1A.toFixed(2)}\\text{ A}, ${v1.toFixed(2)}\\text{ V})$ and $(${c.i2A.toFixed(2)}\\text{ A}, ${v2.toFixed(2)}\\text{ V})$. Calculate the electromotive force $\\varepsilon$ of the battery.`,
+        `${withArt(c.cell, true)} of emf $\\varepsilon = ${c.emfV.toFixed(2)}$ V and internal resistance $r = ${c.internalResistanceOhm.toFixed(2)}$ Ω is connected in series with a fixed protective resistor of ${c.protectiveResistanceOhm.toFixed(1)} Ω and a variable rheostat (RP6). What is the maximum safe current when the rheostat is reduced to zero?`,
       ];
 
       const dists: NumericDistractor[][] = [
@@ -4299,7 +4314,7 @@ export function generateAlevelPracticalsCandidates(
         targetQuantityKey: tKey,
         workedSolution: `From $V = \\varepsilon - Ir$, gradient $-r = (${v2.toFixed(2)} - ${v1.toFixed(2)})/(${c.i2A} - ${c.i1A}) = -${c.internalResistanceOhm.toFixed(2)}$ Ω, $\\varepsilon = ${c.emfV.toFixed(2)}$ V, and $I_{\\max} = \\varepsilon/(r + R_{\\mathrm{prot}}) = ${f3(maxSafeI, "A")}$.`,
         markScheme: [
-          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3(truth, unit)}$.`, marks: 1 },
+          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3Tex(truth, unit)}$.`, marks: 1 },
         ],
         totalMarks: 1,
         generatorModel: model,
@@ -4427,7 +4442,7 @@ export function generateAlevelPracticalsCandidates(
           targetSummary:
             "Paper three section A required practical six determination of internal resistance, emf, maximum safe current, and cell protection",
         },
-        stem: `In Required Practical 6, a student investigates a ${c.cell} connected to a ${c.protectiveResistanceOhm.toFixed(1)} Ω protective resistor and rheostat. Two well-spaced points on the straight best-fit graph of terminal potential difference $V$ against current $I$ are $(${c.i1A.toFixed(2)}\\text{ A}, ${v1.toFixed(2)}\\text{ V})$ and $(${c.i2A.toFixed(2)}\\text{ A}, ${v2.toFixed(2)}\\text{ V})$.`,
+        stem: `In Required Practical 6, a student investigates ${withArt(c.cell)} connected to a ${c.protectiveResistanceOhm.toFixed(1)} Ω protective resistor and rheostat. Two well-spaced points on the straight best-fit graph of terminal potential difference $V$ against current $I$ are $(${c.i1A.toFixed(2)}\\text{ A}, ${v1.toFixed(2)}\\text{ V})$ and $(${c.i2A.toFixed(2)}\\text{ A}, ${v2.toFixed(2)}\\text{ V})$.`,
         parts: [
           {
             partId: "a",
@@ -4576,7 +4591,7 @@ export function generateAlevelPracticalsCandidates(
           ? `Discard the anomalous trial (${c.tAnomalyS.toFixed(1)} s). Mean $T_{20} = (${c.t1S} + ${c.t2S} + ${c.t3S})/3 = ${f3(numQ(q, "meanTN"), "s")}$, giving $T = ${f3(periodT, "s")}$.`
           : `Comparing $T^2 = (4\\pi^2 / ${isPend ? "g" : "k"})${isPend ? "L" : "m"}$ with $y = mx$, ${isPend ? "$g" : "$k"} = 4\\pi^2 / ${c.gradT2vsX.toFixed(2)} = ${f3(gOrK, unit)}$.`,
         markScheme: [
-          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3(truth, unit)}$.`, marks: 1 },
+          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3Tex(truth, unit)}$.`, marks: 1 },
         ],
         totalMarks: 1,
         generatorModel: model,
@@ -4781,7 +4796,7 @@ export function generateAlevelPracticalsCandidates(
             targetMode: "quantitative",
             targetQuantityKey: "pctUncT",
             expectedAnswer: f3(pctUncT, "%"),
-            workingSteps: [`$\\%\\Delta T = (${c.timingUncS} / ${f3(numQ(q, "meanTN"))}) \\times 100\\% = ${f3(pctUncT, "%")}$.`],
+            workingSteps: [`$\\%\\Delta T = (${c.timingUncS} / ${f3(numQ(q, "meanTN"))}) \\times 100\\% = ${f3PctTex(pctUncT)}$.`],
           },
           {
             partId: "c",
@@ -4805,12 +4820,12 @@ export function generateAlevelPracticalsCandidates(
             ],
           },
         ],
-        workedSolution: `(a) Discard ${c.tAnomalyS} s; $T = ${f3(periodT, "s")}$. (b) $\\%\\Delta T = ${f3(pctUncT, "%")}$. (c) ${isPend ? "$g$" : "$k$"} $= 4\\pi^2 / ${c.gradT2vsX} = ${f3(gOrK, isPend ? "m s⁻²" : "N m⁻¹")}$. (d) ${anchor}.`,
+        workedSolution: `(a) Discard ${c.tAnomalyS} s; $T = ${f3(periodT, "s")}$. (b) $\\%\\Delta T = ${f3PctTex(pctUncT)}$. (c) ${isPend ? "$g$" : "$k$"} $= 4\\pi^2 / ${c.gradT2vsX} = ${f3(gOrK, isPend ? "m s⁻²" : "N m⁻¹")}$. (d) ${anchor}.`,
         markScheme: [
           { code: "M1", criterion: `Identifies and discards anomaly (${c.tAnomalyS.toFixed(1)} s) before averaging.`, marks: 1, partId: "a" },
           { code: "A1", criterion: `Mean period $T = ${f3(periodT, "s")}$.`, marks: 1, partId: "a" },
           { code: "M1", criterion: "Uses $\\Delta T_{20} / T_{20} \\times 100\\%$.", marks: 1, partId: "b" },
-          { code: "A1", criterion: `Percentage uncertainty in $T = ${f3(pctUncT, "%")}$.`, marks: 1, partId: "b" },
+          { code: "A1", criterion: `Percentage uncertainty in $T = ${f3PctTex(pctUncT)}$.`, marks: 1, partId: "b" },
           { code: "M1", criterion: `Equates gradient to $4\\pi^2 / ${isPend ? "g" : "k"}$.`, marks: 1, partId: "c" },
           { code: "A1", criterion: `${isPend ? "$g$" : "$k$"} $= ${f3(gOrK, isPend ? "m s⁻²" : "N m⁻¹")}$.`, marks: 1, partId: "c" },
           { code: "B1", criterion: "Fiducial marker at equilibrium where oscillator moves fastest (minimising transit-time uncertainty).", marks: 1, partId: "d" },
@@ -4979,7 +4994,7 @@ export function generateAlevelPracticalsCandidates(
         targetQuantityKey: tKey,
         workedSolution: `Total initial volume $V_{\\mathrm{total}} = ${c.v1Cm3} + ${c.deadVolCm3} = ${(c.v1Cm3 + c.deadVolCm3).toFixed(1)}$ cm³. Thus $pV = ${c.p1KPa}\\times 10^3 \\times ${(c.v1Cm3 + c.deadVolCm3).toFixed(1)}\\times 10^{-6} = ${f3(pvJ, "J")}$, and at ${c.p2KPa} kPa the tube reads $V_2 = ${f3(v2, "cm³")}$.`,
         markScheme: [
-          { code: "A1", criterion: `Correctly evaluates ${tKey} $= ${f3(truth, unit)}$.`, marks: 1 },
+          { code: "A1", criterion: `Correctly evaluates ${tKey} $= ${f3Tex(truth, unit)}$.`, marks: 1 },
         ],
         totalMarks: 1,
         generatorModel: model,
@@ -5048,7 +5063,7 @@ export function generateAlevelPracticalsCandidates(
         targetQuantityKey: tKey,
         workedSolution: `Gradient $m = (${c.length2Mm} - ${c.length1Mm})/(${c.theta2C} - ${c.theta1C}) = ${f3(grad, "mm °C⁻¹")}$. Setting $L = 0$ in $L - L_1 = m(\\theta - \\theta_1)$ gives $\\theta_0 = ${c.theta1C} - ${c.length1Mm}/${f3(grad)} = ${f3(absZero, "°C")}$.`,
         markScheme: [
-          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3(truth, unit)}$.`, marks: 1 },
+          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3Tex(truth, unit)}$.`, marks: 1 },
         ],
         totalMarks: 1,
         generatorModel: model,
@@ -5136,7 +5151,7 @@ export function generateAlevelPracticalsCandidates(
           "Uniform capillary bore makes V ∝ L; additionally, the concentrated sulfuric acid bead traps dry air at constant atmospheric pressure and absorbs water vapour while stirring the water bath keeps temperature uniform.",
         distractors: [
           {
-            text: "Because air remains an ideal gas right down to −273 °C without liquefying.",
+            text: "Because air remains an ideal gas right down to −273.15 °C without liquefying.",
             rationale: "Real air liquefies around −196 °C, so absolute zero must be obtained by linear extrapolation from room-to-hot water temperatures.",
           },
           {
@@ -5454,20 +5469,20 @@ export function generateAlevelPracticalsCandidates(
           stem: "A Year 13 class determines an experimental value for absolute zero using a vertical glass capillary tube containing air trapped by a bead of concentrated sulfuric acid immersed in a water bath.",
           prompt:
             "Explain how to carry out this practical safely and accurately to determine absolute zero graphically, detailing apparatus setup, safety, chemical and thermal precautions, and extrapolation. [6 marks]",
-          expectedAnswer: `Wear safety goggles and acid-resistant gloves when handling the corrosive H₂SO₄ bead and hot water; ${cAnchor}; submerge the entire trapped air column below water level beside a ruler, record column length L and temperature θ across at least six temperatures from ice water to 85 °C, plot L against θ, and extrapolate linearly to L = 0 to find absolute zero near −273 °C.`,
+          expectedAnswer: `Wear safety goggles and acid-resistant gloves when handling the corrosive H₂SO₄ bead and hot water; ${cAnchor}; submerge the entire trapped air column below water level beside a ruler, record column length L and temperature θ across at least six temperatures from ice water to 85 °C, plot L against θ, and extrapolate linearly to L = 0 to find absolute zero near −273.15 °C.`,
           workingSteps: [
             "Level 1: Goggles + care with corrosive H₂SO₄ and scalding water; open-topped uniform capillary tube fully submerged.",
             "Level 2: Acid bead maintains constant atmospheric pressure AND dries trapped air; stir bath thoroughly before reading θ and L at eye level.",
             "Level 3: Record >= 6 points over wide temperature range (e.g. 10–85 °C), plot L vs θ (V ∝ L for uniform bore), extrapolate linearly to L = 0 (or calculate θ₀ = θ₁ − L₁/m).",
           ],
-          workedSolution: `Level 3 Model Response: Wear safety goggles and handle the concentrated sulfuric acid bead and hot water with care. Fasten a uniform-bore open-topped capillary tube alongside a millimetre ruler inside a tall beaker so the entire trapped air column remains completely submerged. The concentrated sulfuric acid bead acts as a movable frictionless seal keeping the air at constant atmospheric pressure while simultaneously absorbing water vapour to keep the air dry. Begin with hot water around 85 °C (or heat gradually from ice-cold water), stir the water bath thoroughly before every reading so the thermometer and trapped air share the exact same uniform temperature, and view the bottom of the acid bead perpendicularly at eye level to eliminate parallax. Record at least six pairs of (θ, L) down to near 10 °C. Because the capillary cross-section is uniform, V ∝ L; plot L against θ / °C, draw a straight line of best fit, and extrapolate (or compute −L₀/gradient) to L = 0 to estimate absolute zero near −273 °C.`,
+          workedSolution: `Level 3 Model Response: Wear safety goggles and handle the concentrated sulfuric acid bead and hot water with care. Fasten a uniform-bore open-topped capillary tube alongside a millimetre ruler inside a tall beaker so the entire trapped air column remains completely submerged. The concentrated sulfuric acid bead acts as a movable frictionless seal keeping the air at constant atmospheric pressure while simultaneously absorbing water vapour to keep the air dry. Begin with hot water around 85 °C (or heat gradually from ice-cold water), stir the water bath thoroughly before every reading so the thermometer and trapped air share the exact same uniform temperature, and view the bottom of the acid bead perpendicularly at eye level to eliminate parallax. Record at least six pairs of (θ, L) down to near 10 °C. Because the capillary cross-section is uniform, V ∝ L; plot L against θ / °C, draw a straight line of best fit, and extrapolate (or compute −L₀/gradient) to L = 0 to estimate absolute zero near −273.15 °C.`,
           criteria: [
             "States safety precautions for corrosive concentrated sulfuric acid (goggles/gloves) and scalding water.",
             "Submerges the entire trapped air column completely inside the water bath alongside a millimetre scale.",
             "Explains both roles of concentrated H₂SO₄: traps air at constant atmospheric pressure AND dries the air (removes water vapour).",
             "Stirs the water bath thoroughly before every reading so water temperature is uniform and equals trapped air temperature.",
             "Reads column length L (noting V ∝ L for uniform bore) and temperature θ at eye level across >= 6 temperatures over a wide range.",
-            "Plots L against θ / °C and extrapolates the best-fit straight line to L = 0 (or evaluates −L₀ / gradient) to find absolute zero near −273 °C.",
+            "Plots L against θ / °C and extrapolates the best-fit straight line to L = 0 (or evaluates −L₀ / gradient) to find absolute zero near −273.15 °C.",
           ],
           targetSummary:
             "Six mark level of response experimental procedure for required practical eight charles law determination of absolute zero",
@@ -5584,7 +5599,7 @@ export function generateAlevelPracticalsCandidates(
         targetQuantityKey: tKey,
         workedSolution: `Ideal time constant $\\tau = RC = ${f3(tau, "s")}$, $C = ${c.capacitanceUF}$ μF, $T_{1/2} = \\tau\\ln 2 = ${f3(tHalf, "s")}$, and with parallel voltmeter $R_{\\mathrm{eff}} = R R_V / (R + R_V)$, $\\tau_{\\mathrm{eff}} = ${f3(effTau, "s")}$.`,
         markScheme: [
-          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3(truth, unit)}$.`, marks: 1 },
+          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3Tex(truth, unit)}$.`, marks: 1 },
         ],
         totalMarks: 1,
         generatorModel: model,
@@ -6318,7 +6333,7 @@ export function generateAlevelPracticalsCandidates(
         targetQuantityKey: tKey,
         workedSolution: `Peak induced emf $\\varepsilon_0 = 2\\pi f B A N \\cos\\theta$ and $V_{\\mathrm{pp}} = 2\\varepsilon_0 = (4\\pi f B A N)\\cos\\theta$. Substituting $A = ${c.searchCoilAreaCm2}\\times 10^{-4}$ m² gives gradient $= ${f3(grad, "mV")}$, $B = ${c.fluxDensityMT.toFixed(1)}$ mT, $\\varepsilon_0 = ${f3(eps0, "mV")}$, and $V_{\\mathrm{pp}} = ${f3(vpp, "mV")}$.`,
         markScheme: [
-          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3(truth, unit)}$.`, marks: 1 },
+          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3Tex(truth, unit)}$.`, marks: 1 },
         ],
         totalMarks: 1,
         generatorModel: model,
@@ -6737,7 +6752,7 @@ export function generateAlevelPracticalsCandidates(
         targetQuantityKey: tKey,
         workedSolution: `Background rate $C_{\\mathrm{bg}} = ${c.bgCount}/(${c.bgTimeMin}\\times 60) = ${f3(bgRate, "s⁻¹")}$. From $1/\\sqrt{C_{\\mathrm{corr}}} = (x + x_0)/\\sqrt{k}$, gradient $= 1/\\sqrt{k} = ${f3(grad)}$, so $k = ${f3(c.constK, "s⁻¹ m²")}$, $x_0 = \\text{intercept}/\\text{grad} = ${c.sourceOffsetX0Mm}$ mm, and $C_{\\mathrm{corr},2} = ${f3(cCorr2, "s⁻¹")}$.`,
         markScheme: [
-          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3(truth, unit)}$.`, marks: 1 },
+          { code: "A1", criterion: `Correctly determines ${tKey} $= ${f3Tex(truth, unit)}$.`, marks: 1 },
         ],
         totalMarks: 1,
         generatorModel: model,

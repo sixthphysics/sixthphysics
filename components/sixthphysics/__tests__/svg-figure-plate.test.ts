@@ -240,6 +240,8 @@ describe('Tight auto-framing', () => {
     expect(out).toContain('id="sp-fig-q-051--arrow-blue"');
     expect(out).toContain('marker-end="url(#sp-fig-q-051--arrow-blue)"');
     expect(out).not.toContain('id="arrow-blue"');
+    expect(out).toContain('data-sp-source="https://sixthphysics.github.io"');
+    expect(out).toContain('data-sp-license="CC-BY-NC-SA-4.0"');
     expect(scopeSvgMarkup(out, 'q-051')).toBe(out);
   });
 

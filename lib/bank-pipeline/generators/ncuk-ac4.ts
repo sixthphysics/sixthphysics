@@ -627,7 +627,7 @@ function buildDriftVelocityItems(
         {
           code: "A1",
           partId: "a",
-          criterion: `Correct cross-sectional area ${area3} (4 s.f. ${area4}).`,
+          criterion: `Correct cross-sectional area ${area3} (unrounded ${area4}).`,
           marks: 1,
         },
         {
@@ -1693,7 +1693,7 @@ function buildComponentIvCurveItems(
           : formatNcukQuantity(c.iOp, "A", 3);
       const rStr3 = formatNcukQuantity(staticR, "Ω", 3);
       const rStr4 = formatNcukQuantity(staticR, "Ω", 4);
-      const stem = `The graph shows the I–V characteristic recorded for ${withArticle(c.ctx)} in an NCUK laboratory investigation, with current plotted on the vertical axis and potential difference on the horizontal axis. At the highlighted operating point, V = ${formatNcukQuantity(c.vOp, "V", 3)} and I = ${iLabel}.`;
+      const stem = `The graph shows the I–V characteristic recorded for ${withArticle(c.ctx)} in a physics laboratory investigation, with current plotted on the vertical axis and potential difference on the horizontal axis. At the highlighted operating point, V = ${formatNcukQuantity(c.vOp, "V", 3)} and I = ${iLabel}.`;
 
       const parts: StructuredQuestionPart[] = [
         {
@@ -4189,7 +4189,7 @@ function buildSwitchedRc10mItems(
         workingSteps: [
           `Stage 1 time constant τ₁ = R₁ C = (${c.r1K} × 10³ Ω) × (${c.cUf} × 10⁻⁶ F) = ${tau1Str4}.`,
           `Substitute into V₁ = V₀ exp(−t₁ / τ₁) = ${formatNcukQuantity(c.v0, "V", 4)} × exp(−${c.t1} / ${tau1Str4}).`,
-          `Evaluate to 4 s.f.: V₁ = ${v1Str4} ≈ ${v1Str3} (confirming approximately ${v1RoundedPrompt}).`,
+          `Evaluate: V₁ = ${v1Str4} ≈ ${v1Str3} (confirming approximately ${v1RoundedPrompt}).`,
         ],
       },
       {

@@ -22,6 +22,8 @@ import { TopicRail } from '@/components/sixthphysics/topic-rail';
 import {
   SIXTHPHYSICS_EXTERNAL_LINKS,
   SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER,
+  SIXTHPHYSICS_LICENSE_NOTICE,
+  SIXTHPHYSICS_LICENSE_URLS,
   SYLLABUS_SEO_LIST,
 } from '@/lib/sixthphysics-web/seo';
 import {
@@ -944,11 +946,20 @@ export function SixthPhysicsShell() {
               >
                 Dataset
               </a>
+              <a
+                href={SIXTHPHYSICS_LICENSE_URLS.repoLicense}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold transition-colors hover:text-[var(--sp-ink)]"
+              >
+                License
+              </a>
             </div>
           </div>
-          <p className="border-t border-[var(--sp-border)]/70 pt-3 text-[11.5px] leading-relaxed text-[var(--sp-muted)]">
-            {SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER}
-          </p>
+          <div className="space-y-1 border-t border-[var(--sp-border)]/70 pt-3 text-[11.5px] leading-relaxed text-[var(--sp-muted)]">
+            <p>{SIXTHPHYSICS_LICENSE_NOTICE}</p>
+            <p>{SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER}</p>
+          </div>
         </div>
       </footer>
     </div>

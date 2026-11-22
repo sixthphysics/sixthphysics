@@ -1,11 +1,19 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { MathText } from "@/components/sixthphysics/math-text";
+import { extractNumbersFromPhysicsText } from "@/lib/bank-pipeline";
 
 import {
+  ALEVEL_DATA_BOOKLET_CONSTANTS,
+  ALEVEL_DATA_BOOKLET_REFERENCE_NOTES,
   ALEVEL_OPTION_SUBTOPIC_IDS,
   ALEVEL_PAPER1_SUBTOPIC_IDS,
   ALEVEL_PAPER2_SUBTOPIC_IDS,
+  AQA_EXCLUDED_CROSSBOARD_FAMILIES,
   MOCK_PAPER_PRESETS,
   PHYSICS_DOMAIN_IDS,
   STUDENT_PROGRESS_STORAGE_KEY,
@@ -24,6 +32,7 @@ import {
   getFallbackQuestionById,
   getFallbackQuestions,
   getMockPresetsForSyllabus,
+  isAqaExcludedCrossboardRow,
   isQuestionBookmarked,
   loadBankManifest,
   loadDomainChunk,
@@ -36,6 +45,7 @@ import {
   resetBankClientCache,
   resolveEffectiveAlevelLevels,
   resolveEffectiveNcukLevels,
+  sanitizePublicItemText,
   saveProgressState,
   scoreMockPaperSession,
   setLastQuestionForSyllabus,
@@ -46,6 +56,14 @@ import {
   type PublicBankManifest,
   type PublicQuestionIndexRow,
 } from "../index";
+import { ALEVEL_PHYSICS_SYLLABUS } from "@/lib/constants/syllabi/a-level-physics";
+import {
+  ALEVEL_POLISH_SHARD_SPECS,
+  EXPECTED_FROZEN_MANIFEST_SHA256 as POLISH_EXPECTED_MANIFEST_SHA256,
+  EXPECTED_TEST_JSONL_SHA256 as POLISH_EXPECTED_TEST_SHA256,
+  EXPECTED_VAL_JSONL_SHA256 as POLISH_EXPECTED_VAL_SHA256,
+  parseBuildBankV3PolishArgs,
+} from "../../../scripts/bank-generation/build-bank-v3-polish";
 import {
   ALEVEL_V3_SHARD_SPECS,
   EXPECTED_FROZEN_MANIFEST_SHA256,
@@ -1205,8 +1223,14 @@ describe("SixthPhysics Static Web Bank, Loader, Mastery Store & Mock Builder", (
   });
 
   describe("UK A-Level cumulative Y12/Y13 level parity, official AQA 7407/7408 mocks & v3-alevel scaffold", () => {
-    it("resolves A-Level Sections 1-5 to BOTH Y12 & Y13, Sections 6-13 to Y13 only, normalizes AS -> Y12, and guarantees badge/filter parity", () => {
-      const sec1RawY13 = {
+    it("resolves A-Level Sections 1-5 to BOTH Y12 & Y13, keeps explicit Y13 3.1 practicals out of Y12, Sections 6-13 to Y13 only, normalizes AS -> Y12, and guarantees badge/filter parity", () => {
+      const sec1RawY12 = {
+        syllabus: "alevel" as const,
+        level: "Y12",
+        topicId: "alevel-sec1-measurements-errors",
+        subtopicId: "alevel-3-1-si-uncertainties-estimation",
+      };
+      const sec1ExplicitY13 = {
         syllabus: "alevel" as const,
         level: "Y13",
         topicId: "alevel-sec1-measurements-errors",
@@ -1256,7 +1280,7 @@ describe("SixthPhysics Static Web Bank, Loader, Mastery Store & Mock Builder", (
       };
 
       for (const asTag of [
-        sec1RawY13,
+        sec1RawY12,
         sec2ParticlesRawY12,
         sec2QuantumRawAS,
         sec5ElecRawY13,
@@ -1265,6 +1289,11 @@ describe("SixthPhysics Static Web Bank, Loader, Mastery Store & Mock Builder", (
         expect(levels.has("Y12")).toBe(true);
         expect(levels.has("Y13")).toBe(true);
       }
+
+      // Explicit Y13 Section 3.1 practicals (e.g. al-prac-log-linearization-*) MUST stay out of Y12!
+      const sec1Y13Levels = resolveEffectiveAlevelLevels(sec1ExplicitY13);
+      expect(sec1Y13Levels.has("Y13")).toBe(true);
+      expect(sec1Y13Levels.has("Y12")).toBe(false);
 
       for (const a2Tag of [sec6Shm, sec6Thermal, sec8Nuclear, opt13Electronics]) {
         const levels = resolveEffectiveAlevelLevels(a2Tag);
@@ -1275,7 +1304,7 @@ describe("SixthPhysics Static Web Bank, Loader, Mastery Store & Mock Builder", (
       const rows: PublicQuestionIndexRow[] = [
         {
           id: "al-3-1",
-          syllabi: [sec1RawY13],
+          syllabi: [sec1RawY12],
           format: "mcq",
           difficulty: "foundation",
           visualFamily: "graphs",
@@ -1284,6 +1313,18 @@ describe("SixthPhysics Static Web Bank, Loader, Mastery Store & Mock Builder", (
           chunkKey: "graphs",
           conceptId: "uncertainties",
           familyGroupKey: "al::3-1",
+        },
+        {
+          id: "al-3-1-log-linear-y13",
+          syllabi: [sec1ExplicitY13],
+          format: "structured",
+          difficulty: "higher",
+          visualFamily: "graphs",
+          totalMarks: 6,
+          hasSvg: true,
+          chunkKey: "graphs",
+          conceptId: "graphical-linearization-gradients",
+          familyGroupKey: "graphical-linearization-gradients::al-prac-log-linearization-exp",
         },
         {
           id: "al-3-2-1",
@@ -1381,9 +1422,11 @@ describe("SixthPhysics Static Web Bank, Loader, Mastery Store & Mock Builder", (
         "al-3-2-2",
         "al-3-5-1",
       ]);
+      expect(y12Rows.some((r) => r.id === "al-3-1-log-linear-y13")).toBe(false);
       expect(asShorthandRows).toEqual(y12Rows);
-      // Cumulative Y13 MUST include all 8 items, including Section 2 (3.2)!
-      expect(y13Rows).toHaveLength(8);
+      // Cumulative Y13 MUST include all 9 items, including Section 2 (3.2) and Y13 3.1 practicals!
+      expect(y13Rows).toHaveLength(9);
+      expect(y13Rows.some((r) => r.id === "al-3-1-log-linear-y13")).toBe(true);
       expect(y13Rows.some((r) => r.id === "al-3-2-1")).toBe(true);
       expect(y13Rows.some((r) => r.id === "al-3-2-2")).toBe(true);
 
@@ -1703,6 +1746,374 @@ describe("SixthPhysics Static Web Bank, Loader, Mastery Store & Mock Builder", (
           ],
         }),
       ).toBe("qualitative");
+    });
+
+    it("renames legacy IB-worded A-Level presets and excludes cross-board families from official AQA 7407/7408 mocks only", () => {
+      const alevelPresets = getMockPresetsForSyllabus("alevel");
+      const mcqSprint = alevelPresets.find((p) => p.id === "alevel-mcq-sprint")!;
+      const structPractice = alevelPresets.find(
+        (p) => p.id === "alevel-paper-2-structured",
+      )!;
+      expect(mcqSprint.title).toContain("A-Level MCQ Sprint");
+      expect(mcqSprint.title).not.toContain("Paper 1A");
+      expect(structPractice.title).toContain("A-Level Structured Practice");
+      expect(structPractice.title).not.toContain("Paper 2");
+
+      // Verify AQA_EXCLUDED_CROSSBOARD_FAMILIES & al-xb-* prefix filter
+      expect(
+        AQA_EXCLUDED_CROSSBOARD_FAMILIES.has("malus-polarized-analyzer-transmission"),
+      ).toBe(true);
+      expect(
+        AQA_EXCLUDED_CROSSBOARD_FAMILIES.has("archimedes-upthrust-and-solution-density"),
+      ).toBe(true);
+      expect(
+        isAqaExcludedCrossboardRow({
+          familyGroupKey: "waves::malus-polarized-analyzer-transmission",
+        }),
+      ).toBe(true);
+      expect(
+        isAqaExcludedCrossboardRow({
+          familyGroupKey: "doppler-ultrasound::al-xb-ocr-doppler-bloodflow",
+        }),
+      ).toBe(true);
+      expect(
+        isAqaExcludedCrossboardRow({
+          familyGroupKey: "standing-waves::al-prac-rp1-stationary-string",
+        }),
+      ).toBe(false);
+
+      // Build pool containing both AQA-compliant and AQA-excluded cross-board rows
+      const mixedRows: PublicQuestionIndexRow[] = [
+        {
+          id: "xb-malus-1",
+          syllabi: [
+            {
+              syllabus: "alevel",
+              level: "Y12",
+              topicId: "alevel-sec3-waves",
+              subtopicId: "alevel-3-3-1-progressive-stationary-waves",
+            },
+          ],
+          format: "mcq",
+          difficulty: "standard",
+          visualFamily: "waves",
+          totalMarks: 1,
+          hasSvg: true,
+          chunkKey: "waves",
+          conceptId: "progressive-waves-polarization",
+          familyGroupKey:
+            "progressive-waves-polarization::malus-polarized-analyzer-transmission",
+        },
+        {
+          id: "xb-al-xb-1",
+          syllabi: [
+            {
+              syllabus: "alevel",
+              level: "Y12",
+              topicId: "alevel-sec4-mechanics-materials",
+              subtopicId: "alevel-3-4-2-materials-young-modulus",
+            },
+          ],
+          format: "structured",
+          difficulty: "standard",
+          visualFamily: "mechanics",
+          totalMarks: 6,
+          hasSvg: true,
+          chunkKey: "mechanics",
+          conceptId: "fluid-viscosity",
+          familyGroupKey: "fluid-viscosity::al-xb-edexcel-stokes-viscosity",
+        },
+        {
+          id: "aqa-clean-mcq-1",
+          syllabi: [
+            {
+              syllabus: "alevel",
+              level: "Y12",
+              topicId: "alevel-sec3-waves",
+              subtopicId: "alevel-3-3-1-progressive-stationary-waves",
+            },
+          ],
+          format: "mcq",
+          difficulty: "standard",
+          visualFamily: "waves",
+          totalMarks: 1,
+          hasSvg: true,
+          chunkKey: "waves",
+          conceptId: "standing-waves-harmonics",
+          familyGroupKey: "standing-waves-harmonics::al-prac-rp1-stationary-string",
+        },
+        {
+          id: "aqa-clean-struct-1",
+          syllabi: [
+            {
+              syllabus: "alevel",
+              level: "Y12",
+              topicId: "alevel-sec4-mechanics-materials",
+              subtopicId: "alevel-3-4-2-materials-young-modulus",
+            },
+          ],
+          format: "structured",
+          difficulty: "standard",
+          visualFamily: "mechanics",
+          totalMarks: 6,
+          hasSvg: true,
+          chunkKey: "mechanics",
+          conceptId: "elasticity-young-modulus",
+          familyGroupKey: "elasticity-young-modulus::wire-tensile-stress-strain-young-modulus",
+        },
+      ];
+
+      const rng = () => 0.25;
+      const officialAs2 = assembleOfficialAlevelBlueprint(
+        mixedRows,
+        "alevel-as-paper2-official",
+        rng,
+      );
+      expect(officialAs2.orderedRows.map((r) => r.id)).not.toContain("xb-malus-1");
+      expect(officialAs2.orderedRows.map((r) => r.id)).not.toContain("xb-al-xb-1");
+      expect(officialAs2.orderedRows.map((r) => r.id)).toContain("aqa-clean-mcq-1");
+      expect(officialAs2.orderedRows.map((r) => r.id)).toContain("aqa-clean-struct-1");
+
+      // General UK A-Level practice (non-official preset) still surfaces cross-board items for OCR/Edexcel learners!
+      const generalManifest = buildPublicBankManifest(
+        mixedRows,
+        "2026-11-21T16:00:00.000Z",
+      );
+      const generalMock = buildMockPaperSession(
+        generalManifest,
+        createConfigFromPreset(mcqSprint, { questionCount: 2, mcqCount: 2, seed: 7 }),
+      );
+      expect(generalMock.questionIds).toContain("xb-malus-1");
+    });
+
+    it("sanitizes public item text cleanly (unescaped % in math, 1.23e+3, q = +0 C, a <vowel>, NCUK lab, AQA fundamental/overtone)", () => {
+      // 1. Unescaped % inside $...$ (idempotent; never double-escapes \%)
+      expect(sanitizePublicItemText("Uncertainty is $8.94%$ and $\\%\\Delta\\rho = 8.94%$.")).toBe(
+        "Uncertainty is $8.94\\%$ and $\\%\\Delta\\rho = 8.94\\%$.",
+      );
+      expect(sanitizePublicItemText("Already clean $\\%\\Delta\\rho = 8.94\\%$.")).toBe(
+        "Already clean $\\%\\Delta\\rho = 8.94\\%$.",
+      );
+
+      // 2. Raw JS scientific notation inside and outside $...$ (including degree symbol `°` without KaTeX double superscript)
+      expect(
+        sanitizePublicItemText("Power $P = 1.23e+3\\,\\text{W}$ and $4.5e-6$ with 6.00e+02 Hz outside."),
+      ).toBe(
+        "Power $P = 1.23 \\times 10^{3}\\,\\text{W}$ and $4.5 \\times 10^{-6}$ with 6.00 × 10² Hz outside.",
+      );
+      const degCleaned = sanitizePublicItemText("Phase difference 1.20e+3° (or 1.20e+3 °) and $1.20e+3^\\circ$.");
+      expect(degCleaned).toBe("Phase difference (1.20 × 10³)° (or (1.20 × 10³) °) and $(1.20 \\times 10^{3})^\\circ$.");
+      expect(sanitizePublicItemText(degCleaned)).toBe(degCleaned);
+      const degHtml = renderToStaticMarkup(
+        React.createElement(MathText, { text: degCleaned }),
+      );
+      expect(degHtml).not.toContain("katex-error");
+      expect(
+        extractNumbersFromPhysicsText(sanitizePublicItemText("1.20e+3°")).some(
+          (n) => Math.abs(n.rawValue - 1200) < 1e-6,
+        ),
+      ).toBe(true);
+
+      // 3. Zero-clamped charge `q = +0 C` using scenarioSpec
+      expect(
+        sanitizePublicItemText(
+          "A Millikan oil micro-droplet (m = 1.6 × 10⁻¹³ kg, q = +0 C) accelerates.",
+          { scenarioSpec: { chargeC: 8e-16, massKg: 1.6e-13 } },
+        ),
+      ).toBe(
+        "A Millikan oil micro-droplet (m = 1.6 × 10⁻¹³ kg, q = +8.00 × 10⁻¹⁶ C) accelerates.",
+      );
+
+      // 4. `a <vowel>` typos without breaking physics variable `a` or label/unit `A`
+      expect(
+        sanitizePublicItemText(
+          "The circuit uses a inverting stage, a annealed wire, a enamelled coil, a aged cell, a emergency bus, a isotopic separator, a electromagnet. A elliptical galaxy moves with 4.0 A interval and analyzer A inclined at 30°.",
+        ),
+      ).toBe(
+        "The circuit uses an inverting stage, an annealed wire, an enamelled coil, an aged cell, an emergency bus, an isotopic separator, an electromagnet. An elliptical galaxy moves with 4.0 A interval and analyzer A inclined at 30°.",
+      );
+
+      // 5. NCUK laboratory phrase & AQA 3.3.1.3 forbidden standing-wave terminology
+      expect(
+        sanitizePublicItemText(
+          "Students test a diode in an NCUK laboratory investigation.",
+          { isAlevel: true, isNcuk: true },
+        ),
+      ).toBe("Students test a diode in a physics laboratory investigation.");
+
+      expect(
+        sanitizePublicItemText(
+          "Find the fundamental frequency and first overtone, keeping fundamental forces unchanged.",
+          { isAlevel: true, isNcuk: false },
+        ),
+      ).toBe(
+        "Find the first-harmonic frequency and next higher harmonic, keeping fundamental forces unchanged.",
+      );
+      expect(
+        sanitizePublicItemText("Compute the overtone wavelength.", {
+          isAlevel: true,
+          isNcuk: false,
+        }),
+      ).toBe("Compute the higher harmonic wavelength.");
+
+      // 6. Reconcile Option 3.11 / IB HL adiabatic W_on = ΔU to AQA Q = ΔU + W (work BY gas)
+      const adiaWorked = sanitizePublicItemText(
+        "(c) With Q = 0, W_on = ΔU = 1.09 × 10³ J.",
+        { isAlevel: true, isNcuk: false },
+      );
+      expect(adiaWorked).toBe(
+        "(c) With Q = 0 and AQA sign convention Q = ΔU + W (work done by gas), −W = ΔU = 1.09 × 10³ J.",
+      );
+      expect(
+        sanitizePublicItemText(adiaWorked, { isAlevel: true, isNcuk: false }),
+      ).toBe(adiaWorked);
+      const adiaStep = sanitizePublicItemText(
+        "W_on = ΔU = (3/2)(P_B V_B − P_A V_A) = 1.09 × 10³ J.",
+        { isAlevel: true, isNcuk: false },
+      );
+      expect(adiaStep).toBe(
+        "−W_by = ΔU = (3/2)(P_B V_B − P_A V_A) = 1.09 × 10³ J.",
+      );
+      expect(
+        sanitizePublicItemText(adiaStep, { isAlevel: true, isNcuk: false }),
+      ).toBe(adiaStep);
+      expect(
+        renderToStaticMarkup(
+          React.createElement(MathText, { text: `${adiaWorked} ${adiaStep}` }),
+        ),
+      ).not.toContain("katex-error");
+    });
+
+    it("aligns A-Level syllabus catalogue & AQA Data Sheet v1.7 constants, equations, and build-bank-v3-polish scaffold", () => {
+      // Syllabus version & 3.8 code fix
+      expect(ALEVEL_PHYSICS_SYLLABUS.specificationVersion).toContain("Version 1.4");
+      expect(ALEVEL_PHYSICS_SYLLABUS.specificationVersion).toContain("v1.7");
+      const sec8Sub = ALEVEL_PHYSICS_SYLLABUS.topics
+        .find((t) => t.id === "alevel-sec8-nuclear-physics")!
+        .subtopics[0];
+      expect(sec8Sub.code).toBe("3.8.1.1-3.8.1.8");
+
+      // Verify the 8 non-booklet equations are marked inDataBooklet: false
+      const allEquations = ALEVEL_PHYSICS_SYLLABUS.topics.flatMap((t) =>
+        t.subtopics.flatMap((s) => s.equations),
+      );
+      const eqById = new Map(allEquations.map((eq) => [eq.id, eq]));
+      for (const nonBookletId of [
+        "alevel-3-2-1-pair-annihilation",
+        "alevel-3-2-2-stopping-potential",
+        "alevel-3-4-1-couple-torque",
+        "alevel-3-4-2-strain-energy-k",
+        "alevel-3-5-1-potential-divider",
+        "alevel-3-7-4-rc-half-time",
+        "alevel-3-7-5-cyclotron-radius",
+        "alevel-3-8-electron-diffraction-min",
+      ]) {
+        expect(eqById.get(nonBookletId)?.inDataBooklet).toBe(false);
+      }
+
+      // Data Sheet v1.7 constants checks (μ_0 in H m⁻¹, Wien α, e/m_e wording, H = 65, I_0)
+      const mu0 = ALEVEL_DATA_BOOKLET_CONSTANTS.find((c) => c.symbolLatex === "\\mu_0")!;
+      expect(mu0.siUnit).toBe("H m⁻¹");
+      const wien = ALEVEL_DATA_BOOKLET_CONSTANTS.find((c) => c.symbolLatex === "\\alpha")!;
+      expect(wien.name).toContain("Wien");
+      expect(
+        ALEVEL_DATA_BOOKLET_CONSTANTS.some((c) =>
+          c.name.toLowerCase().includes("magnitude of electron charge/mass ratio"),
+        ),
+      ).toBe(true);
+      expect(
+        ALEVEL_DATA_BOOKLET_REFERENCE_NOTES.some((n) =>
+          n.summary.includes("surface area of sphere = 4πr²"),
+        ),
+      ).toBe(true);
+
+      // Polish builder SHA-256 locks & CLI parser
+      expect(POLISH_EXPECTED_MANIFEST_SHA256).toBe(
+        "0a0d1bc071c8250107864a4dc7db44575c4d8e5f1c56978ade15b64f124c4c67",
+      );
+      expect(POLISH_EXPECTED_VAL_SHA256).toBe(
+        "a094cab46b48ea1c08300ed172fc13d8660a0a1cc5fe1021e273552d1ac6c846",
+      );
+      expect(POLISH_EXPECTED_TEST_SHA256).toBe(
+        "fd6888e53f0c98ccd0b5f792e1f6bf223f6067ef400b270dd2cb9463310b1252",
+      );
+      expect(ALEVEL_POLISH_SHARD_SPECS.map((s) => s.shardId)).toEqual([
+        "alevel-v3-core-gaps",
+        "alevel-v3-options-gaps",
+        "alevel-v3-crossboard",
+      ]);
+      const parsedPolish = parseBuildBankV3PolishArgs([
+        "--source-dir",
+        "dataset/sixthphysics-bank",
+        "--out-dir",
+        "dataset/sixthphysics-bank-v3-polish",
+      ]);
+      expect(parsedPolish.sourceBankDir).toMatch(/dataset\/sixthphysics-bank$/);
+      expect(parsedPolish.outDir).toMatch(/dataset\/sixthphysics-bank-v3-polish$/);
+
+      // Verify compile-public-bank wires sanitizePublicItemText across all text fields,
+      // including held-out sp-fields-mcq-0299 (q = +0 C inferred from m*a/E)
+      const sanitizedMillikan = toPublicBankItem({
+        schemaVersion: "sixthphysics-bank-item/1.0.0",
+        id: "sp-fields-mcq-0299",
+        familyGroupKey: "uniform-field::equipotential-droplet",
+        syllabi: [
+          {
+            syllabus: "alevel",
+            level: "Y13",
+            topicId: "alevel-sec7-fields-consequences",
+            subtopicId: "alevel-3-7-3-electric-fields",
+          },
+        ],
+        format: "mcq",
+        difficulty: "standard",
+        visualFamily: "field_map",
+        stem: "A Millikan oil micro-droplet (m = 1.6 × 10⁻¹³ kg, q = +0 C) accelerates at $1.23e+1\\,\\text{m s}^{-2}$ with uncertainty $\\%\\Delta a = 4.2%$.",
+        options: [
+          { label: "A", text: "2.00e+1 m s⁻²", isCorrect: true },
+          {
+            label: "B",
+            text: "40.0 m s⁻²",
+            isCorrect: false,
+            distractorRationale: "Uses a inverted ratio $50%$.",
+          },
+          { label: "C", text: "1.00 m s⁻²", isCorrect: false },
+          { label: "D", text: "30.0 m s⁻²", isCorrect: false },
+        ],
+        correctOptionIndex: 0,
+        workedSolution: "Field $E = 4.00e+3\\,\\text{V m}^{-1}$, uncertainty $4.2%$.",
+        markScheme: [
+          { code: "A1", criterion: "Obtains $2.00e+1\\,\\text{m s}^{-2}$ within $5%$.", marks: 1 },
+        ],
+        totalMarks: 1,
+        verifiedQuantities: {
+          fieldNC: 4000,
+          accelerationMs2: 20,
+          finalSpeedMs: 1.4142135623730951,
+        },
+        provenance: {
+          domain: "fields",
+          conceptId: "electrostatic-coulomb-uniform-fields",
+          templateArchetype: "equipotential-droplet",
+          familyGroupKey: "uniform-field::equipotential-droplet",
+          seed: 1,
+          shardId: "gen-fields",
+          generatorModel: "test",
+          solverId: "test",
+          stemFingerprint: "fp",
+          split: "val",
+          createdAt: "2026-11-21T00:00:00.000Z",
+        },
+      });
+      expect(sanitizedMillikan.stem).toContain("q = +8.00 × 10⁻¹⁶ C");
+      expect(sanitizedMillikan.stem).not.toContain("+0 C");
+      expect(sanitizedMillikan.stem).toContain("1.23 \\times 10^{1}");
+      expect(sanitizedMillikan.stem).toContain("4.2\\%");
+      expect(sanitizedMillikan.options?.[0].text).toBe("2.00 × 10¹ m s⁻²");
+      expect(sanitizedMillikan.options?.[1].distractorRationale).toContain("50\\%");
+      expect(sanitizedMillikan.workedSolution).toContain("4.00 \\times 10^{3}");
+      expect(sanitizedMillikan.workedSolution).toContain("4.2\\%");
+      expect(sanitizedMillikan.markScheme[0].criterion).toContain("5\\%");
     });
   });
 });

@@ -20,6 +20,16 @@ export const SIXTHPHYSICS_EXTERNAL_LINKS = {
     'https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank',
 } as const;
 
+export const SIXTHPHYSICS_LICENSE_URLS = {
+  code: 'https://polyformproject.org/licenses/noncommercial/1.0.0',
+  content: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+  model: 'https://www.apache.org/licenses/LICENSE-2.0',
+  repoLicense: 'https://github.com/sixthphysics/sixthphysics/blob/main/NOTICE.md',
+} as const;
+
+export const SIXTHPHYSICS_LICENSE_NOTICE =
+  'Code: PolyForm Noncommercial 1.0.0 · Questions & SVG diagrams: CC BY-NC-SA 4.0 (non-commercial use only; commercial licensing on request) · Model weights: Apache-2.0.';
+
 export const SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER =
   'SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IB, AQA, Pearson Edexcel, OCR, Cambridge, WJEC, or NCUK. No copyrighted exam board material is used in training or distribution.';
 
@@ -327,6 +337,7 @@ export function buildRootJsonLd(totalItems = DEFAULT_TOTAL_BANK_ITEMS) {
         operatingSystem: 'Any',
         browserRequirements: 'Requires JavaScript',
         isAccessibleForFree: true,
+        license: SIXTHPHYSICS_LICENSE_URLS.code,
         offers: {
           '@type': 'Offer',
           price: '0',
@@ -406,6 +417,7 @@ export function buildSyllabusJsonLd(
           targetName: cfg.catalogue.specificationCode,
         },
         isAccessibleForFree: true,
+        license: SIXTHPHYSICS_LICENSE_URLS.content,
         inLanguage: 'en',
         keywords: cfg.keywords.join(', '),
         numberOfItems: counts.questionCount,

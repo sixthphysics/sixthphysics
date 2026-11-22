@@ -349,9 +349,57 @@ describe("AQA A-Level Paper 3A & Required Practicals (RP1–RP12) generator and 
             `${cand.id} (${f.label}): unformatted _, ^, $, or \\ in "${visible}"`,
           );
         }
+        // Strict regression: zero unescaped `%` inside `$...$` math (KaTeX treats `%` as TeX comment!)
+        for (const match of f.value.matchAll(/\$([^$]+)\$/g)) {
+          if (/(?<!\\)%/.test(match[1])) {
+            katexFailures.push(
+              `${cand.id} (${f.label}): unescaped % inside KaTeX math "$${match[1]}$"`,
+            );
+          }
+        }
+        // Strict regression: zero raw JS scientific notation (e.g. 1.23e+3)
+        if (/\b\d+(?:\.\d+)?e[+-]\d+\b/i.test(f.value)) {
+          katexFailures.push(
+            `${cand.id} (${f.label}): raw JS scientific notation in "${f.value}"`,
+          );
+        }
+        // Strict regression: zero indefinite article vowel typos
+        if (/\ba\s+(?:annealed|enamelled|aged)\b/i.test(f.value)) {
+          katexFailures.push(
+            `${cand.id} (${f.label}): article typo in "${f.value}"`,
+          );
+        }
       }
     }
     expect(katexFailures).toEqual([]);
+
+    // Strict regression: CRO V_rms items are tagged Y13 (never Y12 AS!)
+    const croVrmsIds = [
+      `${ALEVEL_PRACTICALS_ID_PREFIX}-cro-vrms-mcq-1`,
+      `${ALEVEL_PRACTICALS_ID_PREFIX}-cro-p3a-6m-3`,
+      `${ALEVEL_PRACTICALS_ID_PREFIX}-cro-p3a-6m-4`,
+    ];
+    for (const id of croVrmsIds) {
+      const item = candidates.find((c) => c.id === id);
+      expect(item).toBeDefined();
+      expect(item!.syllabi[0].level).toBe("Y13");
+    }
+
+    // Strict regression: RP1 uses AQA "first harmonic", never "fundamental"
+    const rp1Items = candidates.filter(
+      (c) => c.scenarioSpec.kind === "al-prac-rp1-stationary-string",
+    );
+    expect(rp1Items.length).toBeGreaterThan(0);
+    for (const item of rp1Items) {
+      const allText = [
+        item.stem,
+        item.workedSolution,
+        ...(item.options ?? []).flatMap((o) => [o.text, o.distractorRationale ?? ""]),
+        ...(item.parts ?? []).flatMap((p) => [p.prompt, p.expectedAnswer, ...p.workingSteps]),
+        ...item.markScheme.map((m) => m.criterion),
+      ].join(" ");
+      expect(allText).not.toMatch(/\bfundamental\b/i);
+    }
 
     // Determinism check
     expect(generateAlevelPracticalsCandidates()).toEqual(candidates);

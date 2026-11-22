@@ -27,10 +27,10 @@ export function Header() {
                 <a href="https://huggingface.co/d4ydy" target="_blank" rel="noopener noreferrer">Contact</a>
               </Button>
               <Button asChild variant="ghost" size="sm" className="hover:bg-primary/5 hover:text-primary transition-colors">
-                <a href="https://github.com/melonwer" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a href="https://github.com/sixthphysics/sixthphysics" target="_blank" rel="noopener noreferrer">GitHub</a>
               </Button>
               <Button asChild variant="ghost" size="sm" className="hover:bg-primary/5 hover:text-primary transition-colors">
-                <a href="https://huggingface.co/d4ydy/ibphysiq" target="_blank" rel="noopener noreferrer">MIT License</a>
+                <a href="https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE.md" target="_blank" rel="noopener noreferrer">License</a>
               </Button>
             </div>
             <div className="h-6 w-px bg-border hidden md:block"></div>

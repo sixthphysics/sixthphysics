@@ -350,6 +350,16 @@ export function resolveMechanicsSyllabusTags(
     subtopicIds: readonly string[],
   ): { topicId: string; subtopicId: string } => {
     if (descriptor.conceptId === "vectors-equilibrium-moments") {
+      if (
+        descriptor.archetype === "accelerometer-plumb-line-and-curve-skid" &&
+        syllabus === "alevel"
+      ) {
+        // Horizontal circular-motion curve skid belongs to AQA A2 Section 3.6.1 (Y13), never AS 3.4.1
+        return {
+          topicId: "alevel-sec6-further-mechanics-thermal",
+          subtopicId: "alevel-3-6-1-periodic-motion-shm",
+        };
+      }
       if (syllabus === "ib") {
         // Translational plumb-bob vector equilibrium belongs to IB A.2 (SL & HL)
         return { topicId: "ib-theme-a", subtopicId: "ib-a2-forces-momentum" };

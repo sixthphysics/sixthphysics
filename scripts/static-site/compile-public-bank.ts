@@ -18,10 +18,12 @@ import {
   type SyllabusLevel,
   type SyllabusSpecificationCatalogue,
 } from "../../lib/constants/syllabi";
+import { sanitizePublicItemText } from "../../lib/sixthphysics-web/public-item-sanitizer";
 import { resolveEffectiveAlevelLevels } from "../../lib/sixthphysics-web/alevel-levels";
 import { resolveEffectiveNcukLevels } from "../../lib/sixthphysics-web/ncuk-levels";
 import {
   PUBLIC_BANK_CHUNK_SCHEMA_VERSION,
+  PUBLIC_BANK_CONTENT_LICENSE,
   PUBLIC_BANK_MANIFEST_SCHEMA_VERSION,
   type PublicBankChunkFile,
   type PublicBankItem,
@@ -153,6 +155,46 @@ function getFiniteNonZeroNumber(value: unknown): number | undefined {
     : undefined;
 }
 
+const REVERSE_SUPERSCRIPT_CHAR_MAP: Record<string, string> = {
+  "⁻": "-",
+  "⁰": "0",
+  "¹": "1",
+  "²": "2",
+  "³": "3",
+  "⁴": "4",
+  "⁵": "5",
+  "⁶": "6",
+  "⁷": "7",
+  "⁸": "8",
+  "⁹": "9",
+};
+
+function parseStemMassKg(stem: string): number | undefined {
+  const sciMatch = stem.match(
+    /\bm\s*=\s*(\d+(?:\.\d+)?)\s*(?:×|\\times)\s*10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+|\^\{?-?\d+\}?)\s*kg\b/i,
+  );
+  if (sciMatch) {
+    const mantissa = Number.parseFloat(sciMatch[1]);
+    const expStr = sciMatch[2]
+      .replace(/[{}^]/g, "")
+      .split("")
+      .map((ch) => REVERSE_SUPERSCRIPT_CHAR_MAP[ch] ?? ch)
+      .join("");
+    const exp = Number.parseInt(expStr, 10);
+    if (Number.isFinite(mantissa) && Number.isFinite(exp) && mantissa > 0) {
+      return mantissa * 10 ** exp;
+    }
+  }
+  const eMatch = stem.match(/\bm\s*=\s*(\d+(?:\.\d+)?)[eE]([+-]?\d+)\s*kg\b/i);
+  if (eMatch) {
+    const val = Number.parseFloat(`${eMatch[1]}e${eMatch[2]}`);
+    if (Number.isFinite(val) && val > 0) {
+      return val;
+    }
+  }
+  return undefined;
+}
+
 function inferParticleChargeAndMass(
   raw: RawPublicBankInput,
 ): { chargeC?: number; massKg?: number } {
@@ -168,7 +210,8 @@ function inferParticleChargeAndMass(
   let massKg =
     getFinitePositiveNumber(spec?.massKg) ??
     getFinitePositiveNumber(spec?.particleMassKg) ??
-    getFinitePositiveNumber(vq.massKg);
+    getFinitePositiveNumber(vq.massKg) ??
+    parseStemMassKg(raw.stem);
 
   const workJ = getFinitePositiveNumber(vq.workJ);
   const finalSpeedMs = getFinitePositiveNumber(vq.finalSpeedMs);
@@ -185,6 +228,13 @@ function inferParticleChargeAndMass(
     if (Number.isFinite(voltage) && voltage > 0) {
       chargeC = workJ / voltage;
     }
+  } else if (
+    chargeC === undefined &&
+    massKg !== undefined &&
+    fieldNC !== undefined &&
+    accelerationMs2 !== undefined
+  ) {
+    chargeC = (massKg * accelerationMs2) / fieldNC;
   }
 
   if (massKg === undefined && workJ !== undefined && finalSpeedMs !== undefined) {
@@ -229,18 +279,47 @@ function createNumericDefectSanitizer(
   raw: RawPublicBankInput,
 ): (text: string) => string {
   const vq = raw.verifiedQuantities ?? {};
+  const isAlevel = raw.syllabi.some((t) => t.syllabus === "alevel");
+  const isNcuk = raw.syllabi.some((t) => t.syllabus === "ncuk");
+  const isStandingWaves331 = raw.syllabi.some(
+    (t) =>
+      t.syllabus === "alevel" &&
+      t.subtopicId === "alevel-3-3-1-progressive-stationary-waves",
+  );
   const needsZeroClampRepair =
     raw.familyGroupKey.includes("parallel-plate-ion-acceleration-speed") ||
     raw.familyGroupKey.includes("accelerated-ion-beam-magnetic-deflection") ||
-    /charge\s*\+0\s*C|carrying\s*\+0\s*C|\bmass\s+0\s*kg|×\s*0\s*×|= 0\.00 (?:J|N s)|\/\s*0\.00\b|= 0\.00 \//i.test(
+    /\bq\s*=\s*\+0\s*C\b|charge\s*\+0\s*C|carrying\s*\+0\s*C|\bmass\s+0\s*kg|\bm\s*=\s*0\s*kg|×\s*0\s*×|= 0\.00 (?:J|N s)|\/\s*0\.00\b|= 0\.00 \//i.test(
       `${raw.stem}\n${raw.workedSolution}\n${(raw.parts ?? []).map((p) => `${p.expectedAnswer} ${p.workingSteps.join(" ")}`).join("\n")}`,
     );
 
+  const buildPublicSanitizer = (
+    extraSpec?: Record<string, unknown>,
+  ): ((input: string) => string) => {
+    const mergedSpec =
+      raw.scenarioSpec || extraSpec
+        ? { ...(raw.scenarioSpec ?? {}), ...(extraSpec ?? {}) }
+        : undefined;
+    return (input: string): string =>
+      sanitizeStudentText(
+        sanitizePublicItemText(input, {
+          isAlevel,
+          isNcuk: isStandingWaves331 ? false : isNcuk,
+          ...(mergedSpec ? { scenarioSpec: mergedSpec } : {}),
+          verifiedQuantities: vq,
+        }),
+      );
+  };
+
   if (!needsZeroClampRepair) {
-    return sanitizeStudentText;
+    return buildPublicSanitizer();
   }
 
   const { chargeC, massKg } = inferParticleChargeAndMass(raw);
+  const sanitizeBase = buildPublicSanitizer({
+    ...(chargeC !== undefined ? { chargeC } : {}),
+    ...(massKg !== undefined ? { massKg } : {}),
+  });
   const qMagText =
     chargeC !== undefined ? formatMicroScientific(Math.abs(chargeC)) : undefined;
   const signedChargeText =
@@ -259,7 +338,7 @@ function createNumericDefectSanitizer(
   const momentumNs = getFinitePositiveNumber(vq.momentumNs);
 
   return (input: string): string => {
-    let out = sanitizeStudentText(input);
+    let out = sanitizeBase(input);
 
     if (signedChargeText) {
       out = out.replace(
@@ -356,6 +435,19 @@ function createNumericDefectSanitizer(
   };
 }
 
+function stampPublicSvgAttribution(svgMarkup: string): string {
+  return svgMarkup.replace(/<svg\b([^>]*)>/i, (_openTag, attrs: string) => {
+    let nextAttrs = attrs;
+    if (!/\bdata-sp-source=/i.test(nextAttrs)) {
+      nextAttrs += ' data-sp-source="https://sixthphysics.github.io"';
+    }
+    if (!/\bdata-sp-license=/i.test(nextAttrs)) {
+      nextAttrs += ` data-sp-license="${PUBLIC_BANK_CONTENT_LICENSE}"`;
+    }
+    return `<svg${nextAttrs}>`;
+  });
+}
+
 export function toPublicBankItem(raw: RawPublicBankInput): PublicBankItem {
   const sanitize = createNumericDefectSanitizer(raw);
 
@@ -380,7 +472,7 @@ export function toPublicBankItem(raw: RawPublicBankInput): PublicBankItem {
     item.questionStyle = raw.questionStyle.trim();
   }
   if (raw.svgMarkup) {
-    item.svgMarkup = raw.svgMarkup;
+    item.svgMarkup = stampPublicSvgAttribution(raw.svgMarkup);
   }
   if (raw.options) {
     item.options = raw.options.map((opt) => ({
@@ -622,6 +714,7 @@ export function buildPublicBankManifest(
 
   const manifest: PublicBankManifest = {
     schemaVersion: PUBLIC_BANK_MANIFEST_SCHEMA_VERSION,
+    license: PUBLIC_BANK_CONTENT_LICENSE,
     generatedAt,
     totalItems: rows.length,
     syllabi: syllabiSummary,
@@ -1082,6 +1175,7 @@ export async function compilePublicBank(
 
     const chunkPayload: PublicBankChunkFile = {
       schemaVersion: PUBLIC_BANK_CHUNK_SCHEMA_VERSION,
+      license: PUBLIC_BANK_CONTENT_LICENSE,
       chunkKey: domainId,
       generatedAt,
       itemCount: domainItems.length,

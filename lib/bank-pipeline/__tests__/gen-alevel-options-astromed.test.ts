@@ -413,6 +413,26 @@ describe("A-Level Options 3.9 Astrophysics, 3.10 Medical Physics & 3.12 Turning 
             `${cand.id} (${label}): literal $ or raw LaTeX command in "${visible}"`,
           );
         }
+        // Strict regression: zero unescaped `%` inside `$...$` math
+        for (const match of value.matchAll(/\$([^$]+)\$/g)) {
+          if (/(?<!\\)%/.test(match[1])) {
+            katexFailures.push(
+              `${cand.id} (${label}): unescaped % inside KaTeX math "$${match[1]}$"`,
+            );
+          }
+        }
+        // Strict regression: zero raw JS scientific notation (e.g. 1.23e+3)
+        if (/\b\d+(?:\.\d+)?e[+-]\d+\b/i.test(value)) {
+          katexFailures.push(
+            `${cand.id} (${label}): raw JS scientific notation in "${value}"`,
+          );
+        }
+        // Strict regression: exact AQA Data Sheet electron rest energy 0.511 MeV (never 0.512 MeV)
+        if (/0\.512\s*(?:\\text\{)?\s*MeV/i.test(value)) {
+          katexFailures.push(
+            `${cand.id} (${label}): stale 0.512 MeV instead of AQA 0.511 MeV in "${value}"`,
+          );
+        }
       }
     }
     expect(katexFailures).toEqual([]);

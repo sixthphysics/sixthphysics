@@ -11,6 +11,8 @@ import {
 import {
   SIXTHPHYSICS_EXTERNAL_LINKS,
   SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER,
+  SIXTHPHYSICS_LICENSE_NOTICE,
+  SIXTHPHYSICS_LICENSE_URLS,
   SYLLABUS_SEO_CONFIGS,
   SYLLABUS_SEO_LIST,
   buildSyllabusJsonLd,
@@ -462,11 +464,20 @@ export function SyllabusLandingPage({
               >
                 Dataset &amp; Benchmark
               </a>
+              <a
+                href={SIXTHPHYSICS_LICENSE_URLS.repoLicense}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold hover:text-[var(--sp-ink)]"
+              >
+                License
+              </a>
             </div>
           </div>
-          <p className="border-t border-[var(--sp-border)]/70 pt-3.5 text-[12px] leading-relaxed text-[var(--sp-muted)]">
-            {SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER}
-          </p>
+          <div className="space-y-1 border-t border-[var(--sp-border)]/70 pt-3.5 text-[12px] leading-relaxed text-[var(--sp-muted)]">
+            <p>{SIXTHPHYSICS_LICENSE_NOTICE}</p>
+            <p>{SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER}</p>
+          </div>
         </footer>
       </main>
     </div>

@@ -6,6 +6,8 @@ import sitemap from '@/app/sitemap';
 import { SyllabusLandingPage } from '@/components/sixthphysics/syllabus-landing-page';
 import {
   SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER,
+  SIXTHPHYSICS_LICENSE_NOTICE,
+  SIXTHPHYSICS_LICENSE_URLS,
   SIXTHPHYSICS_SITE_URL,
   SYLLABUS_SEO_CONFIGS,
   SYLLABUS_SEO_LIST,
@@ -60,10 +62,12 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
     ]);
     const webApp = jsonLd['@graph'][2] as {
       isAccessibleForFree: boolean;
+      license: string;
       offers: { price: string };
       description: string;
     };
     expect(webApp.isAccessibleForFree).toBe(true);
+    expect(webApp.license).toBe(SIXTHPHYSICS_LICENSE_URLS.code);
     expect(webApp.offers.price).toBe('0');
     expect(webApp.description).toContain('7,643');
   });
@@ -83,6 +87,8 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
         'BreadcrumbList',
         'FAQPage',
       ]);
+      const resource = jsonLd['@graph'][1] as { license: string };
+      expect(resource.license).toBe(SIXTHPHYSICS_LICENSE_URLS.content);
 
       const html = renderToStaticMarkup(
         React.createElement(SyllabusLandingPage, {
@@ -98,6 +104,7 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
       expect(html).not.toContain('https://apicuts.ai');
       expect(html).not.toContain('APIcuts.ai');
       expect(html).not.toContain('apicuts-logo.svg');
+      expect(html).toContain(SIXTHPHYSICS_LICENSE_NOTICE.replace(/&/g, '&amp;'));
       expect(html).toContain(SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER);
       for (const topic of cfg.catalogue.topics) {
         expect(html).toContain(topic.title);

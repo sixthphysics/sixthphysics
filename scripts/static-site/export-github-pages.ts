@@ -215,6 +215,13 @@ export async function exportGithubPagesBundle(
 
     fs.writeFileSync(path.join(stageOutDir, ".nojekyll"), "", "utf8");
 
+    for (const noticeFile of ["LICENSE.md", "LICENSE-CONTENT.md", "NOTICE.md"]) {
+      const srcNotice = path.join(repoRoot, noticeFile);
+      if (fs.existsSync(srcNotice)) {
+        fs.cpSync(srcNotice, path.join(stageOutDir, noticeFile));
+      }
+    }
+
     fs.rmSync(distPagesDir, { recursive: true, force: true });
     fs.cpSync(stageOutDir, distPagesDir, { recursive: true });
 

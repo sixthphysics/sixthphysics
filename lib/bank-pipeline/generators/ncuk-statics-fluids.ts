@@ -231,6 +231,21 @@ const AC31_NCUK_SYLLABI: readonly SyllabusTag[] = [
   },
 ];
 
+const AC31_BROWNIAN_SYLLABI: readonly SyllabusTag[] = [
+  {
+    syllabus: "ncuk",
+    level: "IFY-S1",
+    topicId: "ncuk-ac3",
+    subtopicId: "ncuk-ac3-1",
+  },
+  {
+    syllabus: "alevel",
+    level: "Y13",
+    topicId: "alevel-sec6-further-mechanics-thermal",
+    subtopicId: "alevel-3-6-2-thermal-physics",
+  },
+];
+
 interface SeededRng {
   next: () => number;
   int: (min: number, max: number) => number;
@@ -295,8 +310,10 @@ function fmtVal(value: number, unit?: string, sigFigs = 3): string {
   }
   const sign = value < 0 ? "-" : "";
   const abs = Math.abs(value);
+  const rounded = Number(abs.toPrecision(sigFigs));
+  const plain = abs.toPrecision(sigFigs);
   let numStr: string;
-  if (abs >= 1e4 || abs < 1e-2) {
+  if (rounded >= 10 ** sigFigs || rounded < 1e-2 || /e[+-]/i.test(plain)) {
     let exp = Math.floor(Math.log10(abs));
     let mant = abs / 10 ** exp;
     if (Number(mant.toPrecision(sigFigs)) >= 10) {
@@ -305,10 +322,11 @@ function fmtVal(value: number, unit?: string, sigFigs = 3): string {
     }
     numStr = `${sign}${mant.toPrecision(sigFigs)} × 10${toSup(exp)}`;
   } else {
-    numStr = `${sign}${abs.toPrecision(sigFigs)}`;
+    numStr = `${sign}${plain}`;
   }
   if (!unit) return numStr;
-  if (unit === "%" || unit === "°") return `${numStr}${unit}`;
+  if (unit === "%") return `${numStr}%`;
+  if (unit === "°") return numStr.includes("× 10") ? `(${numStr})°` : `${numStr}°`;
   return `${numStr} ${unit}`;
 }
 
@@ -713,7 +731,7 @@ function buildSinglePivotBalance(
         {
           code: "A1",
           partId: "b",
-          criterion: `Obtains balancing mass m = ${fmt3(mLoad, "kg")} (4 s.f. ${fmt4(mLoad, "kg")}).`,
+          criterion: `Obtains balancing mass m = ${fmt3(mLoad, "kg")} (unrounded ${fmt4(mLoad, "kg")}).`,
           marks: 1,
         },
       ];
@@ -3771,7 +3789,7 @@ function buildHydrostaticBaseForce(
         conceptId: "fluid-drag-buoyancy",
         templateArchetype: "hydrostatic-gauge-absolute-base-force",
         seed: seed + attempt * 997,
-        syllabi: [...AC31_NCUK_SYLLABI],
+        syllabi: [...AC31_DENSITY_SYLLABI],
         format: "mcq",
         difficulty: difficultyForVariant(variant),
         domain: "pure-calculation",
@@ -3831,7 +3849,7 @@ function buildHydrostaticBaseForce(
       conceptId: "fluid-drag-buoyancy",
       templateArchetype: "hydrostatic-gauge-absolute-base-force",
       seed: seed + attempt * 997,
-      syllabi: [...AC31_NCUK_SYLLABI],
+      syllabi: [...AC31_DENSITY_SYLLABI],
       format: "structured",
       difficulty: difficultyForVariant(variant),
       domain: "pure-calculation",
@@ -3927,7 +3945,7 @@ function buildArchimedesAndSolution(
           conceptId: "fluid-drag-buoyancy",
           templateArchetype: "archimedes-upthrust-and-solution-density",
           seed: seed + attempt * 997,
-          syllabi: [...AC31_NCUK_SYLLABI],
+          syllabi: [...AC31_DENSITY_SYLLABI],
           format: "mcq",
           difficulty: difficultyForVariant(variant),
           domain: "pure-calculation",
@@ -3974,7 +3992,7 @@ function buildArchimedesAndSolution(
         conceptId: "fluid-drag-buoyancy",
         templateArchetype: "archimedes-upthrust-and-solution-density",
         seed: seed + attempt * 997,
-        syllabi: [...AC31_NCUK_SYLLABI],
+        syllabi: [...AC31_DENSITY_SYLLABI],
         format: "structured",
         difficulty: difficultyForVariant(variant),
         domain: "pure-calculation",
@@ -4071,7 +4089,7 @@ function buildArchimedesAndSolution(
           conceptId: "fluid-drag-buoyancy",
           templateArchetype: "archimedes-upthrust-and-solution-density",
           seed: seed + attempt * 997,
-          syllabi: [...AC31_NCUK_SYLLABI],
+          syllabi: [...AC31_DENSITY_SYLLABI],
           format: "mcq",
           difficulty: difficultyForVariant(variant),
           domain: "pure-calculation",
@@ -4108,7 +4126,7 @@ function buildArchimedesAndSolution(
         conceptId: "fluid-drag-buoyancy",
         templateArchetype: "archimedes-upthrust-and-solution-density",
         seed: seed + attempt * 997,
-        syllabi: [...AC31_NCUK_SYLLABI],
+        syllabi: [...AC31_DENSITY_SYLLABI],
         format: "mcq",
         difficulty: difficultyForVariant(variant),
         domain: "pure-calculation",
@@ -4166,7 +4184,7 @@ function buildArchimedesAndSolution(
       conceptId: "fluid-drag-buoyancy",
       templateArchetype: "archimedes-upthrust-and-solution-density",
       seed: seed + attempt * 997,
-      syllabi: [...AC31_NCUK_SYLLABI],
+      syllabi: [...AC31_DENSITY_SYLLABI],
       format: "structured",
       difficulty: difficultyForVariant(variant),
       domain: "pure-calculation",
@@ -4305,7 +4323,7 @@ function buildLayeredTankAndUtube(
           conceptId: "fluid-drag-buoyancy",
           templateArchetype: "layered-tank-and-utube-hydrostatics",
           seed: seed + attempt * 997,
-          syllabi: [...AC31_NCUK_SYLLABI],
+          syllabi: [...AC31_DENSITY_SYLLABI],
           format: "mcq",
           difficulty: difficultyForVariant(variant),
           domain: "thermal",
@@ -4364,7 +4382,7 @@ function buildLayeredTankAndUtube(
         conceptId: "fluid-drag-buoyancy",
         templateArchetype: "layered-tank-and-utube-hydrostatics",
         seed: seed + attempt * 997,
-        syllabi: [...AC31_NCUK_SYLLABI],
+        syllabi: [...AC31_DENSITY_SYLLABI],
         format: "structured",
         difficulty: difficultyForVariant(variant),
         domain: "thermal",
@@ -4438,7 +4456,7 @@ function buildLayeredTankAndUtube(
         conceptId: "fluid-drag-buoyancy",
         templateArchetype: "layered-tank-and-utube-hydrostatics",
         seed: seed + attempt * 997,
-        syllabi: [...AC31_NCUK_SYLLABI],
+        syllabi: [...AC31_DENSITY_SYLLABI],
         format: "mcq",
         difficulty: difficultyForVariant(variant),
         domain: "thermal",
@@ -4493,7 +4511,7 @@ function buildLayeredTankAndUtube(
       conceptId: "fluid-drag-buoyancy",
       templateArchetype: "layered-tank-and-utube-hydrostatics",
       seed: seed + attempt * 997,
-      syllabi: [...AC31_NCUK_SYLLABI],
+      syllabi: [...AC31_DENSITY_SYLLABI],
       format: "structured",
       difficulty: difficultyForVariant(variant),
       domain: "thermal",
@@ -4856,7 +4874,7 @@ const BROWNIAN_SCENARIOS = [
   "In a dark-room optics bench demonstration, a glass cell containing trapped smoke and air is illuminated from the side and viewed through a low-power microscope as shown.",
   "A foundation physics student prepares a classic side-lit glass smoke cell beneath an upright microscope and sketches the trajectory of a single illuminated speck.",
   "The diagram shows an illuminated smoke-cell experiment alongside a magnified eyepiece view tracking one bright suspended particle from P to W.",
-  "During an AC3.1 matter practical, fine smoke particles suspended in still air inside a sealed glass chamber are observed under intense lateral illumination.",
+  "During a laboratory kinetic-theory practical, fine smoke particles suspended in still air inside a sealed glass chamber are observed under intense lateral illumination.",
   "A laboratory microscope focuses on microscopic pollen grains suspended in still water inside a sealed observation cell, revealing the jagged path shown.",
   "An observer views tiny suspended specks illuminated transversely in a closed viewing cell at uniform room temperature and plots successive positions.",
   "Consider the illuminated Brownian-motion cell and magnified eyepiece trace depicted in the schematic diagram.",
@@ -4919,7 +4937,7 @@ function buildBrownianMotion(
         conceptId: "fluid-drag-buoyancy",
         templateArchetype: "brownian-motion-smoke-cell-evidence",
         seed,
-        syllabi: [...AC31_NCUK_SYLLABI],
+        syllabi: [...AC31_BROWNIAN_SYLLABI],
         format: "mcq",
         difficulty: "foundation",
         domain: "thermal",
@@ -4960,7 +4978,7 @@ function buildBrownianMotion(
         conceptId: "fluid-drag-buoyancy",
         templateArchetype: "brownian-motion-smoke-cell-evidence",
         seed,
-        syllabi: [...AC31_NCUK_SYLLABI],
+        syllabi: [...AC31_BROWNIAN_SYLLABI],
         format: "mcq",
         difficulty: "foundation",
         domain: "thermal",
@@ -5001,7 +5019,7 @@ function buildBrownianMotion(
         conceptId: "fluid-drag-buoyancy",
         templateArchetype: "brownian-motion-smoke-cell-evidence",
         seed,
-        syllabi: [...AC31_NCUK_SYLLABI],
+        syllabi: [...AC31_BROWNIAN_SYLLABI],
         format: "mcq",
         difficulty: "standard",
         domain: "thermal",
@@ -5041,7 +5059,7 @@ function buildBrownianMotion(
       conceptId: "fluid-drag-buoyancy",
       templateArchetype: "brownian-motion-smoke-cell-evidence",
       seed,
-      syllabi: [...AC31_NCUK_SYLLABI],
+      syllabi: [...AC31_BROWNIAN_SYLLABI],
       format: "mcq",
       difficulty: "foundation",
       domain: "thermal",
@@ -5096,7 +5114,7 @@ function buildBrownianMotion(
       conceptId: "fluid-drag-buoyancy",
       templateArchetype: "brownian-motion-smoke-cell-evidence",
       seed,
-      syllabi: [...AC31_NCUK_SYLLABI],
+      syllabi: [...AC31_BROWNIAN_SYLLABI],
       format: "structured",
       difficulty: "standard",
       domain: "thermal",
@@ -5156,7 +5174,7 @@ function buildBrownianMotion(
     conceptId: "fluid-drag-buoyancy",
     templateArchetype: "brownian-motion-smoke-cell-evidence",
     seed,
-    syllabi: [...AC31_NCUK_SYLLABI],
+    syllabi: [...AC31_BROWNIAN_SYLLABI],
     format: "structured",
     difficulty: "standard",
     domain: "thermal",

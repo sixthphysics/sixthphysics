@@ -108,7 +108,10 @@ export function fmtEngElecVal(v: number, sf = 3): string {
     if (Number.isInteger(rounded) && rounded >= 10) {
       return `${sign}${rounded}`;
     }
-    return `${sign}${abs.toPrecision(sf)}`;
+    const plain = abs.toPrecision(sf);
+    if (!/e[+-]/i.test(plain)) {
+      return `${sign}${plain}`;
+    }
   }
   let exp = Math.floor(Math.log10(abs));
   let mant = abs / 10 ** exp;
@@ -1819,7 +1822,7 @@ const DISCRETE_SEMI_FIELDS: readonly DomainKindFieldSpec[] = [
   {
     name: "mode",
     type: "string",
-    enumValues: ["zener-regulator", "mosfet-driver", "photodiode-sensor"],
+    enumValues: ["zener-reference", "mosfet-driver", "photodiode-sensor"],
   },
   { name: "supplyVoltageV", type: "number", unit: "V", bounds: "> 0" },
 ];
@@ -1831,18 +1834,20 @@ function validateDiscreteSemi(
   if (spec.kind !== "al-opt-elec-discrete-semiconductors") {
     issues.push('kind must be "al-opt-elec-discrete-semiconductors"');
   }
+  const isZenerMode =
+    spec.mode === "zener-reference" || spec.mode === "zener-regulator";
   if (
-    spec.mode !== "zener-regulator" &&
+    !isZenerMode &&
     spec.mode !== "mosfet-driver" &&
     spec.mode !== "photodiode-sensor"
   ) {
     issues.push(
-      'mode must be "zener-regulator", "mosfet-driver", or "photodiode-sensor"',
+      'mode must be "zener-reference", "mosfet-driver", or "photodiode-sensor"',
     );
   }
   if (!isPosNum(spec.supplyVoltageV)) issues.push("supplyVoltageV must be > 0");
 
-  if (spec.mode === "zener-regulator") {
+  if (isZenerMode) {
     if (!isPosNum(spec.zenerVoltageV)) issues.push("zenerVoltageV must be > 0");
     if (
       isPosNum(spec.zenerVoltageV) &&
@@ -1854,7 +1859,7 @@ function validateDiscreteSemi(
     if (!isPosNum(spec.minZenerCurrentMa)) {
       issues.push("minZenerCurrentMa must be > 0");
     }
-    if (!isNonNegNum(spec.loadCurrentMa)) {
+    if (spec.loadCurrentMa !== undefined && !isNonNegNum(spec.loadCurrentMa)) {
       issues.push("loadCurrentMa must be >= 0");
     }
     if (spec.seriesResistorOhm !== undefined && !isPosNum(spec.seriesResistorOhm)) {
@@ -1894,6 +1899,7 @@ function validateDiscreteSemi(
 
 function solveDiscreteSemi(spec: Record<string, unknown>): DomainSolveOutput {
   const mode = spec.mode as
+    | "zener-reference"
     | "zener-regulator"
     | "mosfet-driver"
     | "photodiode-sensor";
@@ -1902,21 +1908,24 @@ function solveDiscreteSemi(spec: Record<string, unknown>): DomainSolveOutput {
 
   const vz = isPosNum(spec.zenerVoltageV) ? spec.zenerVoltageV : 5.1;
   const izMin = isPosNum(spec.minZenerCurrentMa) ? spec.minZenerCurrentMa : 5;
-  const iLoad = isNonNegNum(spec.loadCurrentMa) ? spec.loadCurrentMa : 20;
+  const iLoad = isNonNegNum(spec.loadCurrentMa) ? spec.loadCurrentMa : 0;
   const totalReqMa = izMin + iLoad;
+  const seriesResistorDropV = Math.max(0, vs - vz);
   const requiredSeriesResistorOhm =
-    vs > vz ? (vs - vz) / (totalReqMa * 1e-3) : 100;
+    vs > vz ? seriesResistorDropV / (totalReqMa * 1e-3) : 100;
   const rs = isPosNum(spec.seriesResistorOhm)
     ? spec.seriesResistorOhm
     : requiredSeriesResistorOhm;
 
-  const actualSupplyCurrentMa = vs > vz ? ((vs - vz) / rs) * 1e3 : 0;
+  const actualSupplyCurrentMa = vs > vz ? (seriesResistorDropV / rs) * 1e3 : 0;
+  const zenerOperatingCurrentMa = actualSupplyCurrentMa;
   const zenerCurrentLoadedMa = Math.max(0, actualSupplyCurrentMa - iLoad);
   const worstCaseZenerCurrentMa = actualSupplyCurrentMa;
   const worstCaseZenerPowerMw = vz * worstCaseZenerCurrentMa;
+  const zenerPowerMw = worstCaseZenerPowerMw;
   const worstCaseZenerPowerW = worstCaseZenerPowerMw * 1e-3;
   const seriesResistorPowerW =
-    Math.max(0, vs - vz) * actualSupplyCurrentMa * 1e-3;
+    seriesResistorDropV * actualSupplyCurrentMa * 1e-3;
 
   const vTh = isPosNum(spec.mosfetThresholdV) ? spec.mosfetThresholdV : 2.5;
   const vGate = isNonNegNum(spec.gateVoltageV) ? spec.gateVoltageV : 5.0;
@@ -1932,7 +1941,10 @@ function solveDiscreteSemi(spec: Record<string, unknown>): DomainSolveOutput {
   const senseResistorVoltageV = iPhotoUa * rSenseK * 1e-3;
   const photodiodeVoltageV = Math.max(0, vs - senseResistorVoltageV);
 
-  if (mode === "zener-regulator") {
+  if (mode === "zener-reference") {
+    publicNumbers.push(vz, izMin);
+    if (isPosNum(spec.seriesResistorOhm)) publicNumbers.push(rs);
+  } else if (mode === "zener-regulator") {
     publicNumbers.push(vz, izMin, iLoad);
     if (isPosNum(spec.seriesResistorOhm)) publicNumbers.push(rs);
   } else if (mode === "mosfet-driver") {
@@ -1942,11 +1954,14 @@ function solveDiscreteSemi(spec: Record<string, unknown>): DomainSolveOutput {
   }
 
   const quantities: VerifiedQuantityMap = {
+    seriesResistorDropV,
     totalSupplyCurrentReqMa: totalReqMa,
     requiredSeriesResistorOhm,
     actualSupplyCurrentMa,
+    zenerOperatingCurrentMa,
     zenerCurrentLoadedMa,
     worstCaseZenerCurrentMa,
+    zenerPowerMw,
     worstCaseZenerPowerMw,
     worstCaseZenerPowerW,
     seriesResistorPowerW,
@@ -1958,7 +1973,9 @@ function solveDiscreteSemi(spec: Record<string, unknown>): DomainSolveOutput {
     mosfetGateRule:
       "insulated silicon dioxide gate gives virtually infinite input resistance drawing negligible gate current",
     zenerBreakdownRule:
-      "reverse-biased zener diode maintains an almost constant potential difference across the load in breakdown",
+      "reverse-biased zener diode conducts steeply at its breakdown voltage maintaining a nearly constant reference potential across its terminals",
+    zenerIvCurveRule:
+      "conducts near 0.7 V in forward bias like a silicon diode while reverse bias blocks current until sharp avalanche breakdown at the Zener voltage",
     photodiodeBiasRule:
       "reverse-biased photodiode produces a photocurrent directly proportional to incident light intensity",
     flybackDiodeRule:
@@ -1979,6 +1996,7 @@ function renderDiscreteSemiSvg(
 ): DomainRenderOutput {
   const hidden = extractHiddenSet(spec, options);
   const mode = spec.mode as
+    | "zener-reference"
     | "zener-regulator"
     | "mosfet-driver"
     | "photodiode-sensor";
@@ -1996,8 +2014,8 @@ function renderDiscreteSemiSvg(
   let body = "";
   let title = "Discrete semiconductor circuit schematic";
 
-  if (mode === "zener-regulator") {
-    title = "Zener diode shunt voltage regulator circuit";
+  if (mode === "zener-reference" || mode === "zener-regulator") {
+    title = "Reverse-biased Zener diode voltage reference circuit and I-V characteristic";
     const vz = spec.zenerVoltageV as number;
     const vzLbl = `${fmtEngElecVal(vz)} V`;
     if (!hidden.has("zenerVoltageV")) {
@@ -2012,46 +2030,80 @@ function renderDiscreteSemiSvg(
       publicNumbers.push(spec.seriesResistorOhm);
     }
     body = [
-      svgText(320, 26, "Zener Diode Voltage Regulator", { size: 14, weight: "700" }),
+      svgText(320, 24, "Zener Diode Voltage Reference & I–V Characteristic", {
+        size: 14,
+        weight: "700",
+      }),
+      // Left panel: reverse-biased Zener voltage reference circuit
+      svgText(178, 50, "Reverse-Biased Reference Circuit", {
+        size: 11,
+        fill: MUTED,
+        weight: "700",
+      }),
       // Top supply rail
-      `<line x1="110" y1="110" x2="220" y2="110" stroke="${INK}" stroke-width="2.2"/>`,
-      drawResistorH(246, 110, 26, 9),
-      `<line x1="272" y1="110" x2="490" y2="110" stroke="${INK}" stroke-width="2.2"/>`,
+      `<line x1="78" y1="114" x2="124" y2="114" stroke="${INK}" stroke-width="2.2"/>`,
+      drawResistorH(150, 114, 26, 9),
+      `<line x1="176" y1="114" x2="284" y2="114" stroke="${INK}" stroke-width="2.2"/>`,
       // Bottom 0V rail
-      `<line x1="110" y1="270" x2="490" y2="270" stroke="${INK}" stroke-width="2.2"/>`,
+      `<line x1="78" y1="274" x2="284" y2="274" stroke="${INK}" stroke-width="2.2"/>`,
       // Terminals
-      drawTerminalCircle(110, 110),
-      drawTerminalCircle(110, 270),
-      drawTerminalCircle(490, 110),
-      drawTerminalCircle(490, 270),
-      // Zener branch (x = 340, reverse biased: cathode on top!)
-      `<line x1="340" y1="110" x2="340" y2="174" stroke="${INK}" stroke-width="2.2"/>`,
-      `<line x1="340" y1="206" x2="340" y2="270" stroke="${INK}" stroke-width="2.2"/>`,
-      // Zener triangle pointing UP
-      `<polygon points="326,206 354,206 340,174" fill="#dbeafe" stroke="${INK}" stroke-width="2"/>`,
-      // Zener bent cathode bar
-      `<polyline points="322,180 326,174 354,174 358,168" fill="none" stroke="${INK}" stroke-width="2.2"/>`,
-      // Load resistor branch (x = 450)
-      `<line x1="450" y1="110" x2="450" y2="166" stroke="${INK}" stroke-width="2.2"/>`,
-      drawResistorV(450, 190, 10, 24),
-      `<line x1="450" y1="214" x2="450" y2="270" stroke="${INK}" stroke-width="2.2"/>`,
-      drawNodeDot(340, 110),
-      drawNodeDot(340, 270),
-      drawNodeDot(450, 110),
-      drawNodeDot(450, 270),
-      // Labels
-      svgText(92, 115, vsLbl, { anchor: "end", size: 13, fill: RED, weight: "700" }),
-      svgText(92, 275, "0 V", { anchor: "end", size: 13, fill: MUTED, weight: "600" }),
-      svgSubLabel(246, 88, "R", "s", rsLbl, { size: 13, weight: "600" }),
-      svgSubLabel(304, 195, "V", "Z", ` = ${vzLbl}`, {
+      drawTerminalCircle(78, 114),
+      drawTerminalCircle(78, 274),
+      drawTerminalCircle(284, 114),
+      drawTerminalCircle(284, 274),
+      // Zener branch (x = 228, reverse biased: cathode K on top, anode A to 0 V)
+      `<line x1="228" y1="114" x2="228" y2="176" stroke="${INK}" stroke-width="2.2"/>`,
+      `<line x1="228" y1="208" x2="228" y2="274" stroke="${INK}" stroke-width="2.2"/>`,
+      `<polygon points="214,208 242,208 228,176" fill="#dbeafe" stroke="${INK}" stroke-width="2"/>`,
+      `<polyline points="210,182 214,176 242,176 246,170" fill="none" stroke="${INK}" stroke-width="2.2"/>`,
+      drawNodeDot(228, 114),
+      drawNodeDot(228, 274),
+      // Circuit labels
+      svgText(68, 119, vsLbl, { anchor: "end", size: 12, fill: RED, weight: "700" }),
+      svgText(68, 279, "0 V", { anchor: "end", size: 12, fill: MUTED, weight: "600" }),
+      svgSubLabel(150, 92, "R", "s", rsLbl, { size: 12, weight: "600" }),
+      svgSubLabel(202, 198, "V", "Z", ` = ${vzLbl}`, {
         anchor: "end",
-        size: 12,
+        size: 11,
         fill: BLUE,
         weight: "700",
       }),
-      svgSubLabel(472, 195, "R", "L", "", { anchor: "start", size: 13, weight: "600" }),
-      svgText(514, 194, "Regulated", { anchor: "start", size: 12, fill: GREEN, weight: "600" }),
-      svgText(514, 212, "Output", { anchor: "start", size: 12, fill: GREEN, weight: "600" }),
+      svgText(252, 174, "K", { anchor: "start", size: 11, fill: MUTED, weight: "700" }),
+      svgText(252, 214, "A", { anchor: "start", size: 11, fill: MUTED, weight: "700" }),
+      svgSubLabel(294, 118, "V", "ref", "", {
+        anchor: "start",
+        size: 12,
+        fill: GREEN,
+        weight: "700",
+      }),
+      svgText(294, 278, "0 V", { anchor: "start", size: 11, fill: MUTED, weight: "600" }),
+      // Divider between circuit and I-V plot
+      `<line x1="338" y1="48" x2="338" y2="332" stroke="${GRID}" stroke-width="1.5" stroke-dasharray="5 5"/>`,
+      // Right panel: Zener diode I-V characteristic
+      svgText(486, 50, "Zener Diode I–V Characteristic", {
+        size: 11,
+        fill: MUTED,
+        weight: "700",
+      }),
+      // Axes: origin at (510, 190)
+      `<line x1="364" y1="190" x2="606" y2="190" stroke="${INK}" stroke-width="1.8"/>`,
+      `<line x1="510" y1="74" x2="510" y2="306" stroke="${INK}" stroke-width="1.8"/>`,
+      // Reverse breakdown vertical guide at x = 422
+      `<line x1="422" y1="190" x2="422" y2="302" stroke="${BLUE}" stroke-width="1.2" stroke-dasharray="4 4"/>`,
+      // Forward curve (conducts near +0.7 V)
+      `<path d="M 510 190 L 542 190 Q 554 189 560 170 L 574 84" fill="none" stroke="${GREEN}" stroke-width="2.6"/>`,
+      // Reverse breakdown curve (blocks until -Vz then steep drop)
+      `<path d="M 510 190 L 430 190 Q 422 191 420 206 L 414 298" fill="none" stroke="${BLUE}" stroke-width="2.6"/>`,
+      // Operating region marker dot
+      `<circle cx="418" cy="242" r="4" fill="${AMBER}" stroke="#ffffff" stroke-width="1.2"/>`,
+      // Axis & feature labels
+      svgText(612, 194, "V", { anchor: "start", size: 12, weight: "700" }),
+      svgText(510, 68, "I", { size: 12, weight: "700" }),
+      svgSubLabel(422, 178, "−V", "Z", "", { size: 11, fill: BLUE, weight: "700" }),
+      svgText(554, 206, "+0.7 V", { size: 10, fill: GREEN, weight: "700" }),
+      svgText(432, 246, "Operating point", { anchor: "start", size: 10, fill: AMBER, weight: "700" }),
+      svgText(418, 322, "Reverse breakdown", { size: 10, fill: BLUE, weight: "700" }),
+      svgText(566, 322, "Forward bias", { size: 10, fill: GREEN, weight: "700" }),
     ].join("");
   } else if (mode === "mosfet-driver") {
     title = "N-channel enhancement MOSFET inductive load driver with protection diode";
@@ -2596,7 +2648,7 @@ function renderOpampSumDiffSvg(
 
 const LC_RESONANCE_FIELDS: readonly DomainKindFieldSpec[] = [
   { name: "kind", type: "string", enumValues: ["al-opt-elec-lc-resonance-filters"] },
-  { name: "mode", type: "string", enumValues: ["parallel-lc", "series-lc"] },
+  { name: "mode", type: "string", enumValues: ["parallel-lc"] },
   { name: "inductanceUh", type: "number", unit: "uH", bounds: "> 0" },
   { name: "capacitancePf", type: "number", unit: "pF", bounds: "> 0" },
   { name: "qFactor", type: "number", bounds: "5..200" },
@@ -2611,7 +2663,7 @@ function validateLcResonance(
     issues.push('kind must be "al-opt-elec-lc-resonance-filters"');
   }
   if (spec.mode !== "parallel-lc" && spec.mode !== "series-lc") {
-    issues.push('mode must be "parallel-lc" or "series-lc"');
+    issues.push('mode must be "parallel-lc"');
   }
   if (!isPosNum(spec.inductanceUh)) issues.push("inductanceUh must be > 0");
   if (!isPosNum(spec.capacitancePf)) issues.push("capacitancePf must be > 0");
@@ -2725,7 +2777,7 @@ function renderLcResonanceSvg(
   publicLabels.push(f0Label, vMaxLabel, halfLabel);
 
   const body = [
-    svgText(320, 26, "LC Tuned Circuit Resonance Response", {
+    svgText(320, 26, "Parallel LC Tuned Circuit Resonance Response", {
       size: 14,
       weight: "700",
     }),
@@ -2774,7 +2826,7 @@ const TIMING_555_FIELDS: readonly DomainKindFieldSpec[] = [
   {
     name: "mode",
     type: "string",
-    enumValues: ["555-astable", "555-monostable", "schmitt-astable"],
+    enumValues: ["rc-astable", "rc-monostable", "schmitt-astable"],
   },
   { name: "r1Kohm", type: "number", unit: "kOhm", bounds: "> 0" },
   { name: "r2Kohm", type: "number", unit: "kOhm", bounds: "> 0" },
@@ -2790,12 +2842,14 @@ function validateTiming555(
     issues.push('kind must be "al-opt-elec-timing-astable-555"');
   }
   if (
+    spec.mode !== "rc-astable" &&
+    spec.mode !== "rc-monostable" &&
     spec.mode !== "555-astable" &&
     spec.mode !== "555-monostable" &&
     spec.mode !== "schmitt-astable"
   ) {
     issues.push(
-      'mode must be "555-astable", "555-monostable", or "schmitt-astable"',
+      'mode must be "rc-astable", "rc-monostable", or "schmitt-astable"',
     );
   }
   if (!isPosNum(spec.r1Kohm)) issues.push("r1Kohm must be > 0");
@@ -2811,7 +2865,7 @@ function solveTiming555(spec: Record<string, unknown>): DomainSolveOutput {
   const cUf = spec.capacitanceUf as number;
   const vs = spec.supplyVoltageV as number;
 
-  // Strict AQA 555 formulas: 0.7 in astable, 1.1 in monostable!
+  // Device-independent RC astable, monostable single-pulse, and Schmitt-trigger timing quantities
   const tHighMs = 0.7 * (r1 + r2) * cUf;
   const tLowMs = 0.7 * r2 * cUf;
   const periodMs = tHighMs + tLowMs;
@@ -2870,7 +2924,13 @@ function renderTiming555Svg(
 ): DomainRenderOutput {
   const hidden = extractHiddenSet(spec, options);
   const solved = solveTiming555(spec).quantities;
-  const mode = spec.mode as "555-astable" | "555-monostable" | "schmitt-astable";
+  const mode = spec.mode as
+    | "rc-astable"
+    | "rc-monostable"
+    | "555-astable"
+    | "555-monostable"
+    | "schmitt-astable";
+  const isMonostable = mode === "rc-monostable" || mode === "555-monostable";
   const vs = spec.supplyVoltageV as number;
   const tH = solved.tHighMs as number;
   const T = solved.periodMs as number;
@@ -2894,7 +2954,7 @@ function renderTiming555Svg(
   const voPath: string[] = [];
   const edgeLines: string[] = [];
 
-  if (mode === "555-monostable") {
+  if (isMonostable) {
     const xTrig = x0 + spanW * 0.2;
     const xEnd = x0 + spanW * 0.72;
     // Exponential charge from 0 to 2/3 Vs
@@ -2952,11 +3012,11 @@ function renderTiming555Svg(
   }
 
   const titleText =
-    mode === "555-astable"
-      ? "555 Astable Timing Waveforms"
-      : mode === "555-monostable"
-        ? "555 Monostable Single-Pulse Waveforms"
-        : "Schmitt-Trigger RC Astable Waveforms";
+    mode === "schmitt-astable"
+      ? "Schmitt-Trigger RC Astable Waveforms"
+      : isMonostable
+        ? "Monostable Single-Pulse Timing Waveforms"
+        : "Astable Clock Timing Waveforms";
 
   const body = [
     svgText(320, 24, titleText, { size: 14, weight: "700" }),
@@ -2979,7 +3039,7 @@ function renderTiming555Svg(
     svgText(x0 - 8, yLst + 4, "⅓ V", { anchor: "end", size: 10, fill: AMBER, weight: "600" }),
     svgText(x0 - 8, botY0 + 20, "HIGH", { anchor: "end", size: 10, fill: GREEN, weight: "600" }),
     svgText(x0 - 8, botY1, "0 V", { anchor: "end", size: 10, fill: MUTED }),
-    mode !== "555-monostable"
+    !isMonostable
       ? svgSubLabel(x0 + spanW * 0.16, botY0 + 52, "t", "H", " (mark)", {
           size: 11,
           fill: GREEN,
@@ -2990,7 +3050,7 @@ function renderTiming555Svg(
           fill: MUTED,
           weight: "600",
         })
-      : svgText(x0 + spanW * 0.46, botY0 + 52, "Pulse T = 1.1 RC", {
+      : svgText(x0 + spanW * 0.46, botY0 + 52, "Single pulse duration T", {
           size: 12,
           fill: GREEN,
           weight: "700",
@@ -4137,7 +4197,7 @@ export const ALEVEL_OPTIONS_ENG_ELEC_PLUGINS: readonly DomainKindPlugin[] = [
     domain: "circuits",
     kind: "al-opt-elec-discrete-semiconductors",
     summary:
-      "AQA 3.13 discrete semiconductor devices: reverse-biased Zener shunt voltage regulator (R_s and no-load P_Z), enhancement MOSFET switching + flyback diode, and photoconductive photodiode.",
+      "AQA 3.13 discrete semiconductor devices: reverse-biased Zener diode voltage reference and I-V breakdown characteristic, enhancement MOSFET switching + flyback diode, and photoconductive photodiode.",
     requiredFields: DISCRETE_SEMI_FIELDS,
     optionalFields: [
       { name: "zenerVoltageV", type: "number", unit: "V", bounds: "< supplyVoltageV" },
@@ -4151,18 +4211,18 @@ export const ALEVEL_OPTIONS_ENG_ELEC_PLUGINS: readonly DomainKindPlugin[] = [
       { name: "senseResistorKohm", type: "number", unit: "kOhm", bounds: "> 0" },
     ],
     physicalConstraints: [
-      "supplyVoltageV > zenerVoltageV > 0 in zener-regulator mode",
+      "supplyVoltageV > zenerVoltageV > 0 in zener-reference mode",
       "senseResistorVoltageV < supplyVoltageV in photodiode-sensor mode",
     ],
     probeSpecs: [
       {
         kind: "al-opt-elec-discrete-semiconductors",
-        mode: "zener-regulator",
+        mode: "zener-reference",
         supplyVoltageV: 12.0,
         zenerVoltageV: 5.6,
-        minZenerCurrentMa: 5.0,
-        loadCurrentMa: 35.0,
-        seriesResistorOhm: 160,
+        minZenerCurrentMa: 10.0,
+        loadCurrentMa: 0,
+        seriesResistorOhm: 640,
       },
       {
         kind: "al-opt-elec-discrete-semiconductors",
@@ -4274,7 +4334,7 @@ export const ALEVEL_OPTIONS_ENG_ELEC_PLUGINS: readonly DomainKindPlugin[] = [
     domain: "circuits",
     kind: "al-opt-elec-lc-resonance-filters",
     summary:
-      "AQA 3.13 LC tuned resonance f0 = 1/(2 pi sqrt(LC)), quality factor Q = f0 / f_B with bandwidth strictly at 0.707 V_max, and parallel vs series LC impedance.",
+      "AQA 3.13 parallel LC tuned resonance f0 = 1/(2 pi sqrt(LC)), maximum impedance at resonance, quality factor Q = f0 / f_B with bandwidth strictly at 0.707 V_max, and selectivity vs sideband attenuation.",
     requiredFields: LC_RESONANCE_FIELDS,
     physicalConstraints: [
       "inductanceUh > 0, capacitancePf > 0, qFactor in [5, 200], vMaxV > 0",
@@ -4291,7 +4351,7 @@ export const ALEVEL_OPTIONS_ENG_ELEC_PLUGINS: readonly DomainKindPlugin[] = [
       },
       {
         kind: "al-opt-elec-lc-resonance-filters",
-        mode: "series-lc",
+        mode: "parallel-lc",
         inductanceUh: 470,
         capacitancePf: 120,
         qFactor: 60,
@@ -4306,16 +4366,16 @@ export const ALEVEL_OPTIONS_ENG_ELEC_PLUGINS: readonly DomainKindPlugin[] = [
     domain: "circuits",
     kind: "al-opt-elec-timing-astable-555",
     summary:
-      "AQA 3.13 555 astable (t_H = 0.7(R1+R2)C, t_L = 0.7 R2 C, mark:space, PRF), 555 monostable (T = 1.1 RC), and Schmitt-trigger NOT-gate RC oscillator hysteresis.",
+      "AQA 3.13 device-independent timing circuits: astable waveforms (mark t_H, space t_L, period T, PRF = 1/T, mark-to-space ratio, duty cycle), monostable single-pulse generators, and Schmitt-trigger hysteresis.",
     requiredFields: TIMING_555_FIELDS,
     physicalConstraints: [
       "r1Kohm > 0, r2Kohm > 0, capacitanceUf > 0, supplyVoltageV > 0",
-      "AQA 555 astable uses 0.7 factor; monostable uses 1.1 factor",
+      "All circuit-specific RC timing equations are stated explicitly in stems",
     ],
     probeSpecs: [
       {
         kind: "al-opt-elec-timing-astable-555",
-        mode: "555-astable",
+        mode: "rc-astable",
         r1Kohm: 12,
         r2Kohm: 24,
         capacitanceUf: 10,
@@ -4323,7 +4383,7 @@ export const ALEVEL_OPTIONS_ENG_ELEC_PLUGINS: readonly DomainKindPlugin[] = [
       },
       {
         kind: "al-opt-elec-timing-astable-555",
-        mode: "555-monostable",
+        mode: "rc-monostable",
         r1Kohm: 47,
         r2Kohm: 10,
         capacitanceUf: 22,

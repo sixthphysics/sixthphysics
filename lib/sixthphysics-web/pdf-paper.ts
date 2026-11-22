@@ -1,8 +1,11 @@
 import { ALEVEL_OPTION_SUBTOPIC_IDS } from './alevel-levels';
 import { filterIndexRows } from './client-loader';
 import {
+  ALEVEL_PAPER1_SUBTOPIC_IDS,
+  ALEVEL_PAPER2_SUBTOPIC_IDS,
   assembleOfficialAlevelBlueprint,
   assembleOfficialNcukBlueprint,
+  isAqaExcludedCrossboardRow,
   isOfficialAlevelBlueprintId,
   isOfficialNcukBlueprintId,
   type OfficialAlevelBlueprintId,
@@ -108,6 +111,8 @@ export interface SyllabusExamMetadata {
   dataBookletName: string;
   sectionATitle: string;
   sectionBTitle: string;
+  /** True for official AQA papers (7407/2, 7408/1, 7408/2, etc.) where Structured questions appear FIRST and MCQs SECOND. */
+  structuredFirst?: boolean;
   officialSections?: readonly OfficialExamSectionHeader[];
   materials: string[];
   instructions: string[];
@@ -1034,14 +1039,97 @@ export function swapQuestionInDraft(
 
   const allowedTopics =
     draft.topicIds.length > 0 ? new Set(draft.topicIds) : null;
+  const optionSubtopicSet = new Set<string>(ALEVEL_OPTION_SUBTOPIC_IDS);
+  const paper1SubtopicSet = new Set<string>(ALEVEL_PAPER1_SUBTOPIC_IDS);
+  const paper2SubtopicSet = new Set<string>(ALEVEL_PAPER2_SUBTOPIC_IDS);
+  const isOfficialAlevel =
+    draft.syllabus === 'alevel' && isOfficialAlevelBlueprintId(draft.presetId);
+  const isOfficialPaper3 =
+    draft.syllabus === 'alevel' && draft.presetId === 'alevel-a2-paper3-official';
+  const targetAlevelTag = target.syllabi.find(
+    (tag) => tag.syllabus === draft.syllabus
+  );
+  const targetIsAlevelOption =
+    draft.syllabus === 'alevel' &&
+    target.syllabi.some(
+      (tag) =>
+        tag.syllabus === 'alevel' &&
+        (tag.topicId === 'alevel-options-9-13' ||
+          Boolean(tag.subtopicId && optionSubtopicSet.has(tag.subtopicId)))
+    );
+
+  const nonOptionAllowedTopics = allowedTopics
+    ? new Set([...allowedTopics].filter((id) => !optionSubtopicSet.has(id)))
+    : null;
 
   const validCandidates = baseCandidates.filter((row) => {
     if (usedIds.has(row.id) || usedFamilies.has(row.familyGroupKey)) {
       return false;
     }
+    if (isOfficialAlevel && isAqaExcludedCrossboardRow(row)) {
+      return false;
+    }
+    if (draft.presetId === 'alevel-a2-paper1-official') {
+      const inPaper1Scope = row.syllabi.some(
+        (tag) =>
+          tag.syllabus === 'alevel' &&
+          Boolean(tag.subtopicId && paper1SubtopicSet.has(tag.subtopicId))
+      );
+      if (!inPaper1Scope) return false;
+    } else if (draft.presetId === 'alevel-a2-paper2-official') {
+      const inPaper2Scope = row.syllabi.some(
+        (tag) =>
+          tag.syllabus === 'alevel' &&
+          Boolean(tag.subtopicId && paper2SubtopicSet.has(tag.subtopicId))
+      );
+      if (!inPaper2Scope) return false;
+    } else if (isOfficialPaper3) {
+      const rowIsOption = row.syllabi.some(
+        (tag) =>
+          tag.syllabus === 'alevel' &&
+          (tag.topicId === 'alevel-options-9-13' ||
+            Boolean(tag.subtopicId && optionSubtopicSet.has(tag.subtopicId)))
+      );
+      if (targetIsAlevelOption) {
+        if (!rowIsOption) return false;
+        if (allowedTopics) {
+          return row.syllabi.some(
+            (tag) =>
+              tag.syllabus === draft.syllabus &&
+              (allowedTopics.has(tag.topicId) ||
+                Boolean(tag.subtopicId && allowedTopics.has(tag.subtopicId)))
+          );
+        }
+        if (targetAlevelTag?.subtopicId) {
+          return row.syllabi.some(
+            (tag) =>
+              tag.syllabus === 'alevel' &&
+              tag.subtopicId === targetAlevelTag.subtopicId
+          );
+        }
+        return true;
+      }
+      // Paper 3 Section A (practical / non-option)
+      if (rowIsOption) return false;
+      if (nonOptionAllowedTopics && nonOptionAllowedTopics.size > 0) {
+        return row.syllabi.some(
+          (tag) =>
+            tag.syllabus === draft.syllabus &&
+            (nonOptionAllowedTopics.has(tag.topicId) ||
+              Boolean(
+                tag.subtopicId && nonOptionAllowedTopics.has(tag.subtopicId)
+              ))
+        );
+      }
+      return true;
+    }
+
     if (allowedTopics) {
       return row.syllabi.some(
-        (tag) => tag.syllabus === draft.syllabus && allowedTopics.has(tag.topicId)
+        (tag) =>
+          tag.syllabus === draft.syllabus &&
+          (allowedTopics.has(tag.topicId) ||
+            Boolean(tag.subtopicId && allowedTopics.has(tag.subtopicId)))
       );
     }
     return true;
@@ -1051,9 +1139,17 @@ export function swapQuestionInDraft(
     return null;
   }
 
-  const targetTopicId = target.syllabi.find(
-    (tag) => tag.syllabus === draft.syllabus
-  )?.topicId;
+  const targetTopicId = targetAlevelTag?.topicId;
+  const targetSubtopicId = targetAlevelTag?.subtopicId;
+  const sameSubtopicCandidates = targetSubtopicId
+    ? validCandidates.filter((row) =>
+        row.syllabi.some(
+          (tag) =>
+            tag.syllabus === draft.syllabus &&
+            tag.subtopicId === targetSubtopicId
+        )
+      )
+    : [];
   const sameTopicCandidates = targetTopicId
     ? validCandidates.filter((row) =>
         row.syllabi.some(
@@ -1064,7 +1160,11 @@ export function swapQuestionInDraft(
     : [];
 
   const pool =
-    sameTopicCandidates.length > 0 ? sameTopicCandidates : validCandidates;
+    sameSubtopicCandidates.length > 0
+      ? sameSubtopicCandidates
+      : sameTopicCandidates.length > 0
+        ? sameTopicCandidates
+        : validCandidates;
   const rng = createMulberry32(seed ^ (indexToSwap * 2654435761));
   const replacement = pool[Math.floor(rng() * pool.length)];
   if (!replacement) return null;
@@ -1271,6 +1371,7 @@ export function getSyllabusExamMetadata(
         sectionATitle: 'Multiple-Choice Questions',
         sectionBTitle:
           'Short and Long Structured Questions — Sections 1–5 (70 marks)',
+        structuredFirst: true,
         officialSections,
         materials: baseMaterials,
         instructions: [
@@ -1314,6 +1415,7 @@ export function getSyllabusExamMetadata(
         sectionATitle: 'Section C — Multiple-Choice Questions (30 marks)',
         sectionBTitle:
           'Sections A & B — Practical Skills, Data Analysis & Synoptic Structured Questions (40 marks)',
+        structuredFirst: true,
         officialSections,
         materials: baseMaterials,
         instructions: [
@@ -1354,6 +1456,7 @@ export function getSyllabusExamMetadata(
         sectionATitle: 'Section B — Multiple-Choice Questions (25 marks)',
         sectionBTitle:
           'Section A — Short & Long Structured Questions: Sections 1–5 & 6.1 (60 marks)',
+        structuredFirst: true,
         officialSections,
         materials: baseMaterials,
         instructions: [
@@ -1394,6 +1497,7 @@ export function getSyllabusExamMetadata(
         sectionATitle: 'Section B — Multiple-Choice Questions (25 marks)',
         sectionBTitle:
           'Section A — Short & Long Structured Questions: Sections 6.2, 7 & 8 (60 marks)',
+        structuredFirst: true,
         officialSections,
         materials: baseMaterials,
         instructions: [
@@ -1432,6 +1536,7 @@ export function getSyllabusExamMetadata(
         sectionATitle: 'Multiple-Choice Questions',
         sectionBTitle:
           'Section A (Practical Skills & Data Analysis · 45 marks) & Section B (Optional Topic · 35 marks)',
+        structuredFirst: true,
         officialSections,
         materials: baseMaterials,
         instructions: [

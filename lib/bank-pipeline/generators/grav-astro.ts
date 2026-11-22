@@ -5113,6 +5113,9 @@ function buildStellarParallaxItem(
     preferredIbSubtopicId: "ib-e5-fusion-stars",
   });
   const includesNonIb = syllabi.some((s) => s.syllabus !== "ib");
+  const hasAlevel = syllabi.some((s) => s.syllabus === "alevel");
+  const parsecM = hasAlevel ? 3.08e16 : PARSEC_M;
+  const parsecLabel = hasAlevel ? "3.08 × 10¹⁶" : "3.09 × 10¹⁶";
 
   const parallaxes = [
     0.125, 0.15, 0.18, 0.22, 0.26, 0.32, 0.38, 0.46, 0.56, 0.68,
@@ -5138,6 +5141,7 @@ function buildStellarParallaxItem(
     parallaxArcsec,
     baselineAu: 1,
     stellarLuminosityW,
+    ...(hasAlevel ? { parsecM } : {}),
   };
   const sol = solveGravAstroScenario(spec);
   const q = sol.quantities;
@@ -5344,9 +5348,9 @@ function buildStellarParallaxItem(
 
   // Structured Paper 2 (6 marks: distancePc -> distanceM -> apparentBrightnessWm2)
   const parStructStems = [
-    `Using a 1 AU orbital baseline, ${ctx.survey} measures an annual parallax angle of ${fmtGiven(parallaxArcsec, "arcsec")} for a ${ctx.star} of total luminosity ${fmtGiven(stellarLuminosityW, "W")}${parsecNote}. Take 1 pc = 3.09 × 10¹⁶ m.`,
-    `Astrometry from ${ctx.survey} across Earth's 1 AU orbital radius records parallax p = ${fmtGiven(parallaxArcsec, "arcsec")} for a ${ctx.star} radiating bolometric luminosity ${fmtGiven(stellarLuminosityW, "W")}${parsecNote} (1 pc = 3.09 × 10¹⁶ m).`,
-    `Over a six-month 1 AU baseline, ${ctx.survey} observes an annual parallax shift of ${fmtGiven(parallaxArcsec, "arcsec")} for a ${ctx.star} whose luminosity is ${fmtGiven(stellarLuminosityW, "W")}${parsecNote}. Use 1 pc = 3.09 × 10¹⁶ m.`,
+    `Using a 1 AU orbital baseline, ${ctx.survey} measures an annual parallax angle of ${fmtGiven(parallaxArcsec, "arcsec")} for a ${ctx.star} of total luminosity ${fmtGiven(stellarLuminosityW, "W")}${parsecNote}. Take 1 pc = ${parsecLabel} m.`,
+    `Astrometry from ${ctx.survey} across Earth's 1 AU orbital radius records parallax p = ${fmtGiven(parallaxArcsec, "arcsec")} for a ${ctx.star} radiating bolometric luminosity ${fmtGiven(stellarLuminosityW, "W")}${parsecNote} (1 pc = ${parsecLabel} m).`,
+    `Over a six-month 1 AU baseline, ${ctx.survey} observes an annual parallax shift of ${fmtGiven(parallaxArcsec, "arcsec")} for a ${ctx.star} whose luminosity is ${fmtGiven(stellarLuminosityW, "W")}${parsecNote}. Use 1 pc = ${parsecLabel} m.`,
   ];
   return {
     id,
@@ -5384,7 +5388,7 @@ function buildStellarParallaxItem(
         targetQuantityKey: "distanceM",
         expectedAnswer: fmt3sf(q.distanceM, "m"),
         workingSteps: [
-          `d = ${fmt3sf(q.distancePc)} × 3.09 × 10¹⁶ = ${fmt3sf(q.distanceM, "m")}.`,
+          `d = ${fmt3sf(q.distancePc)} × ${parsecLabel} = ${fmt3sf(q.distanceM, "m")}.`,
         ],
       },
       {
@@ -5403,7 +5407,7 @@ function buildStellarParallaxItem(
     markScheme: [
       { code: "M1", partId: "a", criterion: "Applies d(pc) = 1 / p(arcsec).", marks: 1 },
       { code: "A1", partId: "a", criterion: `Obtains ${fmt3sf(q.distancePc, "pc")}.`, marks: 1 },
-      { code: "M1", partId: "b", criterion: "Multiplies distance in parsecs by 3.09 × 10¹⁶ m pc⁻¹.", marks: 1 },
+      { code: "M1", partId: "b", criterion: `Multiplies distance in parsecs by ${parsecLabel} m pc⁻¹.`, marks: 1 },
       { code: "A1", partId: "b", criterion: `Obtains ${fmt3sf(q.distanceM, "m")}.`, marks: 1 },
       { code: "M1", partId: "c", criterion: "Applies inverse-square law b = L / (4π d²).", marks: 1 },
       { code: "A1", partId: "c", criterion: `Obtains ${fmt3sf(q.apparentBrightnessWm2, "W m⁻²")}.`, marks: 1 },
@@ -5457,9 +5461,12 @@ function buildCosmologicalRedshiftItem(
     ? Math.min(0.82, rawZ)
     : Math.min(0.26, rawZ);
   const obsNm = Number((restNm * (1 + zTarget)).toFixed(2));
+  const hasAlevel = syllabi.some((s) => s.syllabus === "alevel");
   const h0Values = [66, 67.4, 68, 69.5, 70, 71.5, 72, 73.5, 74];
-  const hubbleConstantKmSMpc =
-    h0Values[(variantIndex * 7) % h0Values.length];
+  const hubbleConstantKmSMpc = hasAlevel
+    ? 65
+    : h0Values[(variantIndex * 7) % h0Values.length];
+  const hSymbol = hasAlevel ? "H" : "H₀";
 
   const spec: CosmologicalRedshiftScenario = {
     kind: "cosmological-redshift",
@@ -5467,6 +5474,7 @@ function buildCosmologicalRedshiftItem(
     restWavelengthM: restNm * 1e-9,
     observedWavelengthM: obsNm * 1e-9,
     hubbleConstantKmSMpc,
+    ...(hasAlevel ? { parsecM: 3.08e16 } : {}),
     diagramVariant: variantIndex % 2 === 0 ? "spectral-shift" : "hubble-plot",
   };
   const sol = solveGravAstroScenario(spec);
@@ -5836,10 +5844,10 @@ function buildCosmologicalRedshiftItem(
 
   // Cross-syllabus (IB HL + A-Level Y13 + NCUK IFY): redshiftZ -> recessionSpeedKmS -> distanceMpc
   const hubStructStems = [
-    `A ${ctx.galaxy} is observed spectroscopically. The ${ctx.line}, which has rest wavelength ${fmtGiven(restNm, "nm")} in the laboratory, appears at observed wavelength ${fmtGiven(obsNm, "nm")}. Take c = 3.00 × 10⁸ m s⁻¹ and H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
-    `During a redshift sky survey (H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}), astronomers measure the ${ctx.line} of a ${ctx.galaxy} at ${fmtGiven(obsNm, "nm")}, compared with laboratory reference wavelength ${fmtGiven(restNm, "nm")} (c = 3.00 × 10⁸ m s⁻¹).`,
-    `Light collected from a receding ${ctx.galaxy} reveals the ${ctx.line} shifted from λ₀ = ${fmtGiven(restNm, "nm")} to λ_obs = ${fmtGiven(obsNm, "nm")}. Use c = 3.00 × 10⁸ m s⁻¹ and Hubble constant H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
-    `The spectral comparison plot for a ${ctx.galaxy} shows the ${ctx.line} (rest wavelength ${fmtGiven(restNm, "nm")}) displaced to ${fmtGiven(obsNm, "nm")}. Take c = 3.00 × 10⁸ m s⁻¹ and H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
+    `A ${ctx.galaxy} is observed spectroscopically. The ${ctx.line}, which has rest wavelength ${fmtGiven(restNm, "nm")} in the laboratory, appears at observed wavelength ${fmtGiven(obsNm, "nm")}. Take c = 3.00 × 10⁸ m s⁻¹ and ${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
+    `During a redshift sky survey (${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}), astronomers measure the ${ctx.line} of a ${ctx.galaxy} at ${fmtGiven(obsNm, "nm")}, compared with laboratory reference wavelength ${fmtGiven(restNm, "nm")} (c = 3.00 × 10⁸ m s⁻¹).`,
+    `Light collected from a receding ${ctx.galaxy} reveals the ${ctx.line} shifted from λ₀ = ${fmtGiven(restNm, "nm")} to λ_obs = ${fmtGiven(obsNm, "nm")}. Use c = 3.00 × 10⁸ m s⁻¹ and Hubble constant ${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
+    `The spectral comparison plot for a ${ctx.galaxy} shows the ${ctx.line} (rest wavelength ${fmtGiven(restNm, "nm")}) displaced to ${fmtGiven(obsNm, "nm")}. Take c = 3.00 × 10⁸ m s⁻¹ and ${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
   ];
   return {
     id,
@@ -5893,17 +5901,17 @@ function buildCosmologicalRedshiftItem(
         targetQuantityKey: "distanceMpc",
         expectedAnswer: fmt3sf(q.distanceMpc, "Mpc"),
         workingSteps: [
-          `d = v / H₀ = ${fmt3sf(q.recessionSpeedKmS)} / ${fmtGiven(hubbleConstantKmSMpc)} = ${fmt3sf(q.distanceMpc, "Mpc")}.`,
+          `d = v / ${hSymbol} = ${fmt3sf(q.recessionSpeedKmS)} / ${fmtGiven(hubbleConstantKmSMpc)} = ${fmt3sf(q.distanceMpc, "Mpc")}.`,
         ],
       },
     ],
-    workedSolution: `(a) z = (λ_obs − λ₀)/λ₀ = ${fmt3sf(q.redshiftZ)}. (b) Recession speed v ≈ zc = ${fmt3sf(q.recessionSpeedKmS, "km s⁻¹")}. (c) Hubble distance d = v/H₀ = ${fmt3sf(q.distanceMpc, "Mpc")}.`,
+    workedSolution: `(a) z = (λ_obs − λ₀)/λ₀ = ${fmt3sf(q.redshiftZ)}. (b) Recession speed v ≈ zc = ${fmt3sf(q.recessionSpeedKmS, "km s⁻¹")}. (c) Hubble distance d = v/${hSymbol} = ${fmt3sf(q.distanceMpc, "Mpc")}.`,
     markScheme: [
       { code: "M1", partId: "a", criterion: "Applies z = Δλ / λ₀.", marks: 1 },
       { code: "A1", partId: "a", criterion: `Obtains z = ${fmt3sf(q.redshiftZ)}.`, marks: 1 },
       { code: "M1", partId: "b", criterion: "Multiplies z by c and converts to km s⁻¹.", marks: 1 },
       { code: "A1", partId: "b", criterion: `Obtains v = ${fmt3sf(q.recessionSpeedKmS, "km s⁻¹")}.`, marks: 1 },
-      { code: "M1", partId: "c", criterion: "Applies d = v / H₀.", marks: 1 },
+      { code: "M1", partId: "c", criterion: `Applies d = v / ${hSymbol}.`, marks: 1 },
       { code: "A1", partId: "c", criterion: `Obtains d = ${fmt3sf(q.distanceMpc, "Mpc")}.`, marks: 1 },
     ],
     totalMarks: 6,

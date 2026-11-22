@@ -103,8 +103,11 @@ import {
 } from "@/lib/visuals/waves";
 import { ALEVEL_CORE_A2_PLUGINS } from "@/lib/visuals/alevel-core-a2";
 import { ALEVEL_CORE_AS_PLUGINS } from "@/lib/visuals/alevel-core-as";
+import { ALEVEL_CORE_GAPS_PLUGINS } from "@/lib/visuals/alevel-core-gaps";
+import { ALEVEL_CROSSBOARD_PLUGINS } from "@/lib/visuals/alevel-crossboard";
 import { ALEVEL_OPTIONS_ASTROMED_PLUGINS } from "@/lib/visuals/alevel-options-astromed";
 import { ALEVEL_OPTIONS_ENG_ELEC_PLUGINS } from "@/lib/visuals/alevel-options-eng-elec";
+import { ALEVEL_OPTIONS_GAPS_PLUGINS } from "@/lib/visuals/alevel-options-gaps";
 import { ALEVEL_PRACTICALS_PLUGINS } from "@/lib/visuals/alevel-practicals";
 import { NCUK_AC4_PLUGINS } from "@/lib/visuals/ncuk-ac4";
 import { NCUK_QUAL_EXAM_PLUGINS } from "@/lib/visuals/ncuk-conceptual";
@@ -2065,6 +2068,9 @@ export const ALEVEL_V3_DOMAIN_PLUGINS: readonly DomainKindPlugin[] = [
   ...ALEVEL_CORE_A2_PLUGINS,
   ...ALEVEL_OPTIONS_ASTROMED_PLUGINS,
   ...ALEVEL_OPTIONS_ENG_ELEC_PLUGINS,
+  ...ALEVEL_CORE_GAPS_PLUGINS,
+  ...ALEVEL_OPTIONS_GAPS_PLUGINS,
+  ...ALEVEL_CROSSBOARD_PLUGINS,
 ];
 
 /**

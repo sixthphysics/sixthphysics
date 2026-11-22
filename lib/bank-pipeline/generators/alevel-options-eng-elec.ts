@@ -53,8 +53,9 @@ function fmtSig(value: number, sf: number, unit?: string): string {
   const sign = value < 0 ? "−" : "";
   const abs = Math.abs(value);
   const rounded = Number(abs.toPrecision(sf));
+  const plain = abs.toPrecision(sf);
   let numStr: string;
-  if (rounded >= 1e4 || rounded < 1e-2) {
+  if (rounded >= 10 ** sf || rounded < 1e-2 || /e[+-]/i.test(plain)) {
     let exp = Math.floor(Math.log10(abs));
     let mant = abs / 10 ** exp;
     if (Number(mant.toPrecision(sf)) >= 10) {
@@ -63,7 +64,7 @@ function fmtSig(value: number, sf: number, unit?: string): string {
     }
     numStr = `${sign}${mant.toPrecision(sf)} × 10${toSupInt(exp)}`;
   } else {
-    numStr = `${sign}${abs.toPrecision(sf)}`;
+    numStr = `${sign}${plain}`;
   }
   if (!unit) return numStr;
   return unit === "%" ? `${numStr}%` : `${numStr} ${unit}`;
@@ -71,6 +72,20 @@ function fmtSig(value: number, sf: number, unit?: string): string {
 
 function fmt3(v: number, unit?: string): string {
   return fmtSig(v, 3, unit);
+}
+
+/** Format a 3 s.f. percentage for use INSIDE `$...$` KaTeX math (`\\%` escaped). */
+function fmt3PctTex(v: number): string {
+  return `${fmtSig(v, 3)}\\%`;
+}
+
+/** Prefix a noun phrase with grammatically correct "a" or "an". */
+function withArt(phrase: string): string {
+  const trimmed = phrase.trim();
+  const isVowelSound =
+    /^(?:[aeiou]|(?:and|or|eor|xor|xnor)\b)/i.test(trimmed) &&
+    !/^(?:uni|use|usu|one|once|eu)/i.test(trimmed);
+  return `${isVowelSound ? "an" : "a"} ${trimmed}`;
 }
 
 function fmtInt(v: number, unit?: string): string {
@@ -2623,7 +2638,7 @@ function buildFirstLawAdiabaticItems(ctx: BuildContext): CandidateQuestionInput[
           { name: "gamma", value: sp.gamma, source: "stem" },
           { name: "moles", value: sp.moles, unit: "mol", source: "stem" },
         ],
-        stem: `A cylinder holds ${fmt3(sp.moles, "mol")} of ${cfg.gas} initially at pressure ${fmt3(sp.p1Pa / 1e3, "kPa")} and volume ${fmt3(sp.v1M3, "m³")}. The gas undergoes a ${sp.processType} change to a final volume of ${fmt3(sp.v2M3, "m³")}. Take $R = 8.31\\text{ J mol}^{-1}\\text{ K}^{-1}$ and apply $Q = \\Delta U + W$.`,
+        stem: `A cylinder holds ${fmt3(sp.moles, "mol")} of ${cfg.gas} initially at pressure ${fmt3(sp.p1Pa / 1e3, "kPa")} and volume ${fmt3(sp.v1M3, "m³")}. The gas undergoes ${withArt(sp.processType)} change to a final volume of ${fmt3(sp.v2M3, "m³")}. Take $R = 8.31\\text{ J mol}^{-1}\\text{ K}^{-1}$ and apply $Q = \\Delta U + W$.`,
         parts: isIsobaric
           ? [
               {
@@ -2904,7 +2919,7 @@ function buildOttoDieselItems(ctx: BuildContext): CandidateQuestionInput[] {
           rationale: "Computes mechanical efficiency $P_{\\mathrm{brake}}/P_{\\mathrm{ind}}$ instead of thermal efficiency.",
         },
       ],
-      workedSolution: `Explicit definition: $\\eta_{\\mathrm{th}} = \\frac{P_{\\mathrm{ind}}}{P_{\\mathrm{in}}}$. Here $P_{\\mathrm{ind}} = 510 \\times 30.0 \\times 4 = 61.2\\text{ kW}$ and $P_{\\mathrm{in}} = (4.50 \\times 10^7)(3.60 \\times 10^{-3}) = 162\\text{ kW}$, giving $\\eta_{\\mathrm{th}} = \\frac{61.2}{162} = ${fmt3(qe3.thermalEfficiencyPct as number, "%")}$.`,
+      workedSolution: `Explicit definition: $\\eta_{\\mathrm{th}} = \\frac{P_{\\mathrm{ind}}}{P_{\\mathrm{in}}}$. Here $P_{\\mathrm{ind}} = 510 \\times 30.0 \\times 4 = 61.2\\text{ kW}$ and $P_{\\mathrm{in}} = (4.50 \\times 10^7)(3.60 \\times 10^{-3}) = 162\\text{ kW}$, giving $\\eta_{\\mathrm{th}} = \\frac{61.2}{162} = ${fmt3PctTex(qe3.thermalEfficiencyPct as number)}$.`,
       markCriterion: `Thermal efficiency equals ${fmt3(qe3.thermalEfficiencyPct as number, "%")}.`,
       planSummary: "Compute four-stroke engine thermal efficiency with explicit ratio derivation.",
     }),
@@ -2954,7 +2969,7 @@ function buildOttoDieselItems(ctx: BuildContext): CandidateQuestionInput[] {
           rationale: "Omits the $2\\pi$ factor in $P_{\\mathrm{brake}} = T(2\\pi f)$.",
         },
       ],
-      workedSolution: `Overall efficiency $\\eta_{\\mathrm{ov}} = \\eta_{\\mathrm{th}} \\times \\eta_{\\mathrm{mech}} = \\frac{P_{\\mathrm{ind}}}{P_{\\mathrm{in}}} \\times \\frac{P_{\\mathrm{brake}}}{P_{\\mathrm{ind}}} = \\frac{P_{\\mathrm{brake}}}{P_{\\mathrm{in}}}$. Here $P_{\\mathrm{brake}} = 165 \\times 2\\pi(45.0) = 46.65\\text{ kW}$ and $P_{\\mathrm{in}} = 146.2\\text{ kW}$, so $\\eta_{\\mathrm{ov}} = ${fmt3(qe4.overallEfficiencyPct as number, "%")}$.`,
+      workedSolution: `Overall efficiency $\\eta_{\\mathrm{ov}} = \\eta_{\\mathrm{th}} \\times \\eta_{\\mathrm{mech}} = \\frac{P_{\\mathrm{ind}}}{P_{\\mathrm{in}}} \\times \\frac{P_{\\mathrm{brake}}}{P_{\\mathrm{ind}}} = \\frac{P_{\\mathrm{brake}}}{P_{\\mathrm{in}}}$. Here $P_{\\mathrm{brake}} = 165 \\times 2\\pi(45.0) = 46.65\\text{ kW}$ and $P_{\\mathrm{in}} = 146.2\\text{ kW}$, so $\\eta_{\\mathrm{ov}} = ${fmt3PctTex(qe4.overallEfficiencyPct as number)}$.`,
       markCriterion: `Overall efficiency equals ${fmt3(qe4.overallEfficiencyPct as number, "%")}.`,
       planSummary: "Derive and compute overall engine efficiency as brake power over fuel input power.",
     }),
@@ -3113,6 +3128,8 @@ function buildOttoDieselItems(ctx: BuildContext): CandidateQuestionInput[] {
     const pBrkStr = fmt3(q.brakePowerKw as number, "kW");
     const etaThStr = fmt3(q.thermalEfficiencyPct as number, "%");
     const etaMechStr = fmt3(q.mechanicalEfficiencyPct as number, "%");
+    const etaThTex = fmt3PctTex(q.thermalEfficiencyPct as number);
+    const etaMechTex = fmt3PctTex(q.mechanicalEfficiencyPct as number);
     items.push(
       makeStructured(ctx, {
         slug: cfg.slug,
@@ -3169,7 +3186,7 @@ function buildOttoDieselItems(ctx: BuildContext): CandidateQuestionInput[] {
             expectedAnswer: etaThStr,
             workingSteps: [
               `Input power $P_{\\mathrm{in}} = \\text{CV} \\times \\dot{m} = ${fmt3(q.inputPowerKw as number, "kW")}$.`,
-              `$\\eta_{\\mathrm{th}} = \\frac{P_{\\mathrm{ind}}}{P_{\\mathrm{in}}} = ${etaThStr}$.`,
+              `$\\eta_{\\mathrm{th}} = \\frac{P_{\\mathrm{ind}}}{P_{\\mathrm{in}}} = ${etaThTex}$.`,
             ],
           },
           {
@@ -3181,20 +3198,20 @@ function buildOttoDieselItems(ctx: BuildContext): CandidateQuestionInput[] {
             expectedAnswer: etaMechStr,
             workingSteps: [
               `Use $\\eta_{\\mathrm{mech}} = \\frac{P_{\\mathrm{brake}}}{P_{\\mathrm{ind}}}$.`,
-              `$\\eta_{\\mathrm{mech}} = \\frac{${fmt3(q.brakePowerKw as number)}}{${fmt3(q.indicatedPowerKw as number)}} = ${etaMechStr}$.`,
+              `$\\eta_{\\mathrm{mech}} = \\frac{${fmt3(q.brakePowerKw as number)}}{${fmt3(q.indicatedPowerKw as number)}} = ${etaMechTex}$.`,
             ],
           },
         ],
-        workedSolution: `(a) $P_{\\mathrm{ind}} = ${pIndStr}$. (b) $P_{\\mathrm{brake}} = ${pBrkStr}$. (c) $\\eta_{\\mathrm{th}} = \\frac{P_{\\mathrm{ind}}}{P_{\\mathrm{in}}} = ${etaThStr}$. (d) $\\eta_{\\mathrm{mech}} = \\frac{P_{\\mathrm{brake}}}{P_{\\mathrm{ind}}} = ${etaMechStr}$ (overall $\\eta_{\\mathrm{ov}} = \\eta_{\\mathrm{th}} \\eta_{\\mathrm{mech}} = ${fmt3(q.overallEfficiencyPct as number, "%")}$).`,
+        workedSolution: `(a) $P_{\\mathrm{ind}} = ${pIndStr}$. (b) $P_{\\mathrm{brake}} = ${pBrkStr}$. (c) $\\eta_{\\mathrm{th}} = \\frac{P_{\\mathrm{ind}}}{P_{\\mathrm{in}}} = ${etaThTex}$. (d) $\\eta_{\\mathrm{mech}} = \\frac{P_{\\mathrm{brake}}}{P_{\\mathrm{ind}}} = ${etaMechTex}$ (overall $\\eta_{\\mathrm{ov}} = \\eta_{\\mathrm{th}} \\eta_{\\mathrm{mech}} = ${fmt3PctTex(q.overallEfficiencyPct as number)}$).`,
         markScheme: [
           { code: "M1", criterion: "Applies four-stroke firing frequency $f/2$ times loop area times cylinder count.", marks: 1, partId: "a" },
           { code: "A1", criterion: `Obtains $P_{\\mathrm{ind}} = ${pIndStr}$.`, marks: 1, partId: "a" },
           { code: "M1", criterion: "Applies $P_{\\mathrm{brake}} = T(2\\pi f)$.", marks: 1, partId: "b" },
           { code: "A1", criterion: `Obtains $P_{\\mathrm{brake}} = ${pBrkStr}$.`, marks: 1, partId: "b" },
           { code: "M1", criterion: "Computes $P_{\\mathrm{in}} = \\text{CV} \\times \\dot{m}$ and writes $\\eta_{\\mathrm{th}} = P_{\\mathrm{ind}}/P_{\\mathrm{in}}$.", marks: 1, partId: "c" },
-          { code: "A1", criterion: `Obtains $\\eta_{\\mathrm{th}} = ${etaThStr}$.`, marks: 1, partId: "c" },
+          { code: "A1", criterion: `Obtains $\\eta_{\\mathrm{th}} = ${etaThTex}$.`, marks: 1, partId: "c" },
           { code: "M1", criterion: "Uses $\\eta_{\\mathrm{mech}} = P_{\\mathrm{brake}}/P_{\\mathrm{ind}}$.", marks: 1, partId: "d" },
-          { code: "A1", criterion: `Obtains $\\eta_{\\mathrm{mech}} = ${etaMechStr}$.`, marks: 1, partId: "d" },
+          { code: "A1", criterion: `Obtains $\\eta_{\\mathrm{mech}} = ${etaMechTex}$.`, marks: 1, partId: "d" },
         ],
         planSummary: "Full four-stroke engine testbed analysis for indicated, brake, thermal, and mechanical efficiency.",
       }),
@@ -3294,8 +3311,8 @@ function buildCarnotCopItems(ctx: BuildContext): CandidateQuestionInput[] {
   const h1 = {
     kind,
     mode: "heat-engine",
-    hotTempK: 773,
-    coldTempK: 313,
+    hotTempK: 773.15,
+    coldTempK: 313.15,
     workJ: 1800,
     actualHeatTransferJ: 4500,
   };
@@ -3310,27 +3327,27 @@ function buildCarnotCopItems(ctx: BuildContext): CandidateQuestionInput[] {
       difficulty: "foundation",
       scenarioSpec: h1,
       requiredGivens: [
-        { name: "hotTempK", value: 773, unit: "K", source: "either" },
-        { name: "coldTempK", value: 313, unit: "K", source: "either" },
+        { name: "hotTempK", value: 773.15, unit: "K", source: "either" },
+        { name: "coldTempK", value: 313.15, unit: "K", source: "either" },
       ],
       targetQuantityKey: "carnotMaxEfficiencyPct",
       unit: "%",
-      stem: "A steam turbine plant operates between a superheated boiler source at 500 °C (773 K) and a condenser sink at 40 °C (313 K). Calculate the maximum theoretical thermal efficiency permitted by the Second Law of Thermodynamics.",
+      stem: "A steam turbine plant operates between a superheated boiler source at 500 °C (773.15 K) and a condenser sink at 40 °C (313.15 K). Calculate the maximum theoretical thermal efficiency permitted by the Second Law of Thermodynamics.",
       distractors: [
         {
           value: ((500 - 40) / 500) * 100,
           rationale: "Substitutes Celsius temperatures instead of absolute kelvin temperatures into $\\eta_{\\max} = (T_{\\mathrm{H}} - T_{\\mathrm{C}})/T_{\\mathrm{H}}$.",
         },
         {
-          value: (313 / 773) * 100,
+          value: (313.15 / 773.15) * 100,
           rationale: "Computes $T_{\\mathrm{C}}/T_{\\mathrm{H}}$ instead of $1 - T_{\\mathrm{C}}/T_{\\mathrm{H}}$.",
         },
         {
-          value: ((773 - 313) / 313) * 100,
+          value: ((773.15 - 313.15) / 313.15) * 100,
           rationale: "Divides temperature difference by $T_{\\mathrm{C}}$ instead of $T_{\\mathrm{H}}$.",
         },
       ],
-      workedSolution: `Temperatures must be strictly in kelvin: $\\eta_{\\max} = \\frac{T_{\\mathrm{H}} - T_{\\mathrm{C}}}{T_{\\mathrm{H}}} = \\frac{773 - 313}{773} = ${fmt3(qh1.carnotMaxEfficiencyPct as number, "%")}$.`,
+      workedSolution: `Temperatures must be strictly in kelvin ($T / \\text{K} = \\theta / ^{\\circ}\\text{C} + 273.15$): $\\eta_{\\max} = \\frac{T_{\\mathrm{H}} - T_{\\mathrm{C}}}{T_{\\mathrm{H}}} = \\frac{773.15 - 313.15}{773.15} = ${fmt3PctTex(qh1.carnotMaxEfficiencyPct as number)}$.`,
       markCriterion: `Maximum Carnot efficiency equals ${fmt3(qh1.carnotMaxEfficiencyPct as number, "%")}.`,
       planSummary: "Compute Carnot maximum efficiency strictly using absolute kelvin temperatures.",
     }),
@@ -3339,8 +3356,8 @@ function buildCarnotCopItems(ctx: BuildContext): CandidateQuestionInput[] {
   const h2 = {
     kind,
     mode: "heat-pump",
-    hotTempK: 298,
-    coldTempK: 273,
+    hotTempK: 298.15,
+    coldTempK: 273.15,
     workJ: 1500,
     actualHeatTransferJ: 6000,
   };
@@ -3355,11 +3372,11 @@ function buildCarnotCopItems(ctx: BuildContext): CandidateQuestionInput[] {
       difficulty: "foundation",
       scenarioSpec: h2,
       requiredGivens: [
-        { name: "hotTempK", value: 298, unit: "K", source: "either" },
-        { name: "coldTempK", value: 273, unit: "K", source: "either" },
+        { name: "hotTempK", value: 298.15, unit: "K", source: "either" },
+        { name: "coldTempK", value: 273.15, unit: "K", source: "either" },
       ],
       targetQuantityKey: "maxCopHeatPump",
-      stem: "A ground-source heat pump maintains a school hall at 25 °C (298 K) while extracting thermal energy from soil at 0 °C (273 K). Calculate the maximum theoretical coefficient of performance $\\mathrm{COP}_{\\mathrm{hp}}$ of this heat pump.",
+      stem: "A ground-source heat pump maintains a school hall at 25 °C (298.15 K) while extracting thermal energy from soil at 0 °C (273.15 K). Calculate the maximum theoretical coefficient of performance $\\mathrm{COP}_{\\mathrm{hp}}$ of this heat pump.",
       distractors: [
         {
           value: qh2.maxCopRefrigerator as number,
@@ -3370,11 +3387,11 @@ function buildCarnotCopItems(ctx: BuildContext): CandidateQuestionInput[] {
           rationale: "Substitutes Celsius temperatures instead of kelvin temperatures.",
         },
         {
-          value: (298 - 273) / 298,
+          value: (298.15 - 273.15) / 298.15,
           rationale: "Inverts the ratio and computes Carnot engine efficiency instead of $\\mathrm{COP}_{\\mathrm{hp}}$.",
         },
       ],
-      workedSolution: `Using kelvin temperatures: $\\mathrm{COP}_{\\mathrm{hp,max}} = \\frac{T_{\\mathrm{H}}}{T_{\\mathrm{H}} - T_{\\mathrm{C}}} = \\frac{298}{298 - 273} = ${fmt3(qh2.maxCopHeatPump as number)}$ (a dimensionless ratio greater than unity, never a percentage efficiency).`,
+      workedSolution: `Using kelvin temperatures ($T / \\text{K} = \\theta / ^{\\circ}\\text{C} + 273.15$): $\\mathrm{COP}_{\\mathrm{hp,max}} = \\frac{T_{\\mathrm{H}}}{T_{\\mathrm{H}} - T_{\\mathrm{C}}} = \\frac{298.15}{298.15 - 273.15} = ${fmt3(qh2.maxCopHeatPump as number)}$ (a dimensionless ratio greater than unity, never a percentage efficiency).`,
       markCriterion: `Maximum heat-pump COP equals ${fmt3(qh2.maxCopHeatPump as number)}.`,
       planSummary: "Compute ideal heat-pump coefficient of performance in kelvin.",
     }),
@@ -3609,6 +3626,8 @@ function buildCarnotCopItems(ctx: BuildContext): CandidateQuestionInput[] {
     if (sp.mode === "heat-engine") {
       const carnotStr = fmt3(q.carnotMaxEfficiencyPct as number, "%");
       const actEffStr = fmt3(q.actualEfficiencyPct as number, "%");
+      const carnotTex = fmt3PctTex(q.carnotMaxEfficiencyPct as number);
+      const actEffTex = fmt3PctTex(q.actualEfficiencyPct as number);
       const qcStr = fmt3(q.qColdJ as number, "J");
       items.push(
         makeStructured(ctx, {
@@ -3640,7 +3659,7 @@ function buildCarnotCopItems(ctx: BuildContext): CandidateQuestionInput[] {
               expectedAnswer: carnotStr,
               workingSteps: [
                 `Use $\\eta_{\\max} = \\frac{T_{\\mathrm{H}} - T_{\\mathrm{C}}}{T_{\\mathrm{H}}}$ in kelvin.`,
-                `$\\eta_{\\max} = \\frac{${sp.hotTempK} - ${sp.coldTempK}}{${sp.hotTempK}} = ${carnotStr}$.`,
+                `$\\eta_{\\max} = \\frac{${sp.hotTempK} - ${sp.coldTempK}}{${sp.hotTempK}} = ${carnotTex}$.`,
               ],
             },
             {
@@ -3650,7 +3669,7 @@ function buildCarnotCopItems(ctx: BuildContext): CandidateQuestionInput[] {
               targetQuantityKey: "actualEfficiencyPct",
               expectedAnswer: actEffStr,
               workingSteps: [
-                `$\\eta = \\frac{W}{Q_{\\mathrm{H}}} = \\frac{${sp.workJ}}{${sp.actualHeatTransferJ}} = ${actEffStr}$.`,
+                `$\\eta = \\frac{W}{Q_{\\mathrm{H}}} = \\frac{${sp.workJ}}{${sp.actualHeatTransferJ}} = ${actEffTex}$.`,
               ],
             },
             {
@@ -3664,7 +3683,7 @@ function buildCarnotCopItems(ctx: BuildContext): CandidateQuestionInput[] {
               ],
             },
           ],
-          workedSolution: `(a) $\\eta_{\\max} = ${carnotStr}$. (b) $\\eta_{\\mathrm{actual}} = ${actEffStr}$. (c) Rejected heat $Q_{\\mathrm{C}} = ${qcStr}$.`,
+          workedSolution: `(a) $\\eta_{\\max} = ${carnotTex}$. (b) $\\eta_{\\mathrm{actual}} = ${actEffTex}$. (c) Rejected heat $Q_{\\mathrm{C}} = ${qcStr}$.`,
           markScheme: [
             { code: "M1", criterion: "Applies $\\eta_{\\max} = (T_{\\mathrm{H}} - T_{\\mathrm{C}})/T_{\\mathrm{H}}$ in kelvin.", marks: 1, partId: "a" },
             { code: "A1", criterion: `Obtains ${carnotStr}.`, marks: 1, partId: "a" },
@@ -3900,11 +3919,11 @@ function buildDiscreteSemiItems(ctx: BuildContext): CandidateQuestionInput[] {
 
   const z1 = {
     kind,
-    mode: "zener-regulator",
+    mode: "zener-reference",
     supplyVoltageV: 12.0,
     zenerVoltageV: 5.6,
-    minZenerCurrentMa: 5.0,
-    loadCurrentMa: 35.0,
+    minZenerCurrentMa: 10.0,
+    loadCurrentMa: 0,
   };
   const qz1 = solveKind(kind, z1);
   items.push(
@@ -3919,39 +3938,38 @@ function buildDiscreteSemiItems(ctx: BuildContext): CandidateQuestionInput[] {
       requiredGivens: [
         { name: "supplyVoltageV", value: 12.0, unit: "V", source: "either" },
         { name: "zenerVoltageV", value: 5.6, unit: "V", source: "either" },
-        { name: "minZenerCurrentMa", value: 5.0, unit: "mA", source: "stem" },
-        { name: "loadCurrentMa", value: 35.0, unit: "mA", source: "stem" },
+        { name: "minZenerCurrentMa", value: 10.0, unit: "mA", source: "stem" },
       ],
       targetQuantityKey: "requiredSeriesResistorOhm",
       unit: "Ω",
-      stem: "A Zener shunt regulator uses a 5.6 V Zener diode connected to a 12.0 V DC supply. The load draws a maximum current of 35.0 mA and the Zener diode requires at least 5.0 mA to maintain reverse breakdown. Calculate the maximum permissible value of the series resistor $R_{\\mathrm{s}}$.",
+      stem: "A reverse-biased 5.6 V Zener diode provides a reference voltage to a high-resistance op-amp comparator input (drawing negligible current) from a 12.0 V DC supply. The Zener diode requires a minimum reverse current of 10.0 mA to remain cleanly on the steep breakdown region of its $I$–$V$ characteristic. Calculate the maximum permissible value of the series current-limiting resistor $R_{\\mathrm{s}}$.",
       distractors: [
         {
-          value: (12.0 - 5.6) / 35e-3,
-          rationale: "Omits the minimum $5.0\\text{ mA}$ Zener holding current from the total series current.",
+          value: 5.6 / 10e-3,
+          rationale: "Uses $V_{\\mathrm{Z}}$ instead of the potential difference $(V_{\\mathrm{s}} - V_{\\mathrm{Z}})$ across $R_{\\mathrm{s}}$.",
         },
         {
-          value: 5.6 / 40e-3,
-          rationale: "Uses $V_{\\mathrm{Z}}$ instead of the voltage drop $(V_{\\mathrm{s}} - V_{\\mathrm{Z}})$ across $R_{\\mathrm{s}}$.",
-        },
-        {
-          value: 12.0 / 40e-3,
+          value: 12.0 / 10e-3,
           rationale: "Uses the full supply voltage $V_{\\mathrm{s}}$ instead of $(V_{\\mathrm{s}} - V_{\\mathrm{Z}})$.",
         },
+        {
+          value: (12.0 + 5.6) / 10e-3,
+          rationale: "Adds $V_{\\mathrm{s}} + V_{\\mathrm{Z}}$ instead of subtracting $V_{\\mathrm{Z}}$ from $V_{\\mathrm{s}}$.",
+        },
       ],
-      workedSolution: `Total current through $R_{\\mathrm{s}}$ is $I = I_{\\mathrm{Z}} + I_{\\mathrm{L}} = 5.0 + 35.0 = 40.0\\text{ mA}$. Potential difference across $R_{\\mathrm{s}}$ is $V_{\\mathrm{s}} - V_{\\mathrm{Z}} = 12.0 - 5.6 = 6.4\\text{ V}$, giving $R_{\\mathrm{s}} = \\frac{6.4}{40.0 \\times 10^{-3}} = ${fmt3(qz1.requiredSeriesResistorOhm as number, "Ω")}$.`,
-      markCriterion: `Series resistor value equals ${fmt3(qz1.requiredSeriesResistorOhm as number, "Ω")}.`,
-      planSummary: "Size series limiting resistor in a Zener diode shunt voltage regulator.",
+      workedSolution: `Because the comparator input draws negligible current, the series resistor carries $I_{\\mathrm{Z,min}} = 10.0\\text{ mA}$ with potential difference $V_{\\mathrm{s}} - V_{\\mathrm{Z}} = 12.0 - 5.6 = 6.4\\text{ V}$, giving $R_{\\mathrm{s}} = \\frac{6.4}{10.0 \\times 10^{-3}} = ${fmt3(qz1.requiredSeriesResistorOhm as number, "Ω")}$.`,
+      markCriterion: `Series current-limiting resistor equals ${fmt3(qz1.requiredSeriesResistorOhm as number, "Ω")}.`,
+      planSummary: "Size series current-limiting resistor for a reverse-biased Zener diode voltage reference.",
     }),
   );
 
   const z2 = {
     kind,
-    mode: "zener-regulator",
+    mode: "zener-reference",
     supplyVoltageV: 15.0,
     zenerVoltageV: 6.2,
     minZenerCurrentMa: 5.0,
-    loadCurrentMa: 39.0,
+    loadCurrentMa: 0,
     seriesResistorOhm: 200,
   };
   const qz2 = solveKind(kind, z2);
@@ -3969,26 +3987,26 @@ function buildDiscreteSemiItems(ctx: BuildContext): CandidateQuestionInput[] {
         { name: "zenerVoltageV", value: 6.2, unit: "V", source: "either" },
         { name: "seriesResistorOhm", value: 200, unit: "Ω", source: "either" },
       ],
-      targetQuantityKey: "worstCaseZenerPowerMw",
+      targetQuantityKey: "zenerPowerMw",
       unit: "mW",
-      stem: "A 6.2 V Zener diode regulator is fed from a 15.0 V supply through a 200 Ω series resistor. Calculate the worst-case power dissipated in the Zener diode when the external load is disconnected ($I_{\\mathrm{L}} = 0$).",
+      stem: "A 6.2 V Zener diode is connected in reverse bias through a 200 Ω series current-limiting resistor across a 15.0 V DC supply to provide a reference potential to a high-resistance circuit node (negligible output current). Calculate the electrical power dissipated in the Zener diode.",
       distractors: [
         {
           value: (15.0 - 6.2) * ((15.0 - 6.2) / 200) * 1e3,
-          rationale: "Calculates power dissipated in the series resistor instead of the Zener diode.",
+          rationale: "Calculates power dissipated in the series resistor instead of in the Zener diode.",
         },
         {
           value: 6.2 * 5.0,
-          rationale: "Uses only the minimum Zener knee current instead of the full no-load series current.",
+          rationale: "Uses an arbitrary 5.0 mA current instead of calculating $I_{\\mathrm{Z}} = (V_{\\mathrm{s}} - V_{\\mathrm{Z}})/R_{\\mathrm{s}}$.",
         },
         {
           value: 15.0 * ((15.0 - 6.2) / 200) * 1e3,
-          rationale: "Multiplies current by $V_{\\mathrm{s}}$ instead of $V_{\\mathrm{Z}}$.",
+          rationale: "Multiplies current by the supply voltage $V_{\\mathrm{s}}$ instead of the Zener breakdown voltage $V_{\\mathrm{Z}}$.",
         },
       ],
-      workedSolution: `At no load ($I_{\\mathrm{L}} = 0$), all current flows through the Zener: $I_{\\mathrm{Z,max}} = \\frac{15.0 - 6.2}{200} = 44.0\\text{ mA}$. Worst-case Zener power $P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z,max}} = 6.2 \\times 44.0\\text{ mA} = ${fmt3(qz2.worstCaseZenerPowerMw as number, "mW")}$.`,
-      markCriterion: `Worst-case Zener power dissipation equals ${fmt3(qz2.worstCaseZenerPowerMw as number, "mW")}.`,
-      planSummary: "Calculate worst-case no-load power rating required for a Zener regulator diode.",
+      workedSolution: `The reverse current through $R_{\\mathrm{s}}$ and the Zener diode is $I_{\\mathrm{Z}} = \\frac{15.0 - 6.2}{200} = 44.0\\text{ mA}$. Hence the Zener power dissipation is $P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z}} = 6.2 \\times 44.0\\text{ mA} = ${fmt3(qz2.zenerPowerMw as number, "mW")}$.`,
+      markCriterion: `Zener diode power dissipation equals ${fmt3(qz2.zenerPowerMw as number, "mW")}.`,
+      planSummary: "Calculate power dissipated in a reverse-biased Zener diode voltage reference.",
     }),
   );
 
@@ -4133,23 +4151,23 @@ function buildDiscreteSemiItems(ctx: BuildContext): CandidateQuestionInput[] {
       scenarioSpec: z1,
       requiredGivens: [],
       targetQuantityKey: "zenerBreakdownRule",
-      stem: "How must a Zener diode be connected in a voltage-stabilising circuit, and what feature of its $I$–$V$ characteristic enables voltage regulation?",
+      stem: "How must a Zener diode be connected in the voltage-reference circuit shown, and what feature of its $I$–$V$ characteristic produces a steady reference voltage $V_{\\mathrm{ref}}$?",
       distractors: [
         {
-          text: "Forward-biased Zener diode exhibits a linear ohmic gradient that doubles output voltage under load.",
-          rationale: "Forward-biased Zener diodes behave like ordinary $0.7\\text{ V}$ silicon diodes, not regulators.",
+          text: "Forward-biased Zener diode exhibits a linear ohmic gradient that doubles output potential with current.",
+          rationale: "A forward-biased Zener diode conducts near $0.7\\text{ V}$ like an ordinary silicon diode rather than at $V_{\\mathrm{Z}}$.",
         },
         {
-          text: "Reverse-biased Zener diode blocks all current completely up to infinite supply voltage.",
-          rationale: "Regulation relies on controlled reverse breakdown conduction at $V_{\\mathrm{Z}}$.",
+          text: "Reverse-biased Zener diode blocks all current completely up to any supply voltage.",
+          rationale: "Voltage-reference operation relies on controlled reverse breakdown conduction at $V_{\\mathrm{Z}}$.",
         },
         {
-          text: "Reverse-biased Zener diode increases its breakdown voltage linearly with load current.",
-          rationale: "Its steep vertical breakdown knee keeps voltage nearly constant despite current changes.",
+          text: "Reverse-biased Zener diode increases its terminal potential linearly in proportion to reverse current.",
+          rationale: "Its steep almost-vertical breakdown region keeps $V_{\\mathrm{Z}}$ nearly constant as reverse current changes.",
         },
       ],
-      workedSolution: `On the steep reverse breakdown knee, a reverse-biased zener diode maintains an almost constant potential difference across the load in breakdown.`,
-      planSummary: "Explain reverse-biased Zener breakdown operation in a shunt regulator.",
+      workedSolution: `Connected with cathode K toward $+V_{\\mathrm{s}}$ and anode A to $0\\text{ V}$, a reverse-biased zener diode conducts steeply at its breakdown voltage maintaining a nearly constant reference potential across its terminals.`,
+      planSummary: "Explain reverse-biased Zener breakdown orientation and I-V characteristic for a voltage reference.",
     }),
   );
 
@@ -4189,32 +4207,35 @@ function buildDiscreteSemiItems(ctx: BuildContext): CandidateQuestionInput[] {
     {
       slug: "elec-semi-08",
       difficulty: "standard" as const,
+      variant: "circuit-calc" as const,
       spec: {
         kind,
-        mode: "zener-regulator",
+        mode: "zener-reference",
         supplyVoltageV: 14.0,
         zenerVoltageV: 5.1,
-        minZenerCurrentMa: 6.0,
-        loadCurrentMa: 44.0,
-        seriesResistorOhm: 178,
+        minZenerCurrentMa: 5.0,
+        loadCurrentMa: 0,
+        seriesResistorOhm: 220,
       },
     },
     {
       slug: "elec-semi-09",
       difficulty: "higher" as const,
+      variant: "iv-curve" as const,
       spec: {
         kind,
-        mode: "zener-regulator",
+        mode: "zener-reference",
         supplyVoltageV: 18.0,
         zenerVoltageV: 9.1,
         minZenerCurrentMa: 5.0,
-        loadCurrentMa: 35.0,
-        seriesResistorOhm: 220,
+        loadCurrentMa: 0,
+        seriesResistorOhm: 330,
       },
     },
     {
       slug: "elec-semi-10",
       difficulty: "standard" as const,
+      variant: "photodiode" as const,
       spec: {
         kind,
         mode: "photodiode-sensor",
@@ -4228,10 +4249,10 @@ function buildDiscreteSemiItems(ctx: BuildContext): CandidateQuestionInput[] {
   for (const cfg of semiStructs) {
     const sp = cfg.spec;
     const q = solveKind(kind, sp);
-    if (sp.mode === "zener-regulator") {
-      const iSupStr = fmt3(q.actualSupplyCurrentMa as number, "mA");
-      const izLoadStr = fmt3(q.zenerCurrentLoadedMa as number, "mA");
-      const pzStr = fmt3(q.worstCaseZenerPowerMw as number, "mW");
+    if (cfg.variant === "circuit-calc") {
+      const vDropStr = fmt3(q.seriesResistorDropV as number, "V");
+      const iZStr = fmt3(q.zenerOperatingCurrentMa as number, "mA");
+      const pzStr = fmt3(q.zenerPowerMw as number, "mW");
       items.push(
         makeStructured(ctx, {
           slug: cfg.slug,
@@ -4242,63 +4263,132 @@ function buildDiscreteSemiItems(ctx: BuildContext): CandidateQuestionInput[] {
           difficulty: cfg.difficulty,
           scenarioSpec: sp,
           hiddenQuantities: [
-            "actualSupplyCurrentMa",
-            "zenerCurrentLoadedMa",
-            "worstCaseZenerPowerMw",
+            "seriesResistorDropV",
+            "zenerOperatingCurrentMa",
+            "zenerPowerMw",
           ],
           requiredGivens: [
             { name: "supplyVoltageV", value: sp.supplyVoltageV, unit: "V", source: "either" },
             { name: "zenerVoltageV", value: sp.zenerVoltageV!, unit: "V", source: "either" },
-            { name: "loadCurrentMa", value: sp.loadCurrentMa!, unit: "mA", source: "stem" },
             { name: "seriesResistorOhm", value: sp.seriesResistorOhm!, unit: "Ω", source: "either" },
           ],
-          stem: `A voltage-reference regulator connects a ${fmt3(sp.zenerVoltageV!, "V")} Zener diode and load in parallel via a ${sp.seriesResistorOhm} Ω series resistor across a ${fmt3(sp.supplyVoltageV, "V")} DC supply. Under normal operation the load draws ${fmt3(sp.loadCurrentMa!, "mA")}.`,
+          stem: `A comparator voltage-reference stage connects a ${fmt3(sp.zenerVoltageV!, "V")} Zener diode in reverse bias with a ${sp.seriesResistorOhm} Ω series current-limiting resistor across a ${fmt3(sp.supplyVoltageV, "V")} DC supply. The high-resistance comparator input draws negligible current from $V_{\\mathrm{ref}}$.`,
           parts: [
             {
               partId: "a",
-              prompt: "Calculate the total current flowing through the series resistor in mA.",
+              prompt: "Calculate the potential difference across the series current-limiting resistor $R_{\\mathrm{s}}$.",
               marks: 2,
-              targetQuantityKey: "actualSupplyCurrentMa",
-              expectedAnswer: iSupStr,
+              targetQuantityKey: "seriesResistorDropV",
+              expectedAnswer: vDropStr,
               workingSteps: [
-                `$V_{R} = V_{\\mathrm{s}} - V_{\\mathrm{Z}} = ${fmt3(sp.supplyVoltageV - sp.zenerVoltageV!, "V")}$.`,
-                `$I_{\\mathrm{s}} = \\frac{V_{\\mathrm{s}} - V_{\\mathrm{Z}}}{R_{\\mathrm{s}}} = ${iSupStr}$.`,
+                `$V_{R} = V_{\\mathrm{s}} - V_{\\mathrm{Z}} = ${fmt3(sp.supplyVoltageV)} - ${fmt3(sp.zenerVoltageV!)} = ${vDropStr}$.`,
               ],
             },
             {
               partId: "b",
-              prompt: "Calculate the current flowing through the Zener diode while the load is connected.",
+              prompt: "Calculate the reverse operating current flowing through the Zener diode in mA.",
               marks: 2,
               dependsOnPartIds: ["a"],
-              targetQuantityKey: "zenerCurrentLoadedMa",
-              expectedAnswer: izLoadStr,
+              targetQuantityKey: "zenerOperatingCurrentMa",
+              expectedAnswer: iZStr,
               workingSteps: [
-                `By Kirchhoff's first law, $I_{\\mathrm{Z}} = I_{\\mathrm{s}} - I_{\\mathrm{L}} = ${izLoadStr}$.`,
+                `Because comparator input current is negligible, $I_{\\mathrm{Z}} = \\frac{V_{\\mathrm{s}} - V_{\\mathrm{Z}}}{R_{\\mathrm{s}}} = ${iZStr}$.`,
               ],
             },
             {
               partId: "c",
-              prompt: "Calculate the maximum power dissipated by the Zener diode if the load is suddenly unplugged.",
+              prompt: "Calculate the electrical power dissipated in the Zener diode in mW.",
               marks: 2,
-              dependsOnPartIds: ["a"],
-              targetQuantityKey: "worstCaseZenerPowerMw",
+              dependsOnPartIds: ["b"],
+              targetQuantityKey: "zenerPowerMw",
               expectedAnswer: pzStr,
               workingSteps: [
-                `When $I_{\\mathrm{L}} = 0$, the entire supply current ${iSupStr} passes through the Zener diode.`,
-                `$P_{\\mathrm{Z,max}} = V_{\\mathrm{Z}} I_{\\mathrm{s}} = ${pzStr}$.`,
+                `$P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z}} = ${fmt3(sp.zenerVoltageV!)} \\times ${iZStr} = ${pzStr}$.`,
               ],
             },
           ],
-          workedSolution: `(a) $I_{\\mathrm{s}} = ${iSupStr}$. (b) $I_{\\mathrm{Z}} = ${izLoadStr}$. (c) No-load worst-case Zener power $P_{\\mathrm{Z,max}} = ${pzStr}$.`,
+          workedSolution: `(a) $V_R = V_{\\mathrm{s}} - V_{\\mathrm{Z}} = ${vDropStr}$. (b) $I_{\\mathrm{Z}} = V_R / R_{\\mathrm{s}} = ${iZStr}$. (c) $P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z}} = ${pzStr}$.`,
           markScheme: [
-            { code: "M1", criterion: "Finds voltage across $R_{\\mathrm{s}}$ as $V_{\\mathrm{s}} - V_{\\mathrm{Z}}$ and divides by $R_{\\mathrm{s}}$.", marks: 1, partId: "a" },
-            { code: "A1", criterion: `Obtains $I_{\\mathrm{s}} = ${iSupStr}$.`, marks: 1, partId: "a" },
-            { code: "M1", criterion: "Applies $I_{\\mathrm{Z}} = I_{\\mathrm{s}} - I_{\\mathrm{L}}$.", marks: 1, partId: "b" },
-            { code: "A1", criterion: `Obtains $I_{\\mathrm{Z}} = ${izLoadStr}$.`, marks: 1, partId: "b" },
-            { code: "M1", criterion: "Recognises $I_{\\mathrm{Z,max}} = I_{\\mathrm{s}}$ when $I_{\\mathrm{L}} = 0$ and uses $P = I V_{\\mathrm{Z}}$.", marks: 1, partId: "c" },
-            { code: "A1", criterion: `Obtains $P_{\\mathrm{Z,max}} = ${pzStr}$.`, marks: 1, partId: "c" },
+            { code: "M1", criterion: "Applies $V_R = V_{\\mathrm{s}} - V_{\\mathrm{Z}}$.", marks: 1, partId: "a" },
+            { code: "A1", criterion: `Obtains $V_R = ${vDropStr}$.`, marks: 1, partId: "a" },
+            { code: "M1", criterion: "Applies $I_{\\mathrm{Z}} = V_R / R_{\\mathrm{s}}$.", marks: 1, partId: "b" },
+            { code: "A1", criterion: `Obtains $I_{\\mathrm{Z}} = ${iZStr}$.`, marks: 1, partId: "b" },
+            { code: "M1", criterion: "Uses $P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z}}$.", marks: 1, partId: "c" },
+            { code: "A1", criterion: `Obtains $P_{\\mathrm{Z}} = ${pzStr}$.`, marks: 1, partId: "c" },
           ],
-          planSummary: "Zener regulator current distribution and worst-case no-load power analysis.",
+          planSummary: "Zener voltage reference resistor drop, reverse breakdown current, and power dissipation.",
+        }),
+      );
+    } else if (cfg.variant === "iv-curve") {
+      const iZStr = fmt3(q.zenerOperatingCurrentMa as number, "mA");
+      const pzStr = fmt3(q.zenerPowerMw as number, "mW");
+      items.push(
+        makeStructured(ctx, {
+          slug: cfg.slug,
+          conceptId,
+          kind,
+          domain: "circuits",
+          syllabi: elecTag(),
+          difficulty: cfg.difficulty,
+          scenarioSpec: sp,
+          hiddenQuantities: [
+            "zenerOperatingCurrentMa",
+            "zenerPowerMw",
+            "zenerIvCurveRule",
+          ],
+          requiredGivens: [
+            { name: "supplyVoltageV", value: sp.supplyVoltageV, unit: "V", source: "either" },
+            { name: "zenerVoltageV", value: sp.zenerVoltageV!, unit: "V", source: "either" },
+            { name: "seriesResistorOhm", value: sp.seriesResistorOhm!, unit: "Ω", source: "either" },
+          ],
+          stem: `During a laboratory $I$–$V$ investigation, a ${fmt3(sp.zenerVoltageV!, "V")} Zener diode is reverse-biased in series with a ${sp.seriesResistorOhm} Ω protective resistor across an ${fmt3(sp.supplyVoltageV, "V")} bench supply, with no external current drawn from the reference terminal.`,
+          parts: [
+            {
+              partId: "a",
+              prompt: "Calculate the reverse breakdown current through the Zener diode in mA.",
+              marks: 2,
+              targetQuantityKey: "zenerOperatingCurrentMa",
+              expectedAnswer: iZStr,
+              workingSteps: [
+                `$V_R = V_{\\mathrm{s}} - V_{\\mathrm{Z}} = ${fmt3(sp.supplyVoltageV - sp.zenerVoltageV!, "V")}$.`,
+                `$I_{\\mathrm{Z}} = \\frac{V_{\\mathrm{s}} - V_{\\mathrm{Z}}}{R_{\\mathrm{s}}} = ${iZStr}$.`,
+              ],
+            },
+            {
+              partId: "b",
+              prompt: "Calculate the thermal power dissipated by the Zener diode in mW.",
+              marks: 2,
+              dependsOnPartIds: ["a"],
+              targetQuantityKey: "zenerPowerMw",
+              expectedAnswer: pzStr,
+              workingSteps: [
+                `$P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z}} = ${pzStr}$.`,
+              ],
+            },
+            {
+              partId: "c",
+              prompt: "Compare the forward-bias and reverse-bias regions of the Zener diode $I$–$V$ characteristic shown in the diagram.",
+              marks: 2,
+              targetMode: "qualitative",
+              targetQuantityKey: "zenerIvCurveRule",
+              expectedAnswer:
+                "A Zener diode conducts near 0.7 V in forward bias like a silicon diode while reverse bias blocks current until sharp avalanche breakdown at the Zener voltage.",
+              workingSteps: [
+                "In forward bias, current rises rapidly near $+0.7\\text{ V}$ just like a standard silicon diode.",
+                "In reverse bias, current remains negligible until reverse potential reaches $V_{\\mathrm{Z}}$, where controlled avalanche breakdown produces a nearly vertical rise in reverse current.",
+              ],
+            },
+          ],
+          workedSolution: `(a) $I_{\\mathrm{Z}} = ${iZStr}$. (b) $P_{\\mathrm{Z}} = ${pzStr}$. (c) It conducts near 0.7 V in forward bias like a silicon diode while reverse bias blocks current until sharp avalanche breakdown at the Zener voltage.`,
+          markScheme: [
+            { code: "M1", criterion: "Subtracts $V_{\\mathrm{Z}}$ from $V_{\\mathrm{s}}$ and divides by $R_{\\mathrm{s}}$.", marks: 1, partId: "a" },
+            { code: "A1", criterion: `Obtains $I_{\\mathrm{Z}} = ${iZStr}$.`, marks: 1, partId: "a" },
+            { code: "M1", criterion: "Applies $P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z}}$.", marks: 1, partId: "b" },
+            { code: "A1", criterion: `Obtains $P_{\\mathrm{Z}} = ${pzStr}$.`, marks: 1, partId: "b" },
+            { code: "B1", criterion: "States forward bias conducts near $0.7\\text{ V}$ like an ordinary silicon diode.", marks: 1, partId: "c" },
+            { code: "B1", criterion: "States reverse bias blocks current until sharp nearly vertical breakdown at $V_{\\mathrm{Z}}$.", marks: 1, partId: "c" },
+          ],
+          planSummary: "Zener diode breakdown current, thermal power dissipation, and forward versus reverse I-V characteristic.",
         }),
       );
     } else {
@@ -4387,13 +4477,13 @@ function buildDiscreteSemiItems(ctx: BuildContext): CandidateQuestionInput[] {
       scenarioSpec: m1,
       requiredGivens: [],
       targetQuantityKey: "threeStageLorAnchor",
-      stem: "An automated greenhouse cooling fan is controlled by a three-stage electronic circuit: (1) a Zener-stabilised reference divider and thermistor divider, (2) an op-amp comparator, and (3) an N-channel enhancement MOSFET switching the 12 V DC fan motor with a parallel diode.",
+      stem: "An automated greenhouse cooling fan is controlled by a three-stage electronic circuit: (1) a reverse-biased Zener diode voltage reference and thermistor divider, (2) an op-amp comparator, and (3) an N-channel enhancement MOSFET switching the 12 V DC fan motor with a parallel diode.",
       prompt:
         "Explain the role of each stage in the circuit and the key electrical properties of the Zener diode, comparator, MOSFET, and parallel protection diode that allow reliable automatic fan operation.",
       expectedAnswer:
         "In this three-stage controller, a zener diode sets a stable reference potential comparator compares sensor voltage and mosfet switches high load current without loading the op-amp. Specifically, the reverse-biased Zener diode operates in breakdown to hold the reference input steady even if the battery supply fluctuates, while the thermistor divider produces a temperature-dependent voltage. The open-loop op-amp comparator drives its output sharply to positive saturation whenever the temperature voltage exceeds the reference, avoiding half-on linear dissipation in the switch. Because the enhancement MOSFET has an insulated silicon dioxide gate with virtually infinite input resistance, it draws negligible gate current from the op-amp and switches ON sharply once gate-source voltage exceeds threshold to supply high drain current to the fan; finally, the reverse-biased flyback diode across the inductive motor provides a safe path for induced current when switching OFF, protecting the MOSFET from high-voltage back-emf spikes.",
       workingSteps: [
-        "L1: Identify Stage 1 (Zener reference + sensor divider), Stage 2 (op-amp comparator), and Stage 3 (MOSFET switch + protection diode).",
+        "L1: Identify Stage 1 (Zener voltage reference + sensor divider), Stage 2 (op-amp comparator), and Stage 3 (MOSFET switch + protection diode).",
         "L1: State that the Zener diode is reverse-biased in breakdown to keep the reference voltage constant despite supply drift.",
         "L2: Explain that the op-amp comparator switches rapidly between saturation rails when $V_+ > V_-$ so the MOSFET switches cleanly.",
         "L2: Explain that the MOSFET conducts large motor current once $V_{\\mathrm{GS}} > V_{\\mathrm{th}}$.",
@@ -4409,7 +4499,7 @@ function buildDiscreteSemiItems(ctx: BuildContext): CandidateQuestionInput[] {
         "Explains that the reverse-biased protection diode across the inductive motor safely conducts induced back-emf current at turn-off.",
       ],
       workedSolution:
-        "A zener diode sets a stable reference potential comparator compares sensor voltage and mosfet switches high load current without loading the op-amp. Zener breakdown stabilises the reference, the comparator gives sharp saturated switching, the insulated-gate MOSFET carries high drain current once $V_{\\mathrm{GS}} > V_{\\mathrm{th}}$, and the parallel flyback diode clamps inductive turn-off spikes.",
+        "A zener diode sets a stable reference potential comparator compares sensor voltage and mosfet switches high load current without loading the op-amp. Reverse Zener breakdown holds the reference voltage steady, the comparator gives sharp saturated switching, the insulated-gate MOSFET carries high drain current once $V_{\\mathrm{GS}} > V_{\\mathrm{th}}$, and the parallel flyback diode clamps inductive turn-off spikes.",
       planSummary: "Extended level of response synthesis of a three-stage Zener, comparator, and MOSFET motor controller.",
     }),
   );
@@ -4425,30 +4515,30 @@ function buildDiscreteSemiItems(ctx: BuildContext): CandidateQuestionInput[] {
       scenarioSpec: z2,
       requiredGivens: [],
       targetQuantityKey: "zenerBreakdownRule",
-      stem: "A technician designs a Zener diode shunt regulator from an unregulated battery pack whose voltage varies between 11 V and 15 V while supplying a variable laboratory load.",
+      stem: "An electronics engineer uses the reverse-biased Zener diode circuit and $I$–$V$ characteristic shown to generate a fixed reference voltage $V_{\\mathrm{ref}}$ for an analogue comparator from a battery pack whose voltage varies between 11 V and 15 V.",
       prompt:
-        "Explain how the Zener shunt regulator maintains a nearly constant load potential difference despite variations in both supply voltage and load current, and explain the design constraints that govern choosing the series resistor $R_{\\mathrm{s}}$ and the Zener diode power rating.",
+        "Explain the shape of the Zener diode $I$–$V$ characteristic in both forward and reverse bias, how the anode and cathode must be biased to produce $V_{\\mathrm{ref}}$, and how the series current-limiting resistor $R_{\\mathrm{s}}$ is chosen using the minimum breakdown current $I_{\\mathrm{Z,min}}$ and maximum power rating $P_{\\max}$.",
       expectedAnswer:
-        "Connected in reverse bias past its breakdown knee, a reverse-biased zener diode maintains an almost constant potential difference across the load in breakdown because small voltage changes correspond to large changes in Zener current. When supply voltage rises or load current falls, excess current is diverted through the Zener diode, increasing the voltage drop across the series resistor $R_{\\mathrm{s}}$ so the output stays clamped near $V_{\\mathrm{Z}}$. To guarantee regulation even at minimum supply voltage and maximum load current, $R_{\\mathrm{s}}$ must be small enough that $I_{\\mathrm{Z}}$ never drops below the minimum knee holding current (around 5 mA). Conversely, $R_{\\mathrm{s}}$ must be large enough that at maximum supply voltage and zero load current (when all current flows through the Zener), the worst-case power dissipation $P_{\\mathrm{Z}} = I_{\\mathrm{Z,max}} V_{\\mathrm{Z}}$ stays safely below the diode's maximum power rating.",
+        "In forward bias, the Zener diode behaves like an ordinary silicon diode and conducts sharply above about 0.7 V; in reverse bias it blocks current until the breakdown voltage $V_{\\mathrm{Z}}$ is reached, where a reverse-biased zener diode conducts steeply at its breakdown voltage maintaining a nearly constant reference potential across its terminals. To produce a positive reference voltage $V_{\\mathrm{ref}} = V_{\\mathrm{Z}}$, the cathode K must be connected via the series resistor $R_{\\mathrm{s}}$ to the positive supply rail and the anode A to 0 V. When the battery supply voltage varies between 11 V and 15 V, changes in supply potential are absorbed as changes in the voltage drop $V_{\\mathrm{s}} - V_{\\mathrm{Z}}$ across $R_{\\mathrm{s}}$ while $V_{\\mathrm{ref}}$ remains almost constant. To keep the diode firmly on the vertical breakdown region even at the lowest supply voltage (11 V), $R_{\\mathrm{s}}$ must not exceed $(V_{\\mathrm{s,min}} - V_{\\mathrm{Z}})/I_{\\mathrm{Z,min}}$. Conversely, at the highest supply voltage (15 V), $R_{\\mathrm{s}}$ must be large enough that the reverse current $I_{\\mathrm{Z,max}} = (V_{\\mathrm{s,max}} - V_{\\mathrm{Z}})/R_{\\mathrm{s}}$ keeps power dissipation $P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z,max}}$ safely below the maximum power rating $P_{\\max}$.",
       workingSteps: [
-        "L1: State that the Zener diode is connected in reverse bias in parallel with the load, fed via series resistor $R_{\\mathrm{s}}$.",
-        "L1: Note that in reverse breakdown the $I$–$V$ curve is almost vertical so $V_{\\mathrm{Z}}$ stays nearly constant.",
-        "L2: Explain response to supply voltage rise: extra current flows through $R_{\\mathrm{s}}$ and Zener, dropping the excess voltage across $R_{\\mathrm{s}}$.",
-        "L2: Explain response to load current variation: $I_{\\mathrm{Z}} + I_{\\mathrm{L}}$ stays fixed while supply is steady, so $I_{\\mathrm{Z}}$ adjusts oppositely to $I_{\\mathrm{L}}$.",
-        "L3: Derive upper bound on $R_{\\mathrm{s}}$ at minimum $V_{\\mathrm{s}}$ and maximum $I_{\\mathrm{L}}$ so $I_{\\mathrm{Z}} \\ge I_{\\mathrm{Z,min}}$.",
-        "L3: Identify worst-case Zener power dissipation $P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z,max}}$ at maximum $V_{\\mathrm{s}}$ and disconnected load ($I_{\\mathrm{L}} = 0$).",
+        "L1: Describe forward bias ($\\approx 0.7\\text{ V}$ conduction threshold like a standard silicon diode) and reverse bias (negligible current until sharp vertical breakdown at $-V_{\\mathrm{Z}}$).",
+        "L1: State correct reverse-bias orientation: cathode K towards $+V_{\\mathrm{s}}$ via $R_{\\mathrm{s}}$, anode A connected to $0\\text{ V}$.",
+        "L2: Explain that on the steep reverse-breakdown knee, a large change in reverse current produces almost no change in $V_{\\mathrm{Z}}$, holding $V_{\\mathrm{ref}}$ steady.",
+        "L2: Explain that supply voltage fluctuations alter the potential drop across $R_{\\mathrm{s}}$ rather than $V_{\\mathrm{ref}}$.",
+        "L3: Derive upper bound on $R_{\\mathrm{s}}$ from minimum supply voltage so $I_{\\mathrm{Z}} \\ge I_{\\mathrm{Z,min}}$.",
+        "L3: Derive lower bound on $R_{\\mathrm{s}}$ from maximum supply voltage so $P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z,max}} \\le P_{\\max}$ to prevent thermal damage.",
       ],
       levelCriteria: [
-        "States that the Zener diode operates in reverse breakdown across the load with a nearly vertical $I$–$V$ knee.",
-        "Explains that supply voltage rises are absorbed as increased voltage drop across $R_{\\mathrm{s}}$ via higher Zener current.",
-        "Explains that as load current decreases, Zener current increases by the same amount to keep $I_{\\mathrm{s}}$ and $V_{\\mathrm{out}}$ steady.",
-        "Explains that $R_{\\mathrm{s}}$ must be small enough to keep $I_{\\mathrm{Z}} \\ge I_{\\mathrm{Z,min}}$ at lowest supply voltage and maximum load current.",
-        "Identifies worst-case Zener dissipation occurring at highest supply voltage with the load disconnected ($I_{\\mathrm{L}} = 0$).",
-        "States that the Zener power rating must exceed $V_{\\mathrm{Z}} I_{\\mathrm{Z,max}}$ to prevent thermal destruction.",
+        "Describes forward-bias conduction near $0.7\\text{ V}$ and reverse-bias blocking up to sharp vertical breakdown at $V_{\\mathrm{Z}}$.",
+        "Correctly identifies reverse-bias orientation: cathode K towards $+V_{\\mathrm{s}}$ via $R_{\\mathrm{s}}$ and anode A to $0\\text{ V}$.",
+        "Explains that the nearly vertical reverse-breakdown characteristic keeps $V_{\\mathrm{ref}} \\approx V_{\\mathrm{Z}}$ despite current changes.",
+        "Explains that variations in battery supply voltage are dropped across the series resistor $R_{\\mathrm{s}}$.",
+        "Shows $R_{\\mathrm{s}}$ must be small enough at lowest $V_{\\mathrm{s}}$ so reverse current stays above $I_{\\mathrm{Z,min}}$.",
+        "Shows $R_{\\mathrm{s}}$ must be large enough at highest $V_{\\mathrm{s}}$ so $P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z,max}}$ stays below the diode power rating $P_{\\max}$.",
       ],
       workedSolution:
-        "A reverse-biased zener diode maintains an almost constant potential difference across the load in breakdown. Changes in supply voltage or load current shift $I_{\\mathrm{Z}}$ so $R_{\\mathrm{s}}$ absorbs excess voltage; $R_{\\mathrm{s}}$ is bounded above by maintaining $I_{\\mathrm{Z}} \\ge I_{\\mathrm{Z,min}}$ at lowest $V_{\\mathrm{s}}$ / highest $I_{\\mathrm{L}}$ and bounded below by preventing $P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z,max}}$ from exceeding the diode rating at highest $V_{\\mathrm{s}}$ / zero load.",
-      planSummary: "Extended level of response engineering design and regulation physics of a Zener shunt regulator.",
+        "In forward bias it conducts near 0.7 V; in reverse bias (cathode to $+V_{\\mathrm{s}}$ via $R_{\\mathrm{s}}$, anode to $0\\text{ V}$) a reverse-biased zener diode conducts steeply at its breakdown voltage maintaining a nearly constant reference potential across its terminals. Supply changes are dropped across $R_{\\mathrm{s}}$; $R_{\\mathrm{s}}$ is bounded above by $I_{\\mathrm{Z}} \\ge I_{\\mathrm{Z,min}}$ at $11\\text{ V}$ and bounded below by $P_{\\mathrm{Z}} = V_{\\mathrm{Z}} I_{\\mathrm{Z,max}} \\le P_{\\max}$ at $15\\text{ V}$.",
+      planSummary: "Extended level of response analysis of Zener diode I-V breakdown characteristic, biasing, and reference resistor sizing.",
     }),
   );
 
@@ -4884,7 +4974,7 @@ function buildOpampInvNoninvItems(ctx: BuildContext): CandidateQuestionInput[] {
           { name: "vSatV", value: sp.vSatV, unit: "V", source: "either" },
           { name: "gbpHz", value: sp.gbpHz, unit: "Hz", source: "stem" },
         ],
-        stem: `The diagram shows a ${sp.mode} op-amp stage built with ${isInv ? `$R_{\\mathrm{in}} = ${fmt3(sp.rInKohm, "kΩ")}$` : `$R_1 = ${fmt3(sp.rInKohm, "kΩ")}$`} and $R_{\\mathrm{f}} = ${fmt3(sp.rFeedbackKohm, "kΩ")}$. The op-amp has saturation rails $\\pm ${fmt3(sp.vSatV, "V")}$ and a gain–bandwidth product of ${fmt3(sp.gbpHz / 1e6, "MHz")}. An input signal of $+${fmt3(sp.vInMv, "mV")}$ is applied.`,
+        stem: `The diagram shows ${withArt(sp.mode)} op-amp stage built with ${isInv ? `$R_{\\mathrm{in}} = ${fmt3(sp.rInKohm, "kΩ")}$` : `$R_1 = ${fmt3(sp.rInKohm, "kΩ")}$`} and $R_{\\mathrm{f}} = ${fmt3(sp.rFeedbackKohm, "kΩ")}$. The op-amp has saturation rails $\\pm ${fmt3(sp.vSatV, "V")}$ and a gain–bandwidth product of ${fmt3(sp.gbpHz / 1e6, "MHz")}. An input signal of $+${fmt3(sp.vInMv, "mV")}$ is applied.`,
         parts: [
           {
             partId: "a",
@@ -5689,10 +5779,10 @@ function buildLcResonanceItems(ctx: BuildContext): CandidateQuestionInput[] {
 
   const lc4 = {
     kind,
-    mode: "series-lc",
+    mode: "parallel-lc",
     inductanceUh: 400,
     capacitancePf: 250,
-    qFactor: 50,
+    qFactor: 10,
     vMaxV: 9.0,
   };
   const qlc4 = solveKind(kind, lc4);
@@ -5708,27 +5798,28 @@ function buildLcResonanceItems(ctx: BuildContext): CandidateQuestionInput[] {
       requiredGivens: [
         { name: "inductanceUh", value: 400, unit: "μH", source: "stem" },
         { name: "capacitancePf", value: 250, unit: "pF", source: "stem" },
+        { name: "qFactor", value: 10, source: "stem" },
       ],
-      targetQuantityKey: "reactanceAtResonanceOhm",
-      unit: "Ω",
-      stem: "A series LC filter consists of a 400 μH inductor and a 250 pF capacitor driven at its exact resonant frequency $f_0$. Calculate the inductive reactance $X_L = 2\\pi f_0 L$ at resonance.",
+      targetQuantityKey: "lowerCutoffKhz",
+      unit: "kHz",
+      stem: "A parallel LC tuned circuit ($L = 400\\text{ }\\mu\\text{H}$, $C = 250\\text{ pF}$, $Q = 10.0$) has a symmetric voltage-response curve about its resonant frequency $f_0$. Calculate the lower half-power cut-off frequency $f_1$ (in kHz) where the output voltage drops to $0.707 V_{\\max}$.",
       distractors: [
         {
-          value: 400 / 250,
-          rationale: "Takes raw ratio $L/C$ without square root or SI unit prefixes.",
+          value: qlc4.resonantFreqKhz as number,
+          rationale: "Reports the centre resonant frequency $f_0$ rather than subtracting $f_{\\mathrm{B}}/2$.",
         },
         {
-          value: (qlc4.reactanceAtResonanceOhm as number) / (2 * Math.PI),
-          rationale: "Omits $2\\pi$ in $X_L = 2\\pi f_0 L$.",
+          value: (qlc4.resonantFreqKhz as number) - (qlc4.bandwidthKhz as number),
+          rationale: "Subtracts the full bandwidth $f_{\\mathrm{B}}$ instead of half the bandwidth $f_{\\mathrm{B}}/2$.",
         },
         {
-          value: (qlc4.reactanceAtResonanceOhm as number) * 2,
-          rationale: "Adds $X_L + X_C$ instead of quoting the magnitude of $X_L$ alone.",
+          value: qlc4.upperCutoffKhz as number,
+          rationale: "Adds $f_{\\mathrm{B}}/2$ to find the upper cut-off $f_2$ instead of the lower cut-off $f_1$.",
         },
       ],
-      workedSolution: `$f_0 = \\frac{1}{2\\pi\\sqrt{LC}} = ${fmt3(qlc4.resonantFreqKhz as number, "kHz")}$, so $X_L = 2\\pi f_0 L = \\sqrt{\\frac{L}{C}} = \\sqrt{\\frac{400 \\times 10^{-6}}{250 \\times 10^{-12}}} = ${fmt3(qlc4.reactanceAtResonanceOhm as number, "Ω")}$.`,
-      markCriterion: `Inductive reactance at resonance equals ${fmt3(qlc4.reactanceAtResonanceOhm as number, "Ω")}.`,
-      planSummary: "Calculate inductive reactance at exact LC resonance.",
+      workedSolution: `$f_0 = \\frac{1}{2\\pi\\sqrt{(400 \\times 10^{-6})(250 \\times 10^{-12})}} = ${fmt3(qlc4.resonantFreqKhz as number, "kHz")}$ and $f_{\\mathrm{B}} = f_0/Q = ${fmt3(qlc4.bandwidthKhz as number, "kHz")}$. Hence $f_1 = f_0 - \\frac{f_{\\mathrm{B}}}{2} = ${fmt3(qlc4.lowerCutoffKhz as number, "kHz")}$.`,
+      markCriterion: `Lower half-power cut-off frequency equals ${fmt3(qlc4.lowerCutoffKhz as number, "kHz")}.`,
+      planSummary: "Find lower half-power cut-off frequency of a parallel LC tuned circuit.",
     }),
   );
 
@@ -5794,7 +5885,7 @@ function buildLcResonanceItems(ctx: BuildContext): CandidateQuestionInput[] {
       distractors: [
         {
           text: "Parallel LC circuit has minimum impedance at resonant frequency, shorting out the carrier.",
-          rationale: "Confuses parallel LC (maximum impedance) with series LC (minimum impedance).",
+          rationale: "A parallel LC tuned circuit presents maximum impedance, not minimum, at its resonant frequency.",
         },
         {
           text: "Parallel LC circuit has constant frequency-independent impedance identical to a pure resistor.",
@@ -5806,7 +5897,7 @@ function buildLcResonanceItems(ctx: BuildContext): CandidateQuestionInput[] {
         },
       ],
       workedSolution: `At $f_0$, the branch currents in $L$ and $C$ are equal and opposite in phase so net supply current is minimum: a parallel LC circuit has maximum impedance at resonant frequency.`,
-      planSummary: "Distinguish parallel LC maximum impedance at resonance from series LC minimum impedance.",
+      planSummary: "Explain parallel LC maximum impedance at resonant frequency.",
     }),
   );
 
@@ -5818,26 +5909,26 @@ function buildLcResonanceItems(ctx: BuildContext): CandidateQuestionInput[] {
       domain: "circuits",
       syllabi: elecTag(),
       difficulty: "foundation",
-      scenarioSpec: lc4,
+      scenarioSpec: lc2,
       requiredGivens: [],
-      targetQuantityKey: "seriesImpedanceRule",
-      stem: "Why can a series LC circuit be wired directly in the signal path to pass a chosen station frequency $f_0$ while blocking off-frequency interference?",
+      targetQuantityKey: "halfPowerLevelRule",
+      stem: "When reading the bandwidth $f_{\\mathrm{B}}$ of a parallel LC tuned circuit from its voltage-against-frequency resonance curve, why is the half-power bandwidth defined using the factor $0.707$ rather than $0.5$?",
       distractors: [
         {
-          text: "Series LC circuit has maximum impedance at resonant frequency, reflecting all other frequencies.",
-          rationale: "A series LC circuit has minimum impedance at $f_0$, not maximum.",
+          text: "Bandwidth is measured at half the peak voltage because output power is directly proportional to voltage.",
+          rationale: "Power dissipated in a load is proportional to $V^2$, so half-power occurs at $V_{\\max}/\\sqrt{2} = 0.707 V_{\\max}$.",
         },
         {
-          text: "Series LC circuit stores zero magnetic energy at resonance.",
-          rationale: "Energy oscillates continuously between the capacitor and inductor at resonance.",
+          text: "Bandwidth is measured at the zero-voltage baseline where inductive and capacitive reactances vanish.",
+          rationale: "The resonance curve approaches zero asymptotically; bandwidth uses the half-power ($-3\\text{ dB}$) points.",
         },
         {
-          text: "Inductive reactance vanishes identically at resonance while capacitive reactance becomes infinite.",
-          rationale: "At resonance $X_L = X_C > 0$, and their opposite phases cancel.",
+          text: "Bandwidth is measured at $0.37 V_{\\max}$ to match the exponential decay constant of an RC circuit.",
+          rationale: "$e^{-1} \\approx 0.37$ applies to RC time constants, not AC resonance half-power bandwidth.",
         },
       ],
-      workedSolution: `At $f_0$, $X_L = X_C$ cancel in series leaving only small coil resistance: a series LC circuit has minimum impedance at resonant frequency.`,
-      planSummary: "Explain series LC minimum impedance at resonance.",
+      workedSolution: `Because signal power $P \\propto V^2$, half the peak power occurs when $V = V_{\\max}/\\sqrt{2} \\approx 0.707 V_{\\max}$; hence bandwidth is measured between the frequencies where output voltage drops to 0.707 of maximum.`,
+      planSummary: "Explain why parallel LC half-power bandwidth is measured at the reciprocal root-two voltage level.",
     }),
   );
 
@@ -5877,22 +5968,26 @@ function buildLcResonanceItems(ctx: BuildContext): CandidateQuestionInput[] {
     {
       slug: "elec-lc-09",
       difficulty: "standard" as const,
+      context: "A medium-wave radio receiver tuning stage",
       spec: { kind, mode: "parallel-lc", inductanceUh: 200, capacitancePf: 200, qFactor: 45, vMaxV: 8.4 },
     },
     {
       slug: "elec-lc-10",
       difficulty: "standard" as const,
-      spec: { kind, mode: "series-lc", inductanceUh: 350, capacitancePf: 180, qFactor: 55, vMaxV: 6.4 },
+      context: "A marine navigation beacon RF selector",
+      spec: { kind, mode: "parallel-lc", inductanceUh: 350, capacitancePf: 180, qFactor: 55, vMaxV: 6.4 },
     },
     {
       slug: "elec-lc-11",
       difficulty: "higher" as const,
+      context: "A portable AM broadcast front-end amplifier",
       spec: { kind, mode: "parallel-lc", inductanceUh: 120, capacitancePf: 300, qFactor: 80, vMaxV: 9.2 },
     },
     {
       slug: "elec-lc-12",
       difficulty: "higher" as const,
-      spec: { kind, mode: "series-lc", inductanceUh: 500, capacitancePf: 125, qFactor: 64, vMaxV: 11.0 },
+      context: "A long-wave meteorological station tuner",
+      spec: { kind, mode: "parallel-lc", inductanceUh: 500, capacitancePf: 125, qFactor: 64, vMaxV: 11.0 },
     },
   ];
 
@@ -5923,7 +6018,7 @@ function buildLcResonanceItems(ctx: BuildContext): CandidateQuestionInput[] {
           { name: "qFactor", value: sp.qFactor, source: "stem" },
           { name: "vMaxV", value: sp.vMaxV, unit: "V", source: "either" },
         ],
-        stem: `A radio receiver tuning filter uses a ${sp.mode === "parallel-lc" ? "parallel" : "series"} LC network with $L = ${sp.inductanceUh}\\text{ }\\mu\\text{H}$, $C = ${sp.capacitancePf}\\text{ pF}$, and quality factor $Q = ${sp.qFactor}$. At resonance the peak output voltage is $V_{\\max} = ${fmt3(sp.vMaxV, "V")}$.`,
+        stem: `${cfg.context} uses a parallel LC tuned circuit with $L = ${sp.inductanceUh}\\text{ }\\mu\\text{H}$, $C = ${sp.capacitancePf}\\text{ pF}$, and quality factor $Q = ${sp.qFactor}$. At resonance the peak output voltage across the parallel LC network is $V_{\\max} = ${fmt3(sp.vMaxV, "V")}$.`,
         parts: [
           {
             partId: "a",
@@ -5999,7 +6094,7 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
 
   const t1 = {
     kind,
-    mode: "555-astable",
+    mode: "rc-astable",
     r1Kohm: 15,
     r2Kohm: 25,
     capacitanceUf: 10,
@@ -6022,7 +6117,7 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
       ],
       targetQuantityKey: "tHighMs",
       unit: "ms",
-      stem: "A 555 timer astable oscillator uses $R_1 = 15.0\\text{ k}\\Omega$, $R_2 = 25.0\\text{ k}\\Omega$, and $C = 10.0\\text{ }\\mu\\text{F}$. Using the AQA astable timing relation $t_{\\mathrm{H}} = 0.7(R_1 + R_2)C$, calculate the mark time $t_{\\mathrm{H}}$ in ms.",
+      stem: "An RC astable clock oscillator uses $R_1 = 15.0\\text{ k}\\Omega$, $R_2 = 25.0\\text{ k}\\Omega$, and $C = 10.0\\text{ }\\mu\\text{F}$. The circuit datasheet specifies the HIGH (mark) duration as $t_{\\mathrm{H}} = 0.7(R_1 + R_2)C$. Calculate the mark time $t_{\\mathrm{H}}$ in ms.",
       distractors: [
         {
           value: qt1.tLowMs as number,
@@ -6034,18 +6129,18 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
         },
         {
           value: 1.1 * (15 + 25) * 10,
-          rationale: "Uses the monostable factor $1.1$ instead of the astable factor $0.7$.",
+          rationale: "Uses a factor of $1.1$ instead of the specified factor $0.7$.",
         },
       ],
       workedSolution: `$t_{\\mathrm{H}} = 0.7(R_1 + R_2)C = 0.7(15.0 + 25.0)\\times 10^3 \\times 10.0 \\times 10^{-6} = 0.280\\text{ s} = ${fmt3(qt1.tHighMs as number, "ms")}$.`,
       markCriterion: `Mark time equals ${fmt3(qt1.tHighMs as number, "ms")}.`,
-      planSummary: "Calculate timer astable mark time using exact AQA charging constant.",
+      planSummary: "Calculate astable mark time from given RC timing equation.",
     }),
   );
 
   const t2 = {
     kind,
-    mode: "555-astable",
+    mode: "rc-astable",
     r1Kohm: 10,
     r2Kohm: 20,
     capacitanceUf: 4.7,
@@ -6068,7 +6163,7 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
       ],
       targetQuantityKey: "prfHz",
       unit: "Hz",
-      stem: "A flashing warning beacon uses a 555 astable with $R_1 = 10.0\\text{ k}\\Omega$, $R_2 = 20.0\\text{ k}\\Omega$, and $C = 4.70\\text{ }\\mu\\text{F}$. Calculate its pulse repetition frequency (PRF).",
+      stem: "A flashing warning beacon uses an RC astable pulse generator with $R_1 = 10.0\\text{ k}\\Omega$, $R_2 = 20.0\\text{ k}\\Omega$, and $C = 4.70\\text{ }\\mu\\text{F}$. Its datasheet gives mark time $t_{\\mathrm{H}} = 0.7(R_1 + R_2)C$ and space time $t_{\\mathrm{L}} = 0.7 R_2 C$. Calculate the pulse repetition frequency (PRF).",
       distractors: [
         {
           value: 1 / (0.7 * (10 + 20) * 4.7 * 1e-3),
@@ -6085,13 +6180,13 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
       ],
       workedSolution: `$t_{\\mathrm{H}} = 0.7(30.0)(4.70) = 98.7\\text{ ms}$, $t_{\\mathrm{L}} = 0.7(20.0)(4.70) = 65.8\\text{ ms}$, so $T = 164.5\\text{ ms} = 0.1645\\text{ s}$ and $\\mathrm{PRF} = \\frac{1}{T} = ${fmt3(qt2.prfHz as number, "Hz")}$.`,
       markCriterion: `Pulse repetition frequency equals ${fmt3(qt2.prfHz as number, "Hz")}.`,
-      planSummary: "Compute timer astable pulse repetition frequency from timing resistors and capacitor.",
+      planSummary: "Compute astable pulse repetition frequency from mark and space times.",
     }),
   );
 
   const t3 = {
     kind,
-    mode: "555-astable",
+    mode: "rc-astable",
     r1Kohm: 36,
     r2Kohm: 18,
     capacitanceUf: 2.2,
@@ -6112,7 +6207,7 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
         { name: "r2Kohm", value: 18, unit: "kΩ", source: "stem" },
       ],
       targetQuantityKey: "markToSpaceRatio",
-      stem: "A 555 astable oscillator is constructed with $R_1 = 36.0\\text{ k}\\Omega$, $R_2 = 18.0\\text{ k}\\Omega$, and capacitor $C$. Calculate its mark-to-space ratio $t_{\\mathrm{H}} / t_{\\mathrm{L}}$.",
+      stem: "An RC astable oscillator uses $R_1 = 36.0\\text{ k}\\Omega$, $R_2 = 18.0\\text{ k}\\Omega$, and capacitor $C$, with datasheet timing equations $t_{\\mathrm{H}} = 0.7(R_1 + R_2)C$ and $t_{\\mathrm{L}} = 0.7 R_2 C$. Calculate its mark-to-space ratio $t_{\\mathrm{H}} / t_{\\mathrm{L}}$.",
       distractors: [
         {
           value: 36 / 18,
@@ -6129,13 +6224,13 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
       ],
       workedSolution: `The factor $0.7 C$ cancels: $\\frac{t_{\\mathrm{H}}}{t_{\\mathrm{L}}} = \\frac{R_1 + R_2}{R_2} = \\frac{36.0 + 18.0}{18.0} = ${fmt3(qt3.markToSpaceRatio as number)}$.`,
       markCriterion: `Mark-to-space ratio equals ${fmt3(qt3.markToSpaceRatio as number)}.`,
-      planSummary: "Compute timer astable mark-to-space ratio independent of capacitance.",
+      planSummary: "Compute astable mark-to-space ratio independent of capacitance.",
     }),
   );
 
   const t4 = {
     kind,
-    mode: "555-monostable",
+    mode: "rc-monostable",
     r1Kohm: 68,
     r2Kohm: 10,
     capacitanceUf: 47,
@@ -6157,11 +6252,11 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
       ],
       targetQuantityKey: "pulseDurationS",
       unit: "s",
-      stem: "A staircase courtesy light uses a 555 monostable timer with timing resistor $R = 68.0\\text{ k}\\Omega$ and capacitor $C = 47.0\\text{ }\\mu\\text{F}$. Calculate the output pulse duration $T = 1.1 RC$ in seconds.",
+      stem: "A staircase courtesy light uses an RC monostable delay circuit with $R = 68.0\\text{ k}\\Omega$ and $C = 47.0\\text{ }\\mu\\text{F}$. The circuit specification states that the single-pulse duration is $T = 1.1 RC$. Calculate the output pulse duration $T$ in seconds.",
       distractors: [
         {
           value: 0.7 * 68 * 47 * 1e-3,
-          rationale: "Applies the astable factor $0.7$ instead of the monostable factor $1.1$.",
+          rationale: "Uses a factor of $0.7$ instead of the specified factor $1.1$.",
         },
         {
           value: 68 * 47 * 1e-3,
@@ -6174,7 +6269,7 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
       ],
       workedSolution: `$T = 1.1 RC = 1.1(68.0 \\times 10^3)(47.0 \\times 10^{-6}) = ${fmt3(qt4.pulseDurationS as number, "s")}$.`,
       markCriterion: `Monostable pulse duration equals ${fmt3(qt4.pulseDurationS as number, "s")}.`,
-      planSummary: "Compute timer monostable single-pulse duration from R and C.",
+      planSummary: "Compute monostable single-pulse duration from given RC relation.",
     }),
   );
 
@@ -6232,11 +6327,11 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
       scenarioSpec: t1,
       requiredGivens: [],
       targetQuantityKey: "markGreaterThanSpaceRule",
-      stem: "In a standard two-resistor 555 astable oscillator without steering diodes, why is the mark time $t_{\\mathrm{H}}$ ALWAYS greater than the space time $t_{\\mathrm{L}}$?",
+      stem: "In the two-resistor RC astable timing circuit whose waveforms are shown, the mark duration is $t_{\\mathrm{H}} = 0.7(R_1 + R_2)C$ and the space duration is $t_{\\mathrm{L}} = 0.7 R_2 C$. Why is the mark time $t_{\\mathrm{H}}$ always greater than the space time $t_{\\mathrm{L}}$?",
       distractors: [
         {
-          text: "Discharge transistor pulls the capacitor down to negative supply voltage instead of one-third of supply.",
-          rationale: "The 555 oscillates symmetrically between $\\frac{1}{3}V_{\\mathrm{s}}$ and $\\frac{2}{3}V_{\\mathrm{s}}$.",
+          text: "Discharge switch pulls the capacitor down to negative supply voltage instead of one-third of supply.",
+          rationale: "The capacitor voltage oscillates symmetrically between $\\frac{1}{3}V_{\\mathrm{s}}$ and $\\frac{2}{3}V_{\\mathrm{s}}$.",
         },
         {
           text: "Capacitor charges only through $R_2$ and discharges through $R_1 + R_2$ in series.",
@@ -6244,11 +6339,11 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
         },
         {
           text: "Capacitance value automatically increases during the HIGH output state.",
-          rationale: "Capacitance is fixed; the series resistance differs between charge and discharge.",
+          rationale: "Capacitance is fixed; the effective resistance differs between charge and discharge.",
         },
       ],
-      workedSolution: `Pin 7 shorts the junction between $R_1$ and $R_2$ to $0\\text{ V}$ during discharge, so the capacitor charges through both resistors in series but discharges only through the lower resistor so mark always exceeds space.`,
-      planSummary: "Explain why standard timer astable mark duration always exceeds space duration.",
+      workedSolution: `An internal discharge switch connects the junction between $R_1$ and $R_2$ to $0\\text{ V}$ during discharge, so the capacitor charges through both resistors in series but discharges only through the lower resistor so mark always exceeds space.`,
+      planSummary: "Explain why two-resistor RC astable mark duration exceeds space duration.",
     }),
   );
 
@@ -6295,22 +6390,22 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
       scenarioSpec: t4,
       requiredGivens: [],
       targetQuantityKey: "monostableRoleRule",
-      stem: "How does the output behaviour of a 555 monostable circuit differ from that of a 555 astable circuit?",
+      stem: "How does the output behaviour of a monostable timing circuit differ from that of an astable timing circuit?",
       distractors: [
         {
           text: "Produces a continuous free-running square wave that requires no trigger input.",
-          rationale: "Describes an astable oscillator, not a monostable.",
+          rationale: "Describes an astable oscillator, not a monostable timing circuit.",
         },
         {
           text: "Latches permanently HIGH until electrical power is switched off.",
-          rationale: "A monostable returns automatically to its stable LOW state after $T = 1.1 RC$.",
+          rationale: "A monostable returns automatically to its stable LOW state once its RC timing interval ends.",
         },
         {
           text: "Generates a sinusoidal carrier whose frequency equals $1/(2\\pi\\sqrt{RC})$.",
-          rationale: "A 555 outputs digital rectangular pulses, not sinusoids.",
+          rationale: "Both astable and monostable timing circuits output digital rectangular pulses, not sinusoids.",
         },
       ],
-      workedSolution: `A monostable has one stable state (LOW) and produces a single output pulse of fixed duration determined by R and C after each trigger ($T = 1.1 RC$).`,
+      workedSolution: `A monostable circuit has one stable state (LOW) and produces a single output pulse of fixed duration determined by R and C after each trigger.`,
       planSummary: "Contrast monostable single-pulse behaviour with astable free-running oscillation.",
     }),
   );
@@ -6320,33 +6415,43 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
     {
       slug: "elec-555-09",
       difficulty: "standard" as const,
-      spec: { kind, mode: "555-astable", r1Kohm: 20, r2Kohm: 30, capacitanceUf: 10, supplyVoltageV: 9.0 },
+      context: "A digital clock pulse generator",
+      askDutyCycle: false,
+      spec: { kind, mode: "rc-astable", r1Kohm: 20, r2Kohm: 30, capacitanceUf: 10, supplyVoltageV: 9.0 },
     },
     {
       slug: "elec-555-10",
       difficulty: "higher" as const,
-      spec: { kind, mode: "555-astable", r1Kohm: 12, r2Kohm: 48, capacitanceUf: 2.5, supplyVoltageV: 12.0 },
+      context: "A telemetry pulse-width clock module",
+      askDutyCycle: true,
+      spec: { kind, mode: "rc-astable", r1Kohm: 12, r2Kohm: 48, capacitanceUf: 2.5, supplyVoltageV: 12.0 },
     },
     {
       slug: "elec-555-11",
       difficulty: "standard" as const,
-      spec: { kind, mode: "555-astable", r1Kohm: 40, r2Kohm: 20, capacitanceUf: 5.0, supplyVoltageV: 9.0 },
+      context: "A laboratory strobe timing oscillator",
+      askDutyCycle: false,
+      spec: { kind, mode: "rc-astable", r1Kohm: 40, r2Kohm: 20, capacitanceUf: 5.0, supplyVoltageV: 9.0 },
     },
     {
       slug: "elec-555-12",
       difficulty: "higher" as const,
-      spec: { kind, mode: "555-monostable", r1Kohm: 120, r2Kohm: 10, capacitanceUf: 33, supplyVoltageV: 12.0 },
+      context: "An automatic switch-debouncing delay stage",
+      askDutyCycle: false,
+      spec: { kind, mode: "rc-monostable", r1Kohm: 120, r2Kohm: 10, capacitanceUf: 33, supplyVoltageV: 12.0 },
     },
   ];
 
   for (const cfg of tStructs) {
     const sp = cfg.spec;
     const q = solveKind(kind, sp);
-    if (sp.mode === "555-astable") {
+    if (sp.mode === "rc-astable") {
       const thStr = fmt3(q.tHighMs as number, "ms");
       const tlStr = fmt3(q.tLowMs as number, "ms");
       const prfStr = fmt3(q.prfHz as number, "Hz");
       const msStr = fmt3(q.markToSpaceRatio as number);
+      const dutyStr = fmt3(q.dutyCyclePct as number, "%");
+      const dutyTex = fmt3PctTex(q.dutyCyclePct as number);
       items.push(
         makeStructured(ctx, {
           slug: cfg.slug,
@@ -6356,13 +6461,15 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
           syllabi: elecTag(),
           difficulty: cfg.difficulty,
           scenarioSpec: sp,
-          hiddenQuantities: ["tHighMs", "tLowMs", "prfHz", "markToSpaceRatio"],
+          hiddenQuantities: cfg.askDutyCycle
+            ? ["tHighMs", "tLowMs", "prfHz", "dutyCyclePct"]
+            : ["tHighMs", "tLowMs", "prfHz", "markToSpaceRatio"],
           requiredGivens: [
             { name: "r1Kohm", value: sp.r1Kohm, unit: "kΩ", source: "stem" },
             { name: "r2Kohm", value: sp.r2Kohm, unit: "kΩ", source: "stem" },
             { name: "capacitanceUf", value: sp.capacitanceUf, unit: "μF", source: "stem" },
           ],
-          stem: `A 555 astable clock generator produces the timing waveforms shown, using $R_1 = ${fmt3(sp.r1Kohm, "kΩ")}$, $R_2 = ${fmt3(sp.r2Kohm, "kΩ")}$, and $C = ${fmt3(sp.capacitanceUf, "μF")}$.`,
+          stem: `${cfg.context} uses an RC astable timing circuit producing the waveforms shown, with $R_1 = ${fmt3(sp.r1Kohm, "kΩ")}$, $R_2 = ${fmt3(sp.r2Kohm, "kΩ")}$, and $C = ${fmt3(sp.capacitanceUf, "μF")}$. Its datasheet specifies $t_{\\mathrm{H}} = 0.7(R_1 + R_2)C$ and $t_{\\mathrm{L}} = 0.7 R_2 C$.`,
           parts: [
             {
               partId: "a",
@@ -6396,19 +6503,33 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
                 `$\\mathrm{PRF} = \\frac{1}{T} = ${prfStr}$.`,
               ],
             },
-            {
-              partId: "d",
-              prompt: "Calculate the mark-to-space ratio $t_{\\mathrm{H}} / t_{\\mathrm{L}}$.",
-              marks: 1,
-              dependsOnPartIds: ["a", "b"],
-              targetQuantityKey: "markToSpaceRatio",
-              expectedAnswer: msStr,
-              workingSteps: [
-                `$\\frac{t_{\\mathrm{H}}}{t_{\\mathrm{L}}} = \\frac{R_1 + R_2}{R_2} = ${msStr}$.`,
-              ],
-            },
+            cfg.askDutyCycle
+              ? {
+                  partId: "d",
+                  prompt: "Calculate the percentage duty cycle $\\frac{t_{\\mathrm{H}}}{T} \\times 100\\%$ of the output waveform.",
+                  marks: 1,
+                  dependsOnPartIds: ["a", "b"],
+                  targetQuantityKey: "dutyCyclePct",
+                  expectedAnswer: dutyStr,
+                  workingSteps: [
+                    `Duty cycle $= \\frac{t_{\\mathrm{H}}}{t_{\\mathrm{H}} + t_{\\mathrm{L}}} \\times 100\\% = ${dutyTex}$.`,
+                  ],
+                }
+              : {
+                  partId: "d",
+                  prompt: "Calculate the mark-to-space ratio $t_{\\mathrm{H}} / t_{\\mathrm{L}}$.",
+                  marks: 1,
+                  dependsOnPartIds: ["a", "b"],
+                  targetQuantityKey: "markToSpaceRatio",
+                  expectedAnswer: msStr,
+                  workingSteps: [
+                    `$\\frac{t_{\\mathrm{H}}}{t_{\\mathrm{L}}} = \\frac{R_1 + R_2}{R_2} = ${msStr}$.`,
+                  ],
+                },
           ],
-          workedSolution: `(a) $t_{\\mathrm{H}} = ${thStr}$. (b) $t_{\\mathrm{L}} = ${tlStr}$. (c) $\\mathrm{PRF} = 1/(t_{\\mathrm{H}} + t_{\\mathrm{L}}) = ${prfStr}$. (d) Mark-to-space ratio $= ${msStr}$.`,
+          workedSolution: cfg.askDutyCycle
+            ? `(a) $t_{\\mathrm{H}} = ${thStr}$. (b) $t_{\\mathrm{L}} = ${tlStr}$. (c) $\\mathrm{PRF} = 1/(t_{\\mathrm{H}} + t_{\\mathrm{L}}) = ${prfStr}$. (d) Duty cycle $= t_{\\mathrm{H}}/T \\times 100\\% = ${dutyTex}$.`
+            : `(a) $t_{\\mathrm{H}} = ${thStr}$. (b) $t_{\\mathrm{L}} = ${tlStr}$. (c) $\\mathrm{PRF} = 1/(t_{\\mathrm{H}} + t_{\\mathrm{L}}) = ${prfStr}$. (d) Mark-to-space ratio $= ${msStr}$.`,
           markScheme: [
             { code: "M1", criterion: "Uses $t_{\\mathrm{H}} = 0.7(R_1 + R_2)C$.", marks: 1, partId: "a" },
             { code: "A1", criterion: `Obtains ${thStr}.`, marks: 1, partId: "a" },
@@ -6416,9 +6537,13 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
             { code: "A1", criterion: `Obtains ${tlStr}.`, marks: 1, partId: "b" },
             { code: "M1", criterion: "Sums $T = t_{\\mathrm{H}} + t_{\\mathrm{L}}$ in seconds and takes $1/T$.", marks: 1, partId: "c" },
             { code: "A1", criterion: `Obtains ${prfStr}.`, marks: 1, partId: "c" },
-            { code: "A1", criterion: `Mark-to-space ratio $= ${msStr}$.`, marks: 1, partId: "d" },
+            cfg.askDutyCycle
+              ? { code: "A1", criterion: `Duty cycle $= ${dutyTex}$.`, marks: 1, partId: "d" }
+              : { code: "A1", criterion: `Mark-to-space ratio $= ${msStr}$.`, marks: 1, partId: "d" },
           ],
-          planSummary: "Complete timer astable mark, space, PRF, and mark-to-space analysis.",
+          planSummary: cfg.askDutyCycle
+            ? "Complete astable mark, space, PRF, and percentage duty cycle analysis."
+            : "Complete astable mark, space, PRF, and mark-to-space analysis.",
         }),
       );
     } else {
@@ -6439,7 +6564,7 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
             { name: "capacitanceUf", value: sp.capacitanceUf, unit: "μF", source: "stem" },
             { name: "supplyVoltageV", value: sp.supplyVoltageV, unit: "V", source: "stem" },
           ],
-          stem: `A 555 monostable delay circuit operates from a ${fmt3(sp.supplyVoltageV, "V")} supply with timing resistor $R = ${sp.r1Kohm}\\text{ k}\\Omega$ and capacitor $C = ${sp.capacitanceUf}\\text{ }\\mu\\text{F}$.`,
+          stem: `${cfg.context} uses an RC monostable circuit running from a ${fmt3(sp.supplyVoltageV, "V")} supply with timing resistor $R = ${sp.r1Kohm}\\text{ k}\\Omega$ and capacitor $C = ${sp.capacitanceUf}\\text{ }\\mu\\text{F}$. Its specification gives an upper switching threshold of $\\frac{2}{3} V_{\\mathrm{s}}$ and a single-pulse duration of $T = 1.1 RC$.`,
           parts: [
             {
               partId: "a",
@@ -6483,7 +6608,7 @@ function buildTiming555Items(ctx: BuildContext): CandidateQuestionInput[] {
             { code: "B1", criterion: "States that it produces a single clean output pulse of fixed duration determined by $R$ and $C$.", marks: 1, partId: "c" },
             { code: "B1", criterion: "Explains that subsequent mechanical bounces during the pulse are ignored.", marks: 1, partId: "c" },
           ],
-          planSummary: "Timer monostable threshold, pulse duration, and switch-debouncing explanation.",
+          planSummary: "Monostable threshold voltage, single-pulse duration, and switch-debouncing explanation.",
         }),
       );
     }
@@ -6822,11 +6947,11 @@ function buildCombinationalLogicItems(ctx: BuildContext): CandidateQuestionInput
             targetQuantityKey: "equivalentSingleGate",
             expectedAnswer: capitalizeSentence(singleGateStr),
             workingSteps: [
-              `Match the simplified expression directly to a ${singleGateStr}.`,
+              `Match the simplified expression directly to ${withArt(singleGateStr)}.`,
             ],
           },
         ],
-        workedSolution: `(a) ${cfg.booleanFormula} (${simpDesc}). (b) ${highCntStr} rows of the ${q.totalRows}-row truth table give $Q = 1$. (c) Equivalent to a ${singleGateStr}.`,
+        workedSolution: `(a) ${cfg.booleanFormula} (${simpDesc}). (b) ${highCntStr} rows of the ${q.totalRows}-row truth table give $Q = 1$. (c) Equivalent to ${withArt(singleGateStr)}.`,
         markScheme: [
           { code: "B1", criterion: "Correctly expresses intermediate nodes D and E in terms of inputs.", marks: 1, partId: "a" },
           { code: "B1", criterion: `Writes exact unsimplified Boolean expression for Q (${cfg.booleanFormula}).`, marks: 1, partId: "a" },
