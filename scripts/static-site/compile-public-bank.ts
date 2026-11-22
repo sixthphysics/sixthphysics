@@ -295,6 +295,8 @@ export function normalizeCompiledSyllabiForPublicWeb(
       }
       if (!effectiveLevels.has("SL") && effectiveLevels.has("HL")) {
         next.push({ ...tag, level: "HL" });
+      } else if (effectiveLevels.has("SL")) {
+        next.push({ ...tag, level: "SL" });
       } else {
         next.push({ ...tag });
       }
@@ -1050,14 +1052,117 @@ function selectFamilyItemsPerSyllabusCap(
   return selected;
 }
 
+interface FamilyInterleaveTrack {
+  familyGroupKey: string;
+  trackKey: string;
+  hash: number;
+  length: number;
+  slots: Array<CompiledPublicRecord | undefined>;
+}
+
+function buildInterleavedFamilyTracks(
+  familyGroupKey: string,
+  selected: readonly CompiledPublicRecord[],
+  effectiveCap: number,
+): FamilyInterleaveTrack[] {
+  const interleaveBucket = (
+    bucket: readonly CompiledPublicRecord[],
+    salt: string,
+  ): CompiledPublicRecord[] => {
+    const mcqs = bucket.filter((r) => r.item.format === "mcq");
+    const structured = bucket.filter((r) => r.item.format === "structured");
+    return interleaveFamilyFormats(mcqs, structured, salt);
+  };
+
+  if (effectiveCap <= 0 || selected.length <= effectiveCap) {
+    const ordered = interleaveBucket(selected, familyGroupKey);
+    return [
+      {
+        familyGroupKey,
+        trackKey: familyGroupKey,
+        hash: fnv1a32(familyGroupKey),
+        length: ordered.length,
+        slots: ordered,
+      },
+    ];
+  }
+
+  // Split >effectiveCap split-syllabus families (e.g. g=9.8 IB vs g=9.81
+  // A-Level/NCUK) into separate tracks each bounded by <= effectiveCap rounds,
+  // guaranteeing zero round collisions per syllabus and zero tail-round
+  // consecutive duplicates in any syllabus or topic listing.
+  const ibSlice = selected.filter((r) =>
+    r.item.syllabi.some((t) => t.syllabus === "ib"),
+  );
+  const nonIbSlice = selected.filter(
+    (r) => !r.item.syllabi.some((t) => t.syllabus === "ib"),
+  );
+
+  const rawSlices: CompiledPublicRecord[][] = [];
+  if (ibSlice.length > 0) rawSlices.push(ibSlice);
+  if (nonIbSlice.length > effectiveCap) {
+    const alevelSlice = nonIbSlice.filter((r) =>
+      r.item.syllabi.some((t) => t.syllabus === "alevel"),
+    );
+    const ncukOnlySlice = nonIbSlice.filter(
+      (r) => !r.item.syllabi.some((t) => t.syllabus === "alevel"),
+    );
+    if (alevelSlice.length > 0) rawSlices.push(alevelSlice);
+    if (ncukOnlySlice.length > 0) rawSlices.push(ncukOnlySlice);
+  } else if (nonIbSlice.length > 0) {
+    rawSlices.push(nonIbSlice);
+  }
+
+  const usedRoundsBySyllabus: Record<SyllabusId, Set<number>> = {
+    ib: new Set<number>(),
+    alevel: new Set<number>(),
+    ncuk: new Set<number>(),
+  };
+
+  const tracks: FamilyInterleaveTrack[] = [];
+  for (let idx = 0; idx < rawSlices.length; idx += 1) {
+    const trackKey =
+      idx === 0 ? familyGroupKey : `${familyGroupKey}::slice-${idx}`;
+    const ordered = interleaveBucket(rawSlices[idx], trackKey);
+    const slots: Array<CompiledPublicRecord | undefined> = [];
+
+    for (const rec of ordered) {
+      const recSyllabi = new Set<SyllabusId>(
+        rec.item.syllabi.map((t) => t.syllabus),
+      );
+      let round = 0;
+      while (
+        slots[round] !== undefined ||
+        [...recSyllabi].some((s) => usedRoundsBySyllabus[s].has(round))
+      ) {
+        round += 1;
+      }
+      slots[round] = rec;
+      for (const s of recSyllabi) {
+        usedRoundsBySyllabus[s].add(round);
+      }
+    }
+
+    tracks.push({
+      familyGroupKey,
+      trackKey,
+      hash: fnv1a32(trackKey),
+      length: ordered.length,
+      slots,
+    });
+  }
+
+  return tracks;
+}
+
 /**
  * Deterministically caps each `(syllabus, familyGroupKey)` slice to at most
  * `maxItemsPerFamily` items (default `12`, targeting `7` MCQ + `5` Structured
  * with format backfill and balanced `foundation`/`standard`/`higher`
  * difficulties) so split `g=9.8` (IB) vs `g=9.81` (A-Level/NCUK) families
- * never starve each other, then interleaves records round-robin across families
- * in deterministic hash order so no two adjacent items in any topic/syllabus
- * filter share the same template.
+ * never starve each other, then interleaves records round-robin across tracks
+ * (each bounded by `<= effectiveCap`) in deterministic hash order so no two
+ * adjacent items in any topic/syllabus filter share the same template.
  */
 export function capAndInterleaveRecords(
   records: readonly CompiledPublicRecord[],
@@ -1079,50 +1184,33 @@ export function capAndInterleaveRecords(
       ? Math.floor(maxItemsPerFamily)
       : 0;
 
-  const familyGroups: Array<{
-    familyGroupKey: string;
-    hash: number;
-    items: CompiledPublicRecord[];
-  }> = [];
+  const familyTracks: FamilyInterleaveTrack[] = [];
 
   for (const [familyGroupKey, group] of byFamily.entries()) {
     const selected = selectFamilyItemsPerSyllabusCap(group, effectiveCap);
-    const chosenMcq = selected.filter((r) => r.item.format === "mcq");
-    const chosenStructured = selected.filter(
-      (r) => r.item.format === "structured",
+    familyTracks.push(
+      ...buildInterleavedFamilyTracks(familyGroupKey, selected, effectiveCap),
     );
-
-    const interleavedFamilyItems = interleaveFamilyFormats(
-      chosenMcq,
-      chosenStructured,
-      familyGroupKey,
-    );
-
-    familyGroups.push({
-      familyGroupKey,
-      hash: fnv1a32(familyGroupKey),
-      items: interleavedFamilyItems,
-    });
   }
 
-  // Sort larger families first so round boundaries stay free of adjacent duplicates
+  // Sort larger tracks first so round boundaries stay free of adjacent duplicates
   // even when family sizes are uneven; ties (the common case at cap=12) sort by
-  // deterministic FNV-1a hash of familyGroupKey (never alphabetical).
-  familyGroups.sort(
+  // deterministic FNV-1a hash of trackKey (never alphabetical).
+  familyTracks.sort(
     (a, b) =>
-      b.items.length - a.items.length ||
+      b.length - a.length ||
       a.hash - b.hash ||
-      a.familyGroupKey.localeCompare(b.familyGroupKey),
+      a.trackKey.localeCompare(b.trackKey),
   );
 
-  const maxRounds = familyGroups.reduce(
-    (max, g) => Math.max(max, g.items.length),
+  const maxRounds = familyTracks.reduce(
+    (max, g) => Math.max(max, g.slots.length),
     0,
   );
   const interleaved: CompiledPublicRecord[] = [];
   for (let round = 0; round < maxRounds; round += 1) {
-    for (const group of familyGroups) {
-      const rec = group.items[round];
+    for (const track of familyTracks) {
+      const rec = track.slots[round];
       if (rec) {
         interleaved.push(rec);
       }

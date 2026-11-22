@@ -302,7 +302,7 @@ function collectRecordText(item: SixthPhysicsBankItem): string {
 }
 
 const IB_CROSSTAG_DISQUALIFY_RE =
-  /\b(?:9\.81|AQA|NCUK|IFYPH005|OCR|Edexcel|WJEC|CIE\s*9702|Required Practical|Paper\s*3[AB]?|RP\d{1,2}|AC[1-8]\.\d|capacitor|capacitance|dielectric\s+polar|RC\s+(?:circuit|discharge|charging|time\s+constant)|semiconductor\s+diode|p-n\s+diode|rectifier|rectification|light[- ]emitting\s+diode|\bLEDs?\b|\bdiode\b(?!\s+laser)|quark|lepton|hadron|baryon|meson|kaon|pion|strangeness|exchange\s+(?:boson|particle)|Feynman|weak\s+(?:nuclear\s+)?(?:force|interaction)|electron\s+capture|Young'?s?\s+modulus|tensile\s+stress|tensile\s+strain|drift\s+velocity|I\s*=\s*nAve|Malus|polari[sz](?:ed|ation|er)|optical\s+fib(?:re|er)|transformer|turns\s+ratio|V_?rms|I_?rms|root[- ]mean[- ]square|\bCOP\b|heat\s+pump|Otto\s+cycle|Diesel\s+cycle|Cosmological\s+Principle|Hubble|Cepheid|Type\s+Ia|absolute\s+magnitude|m\s*-\s*M|Balmer\s+series\s+spectral\s+class|OBAFGKM|piezoelectric|scanning\s+tunnelling|\bSTM\b|quantum\s+tunnelling|X-ray\s+(?:tube|production|bremsstrahlung|attenuation|spectrum)|Heisenberg|banked\s+(?:curve|track|road)|end[- ]correction|overtones?|fundamental\s+(?:frequency|mode|wavelength|resonance|harmonic))\b/i;
+  /\b(?:9\.81|AQA|NCUK|IFYPH005|OCR|Edexcel|WJEC|CIE\s*9702|Required Practical|Paper\s*3[AB]?|RP\d{1,2}|AC[1-8]\.\d|capacitor|capacitance|dielectric\s+polar|RC\s+(?:circuit|discharge|charging|time\s+constant)|semiconductor\s+diode|p-n\s+diode|rectifier|rectification|light[- ]emitting\s+diode|\bLEDs?\b|\bdiode\b(?!\s+laser)|quarks?|leptons?|hadrons?|baryons?|mesons?|kaons?|pions?|strangeness|exchange\s+(?:bosons?|particles?)|Feynman|weak\s+(?:nuclear\s+)?(?:force|interaction)|electron\s+capture|Young'?s?\s+modulus|tensile\s+stress|tensile\s+strain|drift\s+velocity|I\s*=\s*nAve|Malus|polari[sz](?:ed|ation|er)|optical\s+fib(?:re|er)|transformer|turns\s+ratio|V_?rms|I_?rms|root[- ]mean[- ]square|\bCOP\b|heat\s+pump|Otto\s+cycle|Diesel\s+cycle|Cosmological\s+Principle|Hubble|Cepheid|Type\s+Ia|absolute\s+magnitude|m\s*-\s*M|Balmer\s+series\s+spectral\s+class|OBAFGKM|piezoelectric|scanning\s+tunnelling|\bSTM\b|quantum\s+tunnelling|X-ray\s+(?:tube|production|bremsstrahlung|attenuation|spectrum)|Heisenberg|banked\s+(?:curve|track|road)|end[- ]correction|overtones?|fundamental\s+(?:frequency|mode|wavelength|resonance|harmonic))\b/i;
 
 const IB_CROSSTAG_WRONG_NOTATION_RE =
   /\bw\s*=\s*(?:\\frac\{\\lambda D\}\{s\}|λD\s*\/\s*s)|\bT\s*=\s*F\s*d\b|\btorque\s+\$?T\$?|\$T\\Delta t\$|\bT\\Delta t\b|\bT\s*=\s*I\\alpha\b|\bT\s*=\s*Iα\b/;
@@ -614,12 +614,6 @@ const STATIC_TIER1_CROSSTAG_MAP: Readonly<Record<string, SyllabusTag>> = {
   },
 
   // E.3 Radioactive decay, E.4 Fission, E.5 Fusion & stars
-  "al-as-strong-nuclear-force": {
-    syllabus: "ib",
-    level: "SL",
-    topicId: "ib-theme-e",
-    subtopicId: "ib-e3-radioactive-decay",
-  },
   "al-cg-binding-energy-per-nucleon": {
     syllabus: "ib",
     level: "SL",

@@ -77,7 +77,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "syllabi": [
       {
         "syllabus": "ib",
-        "level": "HL",
+        "level": "SL",
         "topicId": "ib-theme-b",
         "subtopicId": "ib-b5-current-circuits"
       },
@@ -982,7 +982,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "syllabi": [
       {
         "syllabus": "ib",
-        "level": "HL",
+        "level": "SL",
         "topicId": "ib-theme-b",
         "subtopicId": "ib-b5-current-circuits"
       },
@@ -1588,7 +1588,7 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "mcqCount": 9,
       "structuredCount": 8,
       "countsByLevel": {
-        "SL": 6,
+        "SL": 8,
         "HL": 17
       },
       "topics": [
@@ -1743,7 +1743,7 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
           "mcqCount": 3,
           "structuredCount": 2,
           "countsByLevel": {
-            "SL": 3,
+            "SL": 5,
             "HL": 5
           },
           "subtopics": [
@@ -1827,7 +1827,7 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
               "mcqCount": 2,
               "structuredCount": 1,
               "countsByLevel": {
-                "SL": 1,
+                "SL": 3,
                 "HL": 3
               }
             }
@@ -3465,7 +3465,7 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "syllabi": [
         {
           "syllabus": "ib",
-          "level": "HL",
+          "level": "SL",
           "topicId": "ib-theme-b",
           "subtopicId": "ib-b5-current-circuits"
         },
@@ -3775,7 +3775,7 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "syllabi": [
         {
           "syllabus": "ib",
-          "level": "HL",
+          "level": "SL",
           "topicId": "ib-theme-b",
           "subtopicId": "ib-b5-current-circuits"
         },

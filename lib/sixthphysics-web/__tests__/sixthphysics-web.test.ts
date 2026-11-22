@@ -98,6 +98,7 @@ import {
   parseCompileCliArgs,
   sanitizeStudentText,
   toPublicBankItem,
+  type CompiledPublicRecord,
   type RawPublicBankInput,
 } from "../../../scripts/static-site/compile-public-bank";
 
@@ -2434,6 +2435,163 @@ describe("SixthPhysics Static Web Bank, Loader, Mastery Store & Mock Builder", (
           workedSolution: "λ_n = 4L / n.",
         }),
       ).toBe(false);
+
+      // 9. Pure-SL subtopics (11) & A.2 1D SL-core promotion vs A.2 2D HL-only guard
+      for (const pureSlSub of [
+        "ib-a1-kinematics",
+        "ib-a3-work-energy-power",
+        "ib-b1-thermal-energy-transfers",
+        "ib-b2-greenhouse-effect",
+        "ib-b3-gas-laws",
+        "ib-b5-current-circuits",
+        "ib-c2-wave-model",
+        "ib-c4-standing-waves-resonance",
+        "ib-d3-motion-em-fields",
+        "ib-e4-fission",
+        "ib-e5-fusion-stars",
+      ]) {
+        const lvls = resolveEffectiveIbLevels({
+          syllabus: "ib",
+          level: "HL",
+          topicId: pureSlSub.startsWith("ib-a")
+            ? "ib-theme-a"
+            : pureSlSub.startsWith("ib-b")
+              ? "ib-theme-b"
+              : pureSlSub.startsWith("ib-c")
+                ? "ib-theme-c"
+                : pureSlSub.startsWith("ib-d")
+                  ? "ib-theme-d"
+                  : "ib-theme-e",
+          subtopicId: pureSlSub,
+        });
+        expect([...lvls].sort()).toEqual(["HL", "SL"]);
+      }
+
+      const a2SlCoreLevels = resolveEffectiveIbLevels(
+        {
+          syllabus: "ib",
+          level: "HL",
+          topicId: "ib-theme-a",
+          subtopicId: "ib-a2-forces-momentum",
+        },
+        {
+          familyGroupKey: "linear-momentum-impulse::inelastic-cart-collision-energy-loss",
+          stem: "Cart X collides head-on with cart Y on a straight frictionless track.",
+        },
+      );
+      expect([...a2SlCoreLevels].sort()).toEqual(["HL", "SL"]);
+
+      const a2TwoDimLevels = resolveEffectiveIbLevels(
+        {
+          syllabus: "ib",
+          level: "HL",
+          topicId: "ib-theme-a",
+          subtopicId: "ib-a2-forces-momentum",
+        },
+        {
+          familyGroupKey: "two-dimensional-momentum-energy::al-xb-2d-momentum-p2-over-2m",
+          stem: "Two pucks undergo a two-dimensional glancing collision on an air table.",
+        },
+      );
+      expect([...a2TwoDimLevels]).toEqual(["HL"]);
+
+      // 10. Hadron/lepton/quark exclusion from IB E.3 without rejecting A.5 relativity pions/kaons
+      expect(
+        isExcludedFromIbPublicBank({
+          id: "sp-v3-al-as-snf-hadron-scope",
+          conceptId: "fundamental-particles-quarks-leptons",
+          familyGroupKey: "fundamental-particles-quarks-leptons::al-as-strong-nuclear-force",
+          stem: "The strong nuclear force acts only on hadrons and has zero effect on leptons.",
+        }),
+      ).toBe(true);
+      expect(
+        isExcludedFromIbPublicBank({
+          id: "sp-v3-al-as-snf-short-probe-struct",
+          familyGroupKey: "fundamental-particles-quarks-leptons::al-as-strong-nuclear-force",
+          stem: "State that electrons are leptons.",
+        }),
+      ).toBe(true);
+      expect(
+        isExcludedFromIbPublicBank({
+          id: "sp-qn-mcq-296",
+          conceptId: "special-relativity-spacetime",
+          familyGroupKey: "special-relativity-spacetime::muon-spacecraft-time-dilation-length-contraction",
+          stem: "Fast-moving pions travel at 0.96c through a detector with dilated lifetime.",
+        }),
+      ).toBe(false);
+
+      // 11. Split-syllabus family (>cap) interleaving produces 0 consecutive duplicates per syllabus
+      const splitTestRecs: CompiledPublicRecord[] = [];
+      for (let i = 0; i < 12; i += 1) {
+        splitTestRecs.push({
+          chunkKey: "graphs",
+          item: {
+            id: `split-ib-${i}`,
+            syllabi: [{ syllabus: "ib", level: "SL", topicId: "ib-tools", subtopicId: "ib-tools-measurement-uncertainties" }],
+            format: i % 2 === 0 ? "mcq" : "structured",
+            difficulty: "standard",
+            visualFamily: "graphs",
+            stem: `IB stem ${i}`,
+            workedSolution: "sol",
+            markScheme: [{ code: "A1", criterion: "ok", marks: 1 }],
+            totalMarks: 1,
+            conceptId: "graphical-linearization-gradients",
+            familyGroupKey: "graphical-linearization-gradients::split-demo",
+          },
+        });
+        splitTestRecs.push({
+          chunkKey: "graphs",
+          item: {
+            id: `split-uk-${i}`,
+            syllabi: [
+              { syllabus: "alevel", level: "Y12", topicId: "alevel-sec1-measurements-errors", subtopicId: "alevel-3-1-measurements-errors" },
+              { syllabus: "ncuk", level: "IFY", topicId: "ncuk-ac1", subtopicId: "ncuk-ac1-1-units" },
+            ],
+            format: i % 2 === 0 ? "mcq" : "structured",
+            difficulty: "standard",
+            visualFamily: "graphs",
+            stem: `UK stem ${i}`,
+            workedSolution: "sol",
+            markScheme: [{ code: "A1", criterion: "ok", marks: 1 }],
+            totalMarks: 1,
+            conceptId: "graphical-linearization-gradients",
+            familyGroupKey: "graphical-linearization-gradients::split-demo",
+          },
+        });
+        splitTestRecs.push({
+          chunkKey: "graphs",
+          item: {
+            id: `other-shared-${i}`,
+            syllabi: [
+              { syllabus: "ib", level: "SL", topicId: "ib-tools", subtopicId: "ib-tools-measurement-uncertainties" },
+              { syllabus: "alevel", level: "Y12", topicId: "alevel-sec1-measurements-errors", subtopicId: "alevel-3-1-measurements-errors" },
+              { syllabus: "ncuk", level: "IFY", topicId: "ncuk-ac1", subtopicId: "ncuk-ac1-1-units" },
+            ],
+            format: i % 2 === 0 ? "mcq" : "structured",
+            difficulty: "standard",
+            visualFamily: "graphs",
+            stem: `Other stem ${i}`,
+            workedSolution: "sol",
+            markScheme: [{ code: "A1", criterion: "ok", marks: 1 }],
+            totalMarks: 1,
+            conceptId: "uncertainties-error-propagation",
+            familyGroupKey: "uncertainties-error-propagation::other-demo",
+          },
+        });
+      }
+      const splitInterleaved = capAndInterleaveRecords(splitTestRecs, 12);
+      expect(splitInterleaved).toHaveLength(36);
+      for (const sid of ["ib", "alevel", "ncuk"] as const) {
+        const filtered = splitInterleaved.filter((r) =>
+          r.item.syllabi.some((t) => t.syllabus === sid),
+        );
+        expect(filtered).toHaveLength(24);
+        for (let i = 1; i < filtered.length; i += 1) {
+          expect(filtered[i].item.familyGroupKey).not.toBe(
+            filtered[i - 1].item.familyGroupKey,
+          );
+        }
+      }
       const parsedIbArgs = parseBuildBankV3IbArgs([
         "--source-dir",
         "dataset/sixthphysics-bank",

@@ -16,6 +16,28 @@ export const IB_HL_ONLY_SUBTOPIC_IDS: readonly string[] = [
 const IB_HL_ONLY_SUBTOPIC_SET = new Set<string>(IB_HL_ONLY_SUBTOPIC_IDS);
 
 /**
+ * The 11 official IB Physics 2025 pure-SL subtopics with ZERO Additional Higher
+ * Level (AHL) extensions (`physics-guide-2025.txt`). Any non-excluded item in
+ * these subtopics is examined at BOTH SL and HL (even if older v1/v2 shards
+ * used `level: "HL"` as a difficulty proxy).
+ */
+export const IB_SL_ONLY_SUBTOPIC_IDS: readonly string[] = [
+  "ib-a1-kinematics",
+  "ib-a3-work-energy-power",
+  "ib-b1-thermal-energy-transfers",
+  "ib-b2-greenhouse-effect",
+  "ib-b3-gas-laws",
+  "ib-b5-current-circuits",
+  "ib-c2-wave-model",
+  "ib-c4-standing-waves-resonance",
+  "ib-d3-motion-em-fields",
+  "ib-e4-fission",
+  "ib-e5-fusion-stars",
+] as const;
+
+const IB_SL_ONLY_SUBTOPIC_SET = new Set<string>(IB_SL_ONLY_SUBTOPIC_IDS);
+
+/**
  * Retired IB 2016 topics & explicit IB Physics 2025 Guide exclusions whose
  * template archetypes must never appear in the live IB public web bank or
  * official IB 2025 mock/PDF papers (including locked held-out val/test shards,
@@ -30,6 +52,7 @@ export const IB_EXCLUDED_2016_ARCHETYPES: ReadonlySet<string> = new Set([
   "step-index-fiber-acceptance-angle-aperture",
   "banked-curve-design-and-friction",
   "isobaric-isochoric-open-first-law",
+  "al-as-strong-nuclear-force",
 ]);
 
 /**
@@ -45,6 +68,16 @@ export const IB_EXCLUDED_2016_GHOST_FAMILIES: ReadonlySet<string> = new Set([
   "refraction-snell-tir::step-index-fiber-acceptance-angle-aperture",
   "uniform-circular-motion::banked-curve-design-and-friction",
   "ideal-gas-pv-cycles::isobaric-isochoric-open-first-law",
+  "fundamental-particles-quarks-leptons::al-as-strong-nuclear-force",
+]);
+
+/**
+ * Specific item IDs explicitly excluded from the IB 2025 bank (e.g. AQA 3.2.1
+ * hadron/lepton classification items outside the IB 2025 Guide).
+ */
+export const IB_EXCLUDED_2016_ITEM_IDS: ReadonlySet<string> = new Set([
+  "sp-v3-al-as-snf-hadron-scope",
+  "sp-v3-al-as-snf-short-probe-struct",
 ]);
 
 /**
@@ -98,6 +131,10 @@ export interface IbInspectableItem {
   questionStyle?: string;
   stem?: string;
   workedSolution?: string;
+  options?: ReadonlyArray<{
+    text?: string;
+    distractorRationale?: string;
+  }>;
   parts?: ReadonlyArray<{
     prompt?: string;
     expectedAnswer?: string;
@@ -251,6 +288,75 @@ export function hasBothMovingDoppler(item: IbInspectableItem): boolean {
   return false;
 }
 
+const IB_RETIRED_PARTICLE_CLASSIFICATION_RE =
+  /\b(?:hadrons?|leptons?|quarks?|baryons?|mesons?)\b/i;
+
+const IB_A2_2D_COLLISION_PROSE_RE =
+  /\b(?:2D|two[- ]dimensional|glancing|oblique\s+collision|perpendicular\s+(?:paths?|directions?|velocit)|x-?component\s+of\s+momentum|y-?component\s+of\s+momentum|momentum\s+(?:components?|in\s+two\s+dimensions)|collision\s+at\s+(?:an\s+angle|right\s+angles)|deflected\s+at\s+\d)/i;
+
+function collectInspectableProse(item: IbInspectableItem): string {
+  return [
+    item.stem ?? "",
+    item.workedSolution ?? "",
+    ...(item.options ?? []).flatMap((o) => [
+      o.text ?? "",
+      o.distractorRationale ?? "",
+    ]),
+    ...(item.parts ?? []).flatMap((p) => [
+      p.prompt ?? "",
+      p.expectedAnswer ?? "",
+      ...(p.workingSteps ?? []),
+    ]),
+  ].join(" ");
+}
+
+/**
+ * Detects AQA 3.2.1 / retired 2016 particle classification (hadron/lepton/quark
+ * taxonomy) that is outside IB Physics 2025 (`physics-guide-2025.txt`).
+ * Preserves valid IB HL A.5 relativity problems mentioning cosmic-ray muons,
+ * pions, or kaons in time-dilation/length-contraction contexts.
+ */
+export function hasRetiredIbParticleClassification(
+  item: IbInspectableItem,
+): boolean {
+  if (item.id && IB_EXCLUDED_2016_ITEM_IDS.has(item.id)) {
+    return true;
+  }
+  const conceptId = (
+    item.conceptId ??
+    item.provenance?.conceptId ??
+    ""
+  ).trim().toLowerCase();
+  if (conceptId === "fundamental-particles-quarks-leptons") {
+    return true;
+  }
+  const prose = collectInspectableProse(item);
+  if (!prose.trim()) {
+    return false;
+  }
+  return IB_RETIRED_PARTICLE_CLASSIFICATION_RE.test(prose);
+}
+
+/**
+ * Detects IB Physics 2025 A.2 AHL-only quantitative 2D collisions/explosions
+ * (`physics-guide-2025.txt` p. 35) so 1D SL-core A.2 items promote cleanly to
+ * `["SL", "HL"]` while 2D collisions remain strictly `["HL"]`.
+ */
+export function isIbA2TwoDimensionalCollision(
+  item?: IbInspectableItem,
+): boolean {
+  if (!item) return false;
+  const archetype = resolveItemArchetype(item);
+  if (archetype === "al-xb-2d-momentum-p2-over-2m") {
+    return true;
+  }
+  const prose = collectInspectableProse(item);
+  if (!prose.trim()) {
+    return false;
+  }
+  return IB_A2_2D_COLLISION_PROSE_RE.test(prose);
+}
+
 /**
  * Returns `true` if `item` belongs to a retired IB 2016 topic or explicit 2025
  * Guide exclusion and must be excluded from the live IB public bank and
@@ -266,6 +372,10 @@ export function isExcludedFromIbPublicBank(
     (normalizedFamily && IB_EXCLUDED_2016_GHOST_FAMILIES.has(normalizedFamily)) ||
     (archetype && IB_EXCLUDED_2016_ARCHETYPES.has(archetype))
   ) {
+    return true;
+  }
+
+  if (hasRetiredIbParticleClassification(item)) {
     return true;
   }
 
@@ -325,6 +435,23 @@ function resolveSingleIbTagLevels(
     if (subLevels && subLevels.length === 1 && subLevels[0] === "HL") {
       return new Set<string>(["HL"]);
     }
+  }
+
+  // Pure-SL subtopics (11 subtopics with 0 AHL extensions in IB Physics 2025):
+  // always covered in BOTH SL and HL even when older v1/v2 shards used "HL" as
+  // a difficulty proxy.
+  if (tag.subtopicId && IB_SL_ONLY_SUBTOPIC_SET.has(tag.subtopicId)) {
+    return new Set<string>(["SL", "HL"]);
+  }
+
+  // A.2 Forces and momentum: quantitative 2D collisions/explosions are the ONLY
+  // AHL extension (`physics-guide-2025.txt` p. 35); all 1D SL-core A.2 items
+  // belong to BOTH SL and HL.
+  if (tag.subtopicId === "ib-a2-forces-momentum") {
+    if (isIbA2TwoDimensionalCollision(item)) {
+      return new Set<string>(["HL"]);
+    }
+    return new Set<string>(["SL", "HL"]);
   }
 
   // Cumulative IB HL rule: SL-core content is examined in BOTH SL and HL!
