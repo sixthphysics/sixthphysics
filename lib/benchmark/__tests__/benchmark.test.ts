@@ -418,6 +418,232 @@ describe("SixthPhysics-Bench v1.0 — Syllabus Alignment Checker", () => {
       "paper-marks-out-of-bounds",
     );
   });
+
+  it("rejects cosmology-hubble-law, hubbleConstantKmSMpc, AHL keys on IB SL, and expanded retired 2016 prose without false positives", () => {
+    // 1. cosmology-hubble-law concept & hubbleConstantKmSMpc retired on IB 2025 (even at HL)
+    const retiredCosmology = checkSyllabusAlignment({
+      id: "bad-ib-hubble",
+      syllabi: [
+        {
+          syllabus: "ib",
+          level: "HL",
+          topicId: "ib-theme-e",
+          subtopicId: "ib-e5-fusion-stars",
+        },
+      ],
+      conceptId: "cosmology-hubble-law",
+      format: "mcq",
+      totalMarks: 1,
+      scenarioSpec: { kind: "cosmological-redshift", hubbleConstantKmSMpc: 70 },
+      stem: "Using Hubble's law v = H_0 d, estimate the recession speed of a galaxy at 50 Mpc.",
+    });
+    expect(retiredCosmology.aligned).toBe(false);
+    expect(retiredCosmology.issues.map((i) => i.code)).toContain(
+      "retired-ib-2016-exclusion",
+    );
+
+    // 2. Missing AHL spec keys rejected at IB SL (C.1, C.3, C.5, D.1, D.2, E.1, E.2)
+    const ahlLeakSpecs: Array<{
+      label: string;
+      subtopicId: string;
+      topicId: string;
+      conceptId: string;
+      scenarioSpec: Record<string, unknown>;
+    }> = [
+      {
+        label: "C.1 phaseAngleRad",
+        topicId: "ib-theme-c",
+        subtopicId: "ib-c1-shm",
+        conceptId: "simple-harmonic-motion",
+        scenarioSpec: { kind: "mass-spring-shm", phaseAngleRad: 0.5 },
+      },
+      {
+        label: "C.1 non-zero initialPhaseRad on SHM",
+        topicId: "ib-theme-c",
+        subtopicId: "ib-c1-shm",
+        conceptId: "simple-harmonic-motion",
+        scenarioSpec: { kind: "kinematic-shm", initialPhaseRad: 0.785 },
+      },
+      {
+        label: "C.3 slitWidthM & linesPerMm",
+        topicId: "ib-theme-c",
+        subtopicId: "ib-c3-wave-phenomena",
+        conceptId: "double-slit-interference",
+        scenarioSpec: { kind: "double-slit", slitWidthM: 1e-4, linesPerMm: 300 },
+      },
+      {
+        label: "C.5 sourceSpeedMs",
+        topicId: "ib-theme-c",
+        subtopicId: "ib-c5-doppler-effect",
+        conceptId: "doppler-effect",
+        scenarioSpec: { kind: "doppler-effect", sourceSpeedMs: 40 },
+      },
+      {
+        label: "D.1 V_g / v_esc / v_orb",
+        topicId: "ib-theme-d",
+        subtopicId: "ib-d1-gravitational-fields",
+        conceptId: "gravitational-force-field",
+        scenarioSpec: {
+          kind: "circular-orbit-energy",
+          gravitationalPotentialJkg: -6.2e7,
+          escapeSpeedMs: 11200,
+          orbitalSpeedMs: 7900,
+        },
+      },
+      {
+        label: "D.2 electricPotentialV",
+        topicId: "ib-theme-d",
+        subtopicId: "ib-d2-electric-magnetic-fields",
+        conceptId: "electrostatic-coulomb-uniform-fields",
+        scenarioSpec: { electricPotentialV: 450 },
+      },
+      {
+        label: "E.1 bohrPrincipalN & r0M",
+        topicId: "ib-theme-e",
+        subtopicId: "ib-e1-structure-atom",
+        conceptId: "atomic-spectra-energy-levels",
+        scenarioSpec: { bohrPrincipalN: 3, r0M: 1.2e-15 },
+      },
+      {
+        label: "E.2 comptonAngleDeg",
+        topicId: "ib-theme-e",
+        subtopicId: "ib-e1-structure-atom",
+        conceptId: "atomic-spectra-energy-levels",
+        scenarioSpec: { comptonAngleDeg: 60 },
+      },
+    ];
+
+    for (const tc of ahlLeakSpecs) {
+      const res = checkSyllabusAlignment({
+        id: `sl-ahl-leak-${tc.label}`,
+        syllabi: [
+          {
+            syllabus: "ib",
+            level: "SL",
+            topicId: tc.topicId,
+            subtopicId: tc.subtopicId,
+          },
+        ],
+        conceptId: tc.conceptId,
+        format: "mcq",
+        totalMarks: 1,
+        scenarioSpec: tc.scenarioSpec,
+        stem: "Determine the target physical quantity.",
+      });
+      expect({ label: tc.label, aligned: res.aligned }).toEqual({
+        label: tc.label,
+        aligned: false,
+      });
+      expect(res.issues.map((i) => i.code)).toContain("level-leakage");
+    }
+
+    // 3. Expanded retired IB 2016 prose detection
+    const retiredProseCases: Array<{ label: string; stem: string }> = [
+      {
+        label: "polarization / Malus",
+        stem: "Polarized light passes through an analyzer at 40° obeying Malus's law.",
+      },
+      {
+        label: "Rayleigh 1.22 λ/b",
+        stem: "Calculate the angular limit of resolution θ = 1.22 λ/b using the Rayleigh criterion.",
+      },
+      {
+        label: "thin-film interference",
+        stem: "Oil on water produces bright thin-film interference fringes.",
+      },
+      {
+        label: "Heisenberg h/(4π)",
+        stem: "Use Δx Δp >= h/(4π) from the Heisenberg uncertainty principle.",
+      },
+      {
+        label: "Hubble / Cepheids / Jeans",
+        stem: "Cepheid variables and Hubble's constant are used alongside the Jeans mass criterion.",
+      },
+      {
+        label: "transformers / RMS / rectification",
+        stem: "A step-up transformer supplies 240 V rms voltage to a full-wave bridge rectifier.",
+      },
+      {
+        label: "weak nuclear force / quarks",
+        stem: "Beta decay proceeds via the weak nuclear force changing a down quark.",
+      },
+      {
+        label: "Young's modulus",
+        stem: "Determine Young's modulus from the linear region of the stress-strain graph.",
+      },
+      {
+        label: "banked curve",
+        stem: "A car rounds a banked curve of radius 45 m without slipping.",
+      },
+      {
+        label: "optical fibre / spherical mirror",
+        stem: "A ray enters a step-index optical fibre after reflecting from a concave mirror.",
+      },
+      {
+        label: "open-pipe end correction",
+        stem: "Include an end correction of 0.8 cm for the open pipe.",
+      },
+      {
+        label: "standing-wave fundamental frequency",
+        stem: "Calculate the fundamental frequency of a standing wave on a 1.0 m string.",
+      },
+      {
+        label: "standing-wave overtone",
+        stem: "Determine the wavelength of the first overtone in an open pipe.",
+      },
+    ];
+
+    for (const pc of retiredProseCases) {
+      const res = checkSyllabusAlignment({
+        id: `retired-prose-${pc.label}`,
+        syllabi: [
+          {
+            syllabus: "ib",
+            level: "HL",
+            topicId: "ib-theme-c",
+            subtopicId: "ib-c4-standing-waves-resonance",
+          },
+        ],
+        conceptId: "standing-waves-harmonics",
+        format: "mcq",
+        totalMarks: 1,
+        stem: pc.stem,
+      });
+      expect({ label: pc.label, aligned: res.aligned }).toEqual({
+        label: pc.label,
+        aligned: false,
+      });
+      expect(res.issues.map((i) => i.code)).toContain(
+        "retired-ib-2016-exclusion",
+      );
+    }
+
+    // 4. Zero false positives for "fundamental forces", "fundamental particles", "fundamental constants"
+    const safeFundamentalStems = [
+      "Compare the range of the strong nuclear force with other fundamental forces.",
+      "State the fundamental constants required from the IB Physics data booklet.",
+      "Express power in terms of fundamental SI units.",
+      "Calculate the first harmonic frequency of a standing wave on a string of length 0.80 m.",
+    ];
+    for (const stem of safeFundamentalStems) {
+      const res = checkSyllabusAlignment({
+        id: "safe-fundamental",
+        syllabi: [
+          {
+            syllabus: "ib",
+            level: "SL",
+            topicId: "ib-tools",
+            subtopicId: "ib-tools-measurement-uncertainties",
+          },
+        ],
+        conceptId: "si-units-dimensional-analysis",
+        format: "mcq",
+        totalMarks: 1,
+        stem,
+      });
+      expect(res.aligned).toBe(true);
+    }
+  });
 });
 
 describe("SixthPhysics-Bench v1.0 — End-to-End Rollout Evaluator (Positive & Adversarial)", () => {

@@ -14,6 +14,11 @@ import {
   ALEVEL_PAPER1_SUBTOPIC_IDS,
   ALEVEL_PAPER2_SUBTOPIC_IDS,
   AQA_EXCLUDED_CROSSBOARD_FAMILIES,
+  IB_DATA_BOOKLET_CONSTANTS,
+  IB_DATA_BOOKLET_REFERENCE_NOTES,
+  IB_EXCLUDED_2016_ARCHETYPES,
+  IB_HL_ONLY_ARCHETYPES,
+  IB_HL_ONLY_SUBTOPIC_IDS,
   MOCK_PAPER_PRESETS,
   PHYSICS_DOMAIN_IDS,
   STUDENT_PROGRESS_STORAGE_KEY,
@@ -21,6 +26,7 @@ import {
   SEED_FALLBACK_MANIFEST,
   advanceDailyStreak,
   assembleOfficialAlevelBlueprint,
+  assembleOfficialIbBlueprint,
   buildMockPaperSession,
   clearProgressState,
   computeOverallSyllabusMastery,
@@ -33,6 +39,8 @@ import {
   getFallbackQuestions,
   getMockPresetsForSyllabus,
   isAqaExcludedCrossboardRow,
+  isExcludedFromIbPublicBank,
+  isIbPaper1bEligible,
   isQuestionBookmarked,
   loadBankManifest,
   loadDomainChunk,
@@ -44,7 +52,9 @@ import {
   recordQuestionAttempt,
   resetBankClientCache,
   resolveEffectiveAlevelLevels,
+  resolveEffectiveIbLevels,
   resolveEffectiveNcukLevels,
+  resolveIbTier,
   sanitizePublicItemText,
   saveProgressState,
   scoreMockPaperSession,
@@ -57,6 +67,15 @@ import {
   type PublicQuestionIndexRow,
 } from "../index";
 import { ALEVEL_PHYSICS_SYLLABUS } from "@/lib/constants/syllabi/a-level-physics";
+import { IB_PHYSICS_SYLLABUS } from "@/lib/constants/syllabi/ib-physics";
+import {
+  EXPECTED_FROZEN_MANIFEST_SHA256 as IB_EXPECTED_MANIFEST_SHA256,
+  EXPECTED_TEST_JSONL_SHA256 as IB_EXPECTED_TEST_SHA256,
+  EXPECTED_VAL_JSONL_SHA256 as IB_EXPECTED_VAL_SHA256,
+  IB_V3_SHARD_SPECS,
+  parseBuildBankV3IbArgs,
+  passesIbCrossTagPurityGate,
+} from "../../../scripts/bank-generation/build-bank-v3-ib";
 import {
   ALEVEL_POLISH_SHARD_SPECS,
   EXPECTED_FROZEN_MANIFEST_SHA256 as POLISH_EXPECTED_MANIFEST_SHA256,
@@ -201,14 +220,18 @@ describe("SixthPhysics Static Web Bank, Loader, Mastery Store & Mock Builder", (
         typeof manifest.maxItemsPerFamily === "number" &&
         manifest.maxItemsPerFamily > 0
       ) {
-        const familyCounts = new Map<string, number>();
+        const perSyllabusFamilyCounts = new Map<string, number>();
         for (const row of manifest.items) {
-          familyCounts.set(
-            row.familyGroupKey,
-            (familyCounts.get(row.familyGroupKey) ?? 0) + 1,
-          );
+          const uniqueSyllabi = new Set(row.syllabi.map((tag) => tag.syllabus));
+          for (const syllabus of uniqueSyllabi) {
+            const key = `${syllabus}::${row.familyGroupKey}`;
+            perSyllabusFamilyCounts.set(
+              key,
+              (perSyllabusFamilyCounts.get(key) ?? 0) + 1,
+            );
+          }
         }
-        for (const count of familyCounts.values()) {
+        for (const count of perSyllabusFamilyCounts.values()) {
           expect(count).toBeLessThanOrEqual(manifest.maxItemsPerFamily);
         }
 
@@ -1956,16 +1979,23 @@ describe("SixthPhysics Static Web Bank, Loader, Mastery Store & Mock Builder", (
         }),
       ).toBe("Compute the higher harmonic wavelength.");
 
-      // 6. Reconcile Option 3.11 / IB HL adiabatic W_on = ΔU to AQA Q = ΔU + W (work BY gas)
+      // 6. Reconcile Option 3.11 / IB HL adiabatic W_on = ΔU to board-neutral Clausius Q = ΔU + W (work BY gas)
       const adiaWorked = sanitizePublicItemText(
         "(c) With Q = 0, W_on = ΔU = 1.09 × 10³ J.",
         { isAlevel: true, isNcuk: false },
       );
       expect(adiaWorked).toBe(
-        "(c) With Q = 0 and AQA sign convention Q = ΔU + W (work done by gas), −W = ΔU = 1.09 × 10³ J.",
+        "(c) With Q = 0 and the Clausius sign convention Q = ΔU + W (work done by gas), −W = ΔU = 1.09 × 10³ J.",
       );
       expect(
         sanitizePublicItemText(adiaWorked, { isAlevel: true, isNcuk: false }),
+      ).toBe(adiaWorked);
+      // Already-persisted AQA wording is neutralized cleanly for IB B.4 as well
+      expect(
+        sanitizePublicItemText(
+          "(c) With Q = 0 and AQA sign convention Q = ΔU + W (work done by gas), −W = ΔU = 1.09 × 10³ J.",
+          { isIb: true, isAlevel: true, isNcuk: false },
+        ),
       ).toBe(adiaWorked);
       const adiaStep = sanitizePublicItemText(
         "W_on = ΔU = (3/2)(P_B V_B − P_A V_A) = 1.09 × 10³ J.",
@@ -2114,6 +2144,358 @@ describe("SixthPhysics Static Web Bank, Loader, Mastery Store & Mock Builder", (
       expect(sanitizedMillikan.workedSolution).toContain("4.00 \\times 10^{3}");
       expect(sanitizedMillikan.workedSolution).toContain("4.2\\%");
       expect(sanitizedMillikan.markScheme[0].criterion).toContain("5\\%");
+    });
+
+    it("enforces IB Physics 2025 cumulative HL levels, 2016 ghost exclusion, D.3 zero-clamp/IB prose sanitizer, per-syllabus cap balancing, and build-bank-v3-ib locks", () => {
+      // 1. IB HL-only subtopics & cumulative HL resolution (SL-core items appear in BOTH SL and HL, including E.4 Fission!)
+      expect(IB_HL_ONLY_SUBTOPIC_IDS).toEqual([
+        "ib-a4-rigid-body-mechanics",
+        "ib-a5-galilean-special-relativity",
+        "ib-b4-thermodynamics",
+        "ib-d4-induction",
+        "ib-e2-quantum-physics",
+      ]);
+      const slFissionLevels = resolveEffectiveIbLevels({
+        syllabus: "ib",
+        level: "SL",
+        topicId: "ib-theme-e",
+        subtopicId: "ib-e4-fission",
+      });
+      expect([...slFissionLevels].sort()).toEqual(["HL", "SL"]);
+      expect(
+        resolveIbTier({
+          syllabus: "ib",
+          level: "SL",
+          topicId: "ib-theme-e",
+          subtopicId: "ib-e4-fission",
+        }),
+      ).toBe("SL");
+
+      // HL-only subtopic mis-tagged SL still resolves strictly to HL
+      const hlOnlyGuard = resolveEffectiveIbLevels({
+        syllabus: "ib",
+        level: "SL",
+        topicId: "ib-theme-a",
+        subtopicId: "ib-a4-rigid-body-mechanics",
+      });
+      expect([...hlOnlyGuard]).toEqual(["HL"]);
+
+      // D.1 circular-orbit-velocity-and-kepler mis-tagged SL resolves strictly to HL
+      expect(IB_HL_ONLY_ARCHETYPES.has("circular-orbit-velocity-and-kepler")).toBe(
+        true,
+      );
+      const orbitLevels = resolveEffectiveIbLevels({
+        syllabi: [
+          {
+            syllabus: "ib",
+            level: "SL",
+            topicId: "ib-theme-d",
+            subtopicId: "ib-d1-gravitational-fields",
+          },
+        ],
+        familyGroupKey:
+          "gravitational-potential-orbits::circular-orbit-velocity-and-kepler",
+      });
+      expect([...orbitLevels]).toEqual(["HL"]);
+
+      // 2. Retired 2016 ghost exclusions (archetypes + end-correction pipes + both-moving Doppler)
+      for (const ghost of [
+        "cosmological-redshift-hubble-expansion",
+        "standing-string-tension-linear-density",
+        "planetary-exterior-interior-field",
+        "step-index-fiber-modal-dispersion-pulse-delay",
+        "step-index-fiber-acceptance-angle-aperture",
+        "banked-curve-design-and-friction",
+        "isobaric-isochoric-open-first-law",
+      ]) {
+        expect(IB_EXCLUDED_2016_ARCHETYPES.has(ghost)).toBe(true);
+        expect(
+          isExcludedFromIbPublicBank({ familyGroupKey: `concept::${ghost}` }),
+        ).toBe(true);
+      }
+      expect(
+        isExcludedFromIbPublicBank({
+          familyGroupKey: "standing-waves-harmonics::standing-open-pipe-harmonics",
+          scenarioSpec: { endCorrectionM: 0.015 },
+        }),
+      ).toBe(true);
+      expect(
+        isExcludedFromIbPublicBank({
+          familyGroupKey: "standing-waves-harmonics::standing-open-pipe-harmonics",
+          scenarioSpec: { endCorrectionM: 0 },
+        }),
+      ).toBe(false);
+      expect(
+        isExcludedFromIbPublicBank({
+          familyGroupKey: "doppler-effect::doppler-moving-observer-relative-motion",
+          scenarioSpec: { sourceSpeedMs: 12, observerSpeedMs: 8 },
+        }),
+      ).toBe(true);
+      expect(
+        isExcludedFromIbPublicBank({
+          familyGroupKey: "doppler-effect::doppler-moving-observer-relative-motion",
+          scenarioSpec: { sourceSpeedMs: 0, observerSpeedMs: 15 },
+        }),
+      ).toBe(false);
+
+      // 3. Paper 1B eligibility
+      expect(
+        isIbPaper1bEligible({
+          syllabi: [
+            {
+              syllabus: "ib",
+              level: "SL",
+              topicId: "ib-tools",
+              subtopicId: "ib-tools-measurement-uncertainties",
+            },
+          ],
+          format: "structured",
+          familyGroupKey: "uncertainties::error-bar-slope",
+          visualFamily: "graphs",
+          chunkKey: "graphs",
+          questionStyle: "experimental",
+        }),
+      ).toBe(true);
+
+      // 4. Sanitizer repairs: D.3 `(0 × v × B)` & `(0 × B)`, `isIb` scrubs, standing-wave terms, grammar typos (0 .katex-error & idempotent!)
+      const d3ZeroText =
+        "The magnetic force is F = qvB = (0 × 5.60 × 10⁶ × 0.350) N and radius r = mv / (0 × 0.350) m with v = √(2 × 0 × 2400 / 0).";
+      const d3Clean = sanitizePublicItemText(d3ZeroText, {
+        isIb: true,
+        verifiedQuantities: { chargeC: 1.6e-19, massKg: 1.67e-27 },
+      });
+      expect(d3Clean).not.toContain("(0 ×");
+      expect(d3Clean).not.toContain("× 0 ×");
+      expect(d3Clean).toContain("(1.60 × 10⁻¹⁹ × 5.60 × 10⁶ × 0.350)");
+      expect(d3Clean).toContain("/ (1.60 × 10⁻¹⁹ × 0.350)");
+      expect(d3Clean).toContain("√(2 × 1.60 × 10⁻¹⁹ × 2400 / 1.67 × 10⁻²⁷)");
+      expect(
+        sanitizePublicItemText(d3Clean, {
+          isIb: true,
+          verifiedQuantities: { chargeC: 1.6e-19, massKg: 1.67e-27 },
+        }),
+      ).toBe(d3Clean);
+
+      const ibProseDirty =
+        "On a physics Required Practical bench, stationary a detector whose the two probes captures fringes, Taking g = 9.8 m s⁻² and finding the fundamental frequency and first overtone (In NCUK/A-Level notation, w = λD / s where w is fringe spacing and s is slit separation.). Keep lowercase, taking care.";
+      const ibProseClean = sanitizePublicItemText(ibProseDirty, {
+        isIb: true,
+        isNcuk: false,
+      });
+      expect(ibProseClean).toContain("a physics laboratory bench");
+      expect(ibProseClean).not.toContain("Required Practical");
+      expect(ibProseClean).not.toContain("NCUK/A-Level notation");
+      expect(ibProseClean).toContain("a stationary detector whose two probes capture fringes. Taking g = 9.8");
+      expect(ibProseClean).toContain("first-harmonic frequency and next higher harmonic");
+      expect(ibProseClean).toContain("Keep lowercase, taking care.");
+      expect(
+        sanitizePublicItemText(ibProseClean, { isIb: true, isNcuk: false }),
+      ).toBe(ibProseClean);
+      expect(
+        renderToStaticMarkup(
+          React.createElement(MathText, { text: `${d3Clean} ${ibProseClean}` }),
+        ),
+      ).not.toContain("katex-error");
+
+      // 5. Per-syllabus family-cap balancing: split g=9.8 (IB) vs g=9.81 (A-Level/NCUK) families each get up to 12!
+      const makeRecord = (
+        id: string,
+        family: string,
+        format: "mcq" | "structured",
+        syllabi: PublicBankItem["syllabi"],
+      ) => ({
+        chunkKey: "mechanics" as const,
+        item: {
+          id,
+          syllabi,
+          format,
+          difficulty: "standard" as const,
+          visualFamily: "mechanics",
+          stem: `Stem ${id}`,
+          workedSolution: `Solution ${id}`,
+          markScheme: [{ code: "A1", criterion: "ok", marks: format === "mcq" ? 1 : 5 }],
+          totalMarks: format === "mcq" ? 1 : 5,
+          conceptId: "kinematics-suvat",
+          familyGroupKey: family,
+        },
+      });
+
+      const splitRecords = [
+        ...Array.from({ length: 15 }, (_, i) =>
+          makeRecord(`ib-g98-${i}`, "kinematics-suvat::vertical-freefall", i < 9 ? "mcq" : "structured", [
+            { syllabus: "ib", level: "SL", topicId: "ib-theme-a", subtopicId: "ib-a1-kinematics" },
+          ]),
+        ),
+        ...Array.from({ length: 15 }, (_, i) =>
+          makeRecord(`al-g981-${i}`, "kinematics-suvat::vertical-freefall", i < 9 ? "mcq" : "structured", [
+            { syllabus: "alevel", level: "Y12", topicId: "alevel-sec4-mechanics-materials", subtopicId: "alevel-3-4-1-force-energy-momentum" },
+            { syllabus: "ncuk", level: "IFY-S1", topicId: "ncuk-ac2", subtopicId: "ncuk-ac2-1" },
+          ]),
+        ),
+        ...Array.from({ length: 20 }, (_, i) =>
+          makeRecord(`shared-all3-${i}`, "waves::shared-family", i < 12 ? "mcq" : "structured", [
+            { syllabus: "ib", level: "SL", topicId: "ib-theme-c", subtopicId: "ib-c2-wave-model" },
+            { syllabus: "alevel", level: "Y12", topicId: "alevel-sec3-waves", subtopicId: "alevel-3-3-1-progressive-stationary-waves" },
+            { syllabus: "ncuk", level: "IFY-S2", topicId: "ncuk-ac6", subtopicId: "ncuk-ac6-2" },
+          ]),
+        ),
+      ];
+      const capped = capAndInterleaveRecords(splitRecords, 12);
+      const ibSplitCount = capped.filter(
+        (r) =>
+          r.item.familyGroupKey === "kinematics-suvat::vertical-freefall" &&
+          r.item.syllabi.some((t) => t.syllabus === "ib"),
+      ).length;
+      const alSplitCount = capped.filter(
+        (r) =>
+          r.item.familyGroupKey === "kinematics-suvat::vertical-freefall" &&
+          r.item.syllabi.some((t) => t.syllabus === "alevel"),
+      ).length;
+      const sharedTotalCount = capped.filter(
+        (r) => r.item.familyGroupKey === "waves::shared-family",
+      ).length;
+      expect(ibSplitCount).toBe(12);
+      expect(alSplitCount).toBe(12);
+      expect(sharedTotalCount).toBe(12);
+
+      // 6. IB 2025 syllabus & Data Booklet constants checks
+      const slPaper2 = IB_PHYSICS_SYLLABUS.papers.find(
+        (p) => p.paperId === "ib-sl-paper-2",
+      );
+      expect(slPaper2?.maxMarks).toBe(55);
+      const subE5 = IB_PHYSICS_SYLLABUS.topics
+        .find((t) => t.id === "ib-theme-e")!
+        .subtopics.find((s) => s.id === "ib-e5-fusion-stars")!;
+      expect(subE5.hlExtensions).toBeUndefined();
+      expect(subE5.canonicalConcepts).not.toContain("cosmology-hubble-law");
+      expect(subE5.equations.every((eq) => eq.level === "SL")).toBe(true);
+      expect(
+        IB_DATA_BOOKLET_CONSTANTS.some((c) => c.name.includes("Solar constant")),
+      ).toBe(true);
+      expect(
+        IB_DATA_BOOKLET_REFERENCE_NOTES.some(
+          (n) => n.id === "ib-2025-si-prefixes",
+        ),
+      ).toBe(true);
+
+      // 7. Official IB mock blueprint assembly check
+      const ibOfficialPresets = getMockPresetsForSyllabus("ib").filter((p) =>
+        p.id.endsWith("-official"),
+      );
+      expect(ibOfficialPresets).toHaveLength(6);
+      const dummyAssembled = assembleOfficialIbBlueprint(
+        SEED_FALLBACK_MANIFEST.items.filter((r) =>
+          r.syllabi.some((t) => t.syllabus === "ib"),
+        ),
+        "ib-sl-paper1-official",
+        () => 0.42,
+      );
+      expect(dummyAssembled.orderedRows.length).toBeGreaterThan(0);
+
+      // 8. build-bank-v3-ib SHA-256 locks, CLI parser, placeholder specs, and purity gate
+      expect(IB_EXPECTED_MANIFEST_SHA256).toBe(
+        "0a0d1bc071c8250107864a4dc7db44575c4d8e5f1c56978ade15b64f124c4c67",
+      );
+      expect(IB_EXPECTED_VAL_SHA256).toBe(
+        "a094cab46b48ea1c08300ed172fc13d8660a0a1cc5fe1021e273552d1ac6c846",
+      );
+      expect(IB_EXPECTED_TEST_SHA256).toBe(
+        "fd6888e53f0c98ccd0b5f792e1f6bf223f6067ef400b270dd2cb9463310b1252",
+      );
+      expect(
+        IB_V3_SHARD_SPECS.map((s) => ({
+          shardId: s.shardId,
+          baseSeed: s.baseSeed,
+        })),
+      ).toEqual([
+        { shardId: "ib-v3-core-ab-tools", baseSeed: 81_000_000 },
+        { shardId: "ib-v3-core-cde", baseSeed: 82_000_000 },
+        { shardId: "ib-v3-partial-complete", baseSeed: 83_000_000 },
+      ]);
+      // Zero-end-correction prose phrasings must NOT be falsely excluded when verifiedQuantities is absent
+      expect(
+        isExcludedFromIbPublicBank({
+          familyGroupKey: "standing-waves-harmonics::standing-open-pipe-harmonics",
+          stem: "A resonance tube of length 0.9 m vibrates at n = 5 (end correction negligible).",
+          workedSolution: "f_n = nv / (2L).",
+        }),
+      ).toBe(false);
+      expect(
+        isExcludedFromIbPublicBank({
+          familyGroupKey: "standing-waves-harmonics::standing-closed-pipe-odd-harmonics",
+          stem: "A Kundt tube of length 0.28 m (negligible end correction) resonates at n = 5.",
+          workedSolution: "λ_n = 4L / n.",
+        }),
+      ).toBe(false);
+      expect(
+        isExcludedFromIbPublicBank({
+          familyGroupKey: "standing-waves-harmonics::standing-closed-pipe-odd-harmonics",
+          stem: "A quartz tube of length 0.85 m, ignoring end correction, resonates at n = 5.",
+          workedSolution: "λ_n = 4L / n.",
+        }),
+      ).toBe(false);
+      const parsedIbArgs = parseBuildBankV3IbArgs([
+        "--source-dir",
+        "dataset/sixthphysics-bank",
+        "--out-dir",
+        "/tmp/dry-ib-v3",
+      ]);
+      expect(parsedIbArgs.outDir).toBe("/tmp/dry-ib-v3");
+      const mockItemBase = {
+        schemaVersion: "sixthphysics-bank-item/1.0.0" as const,
+        id: "purity-check-1",
+        familyGroupKey: "circuits::check",
+        syllabi: [
+          {
+            syllabus: "alevel" as const,
+            level: "Y12",
+            topicId: "alevel-sec5-electricity",
+            subtopicId: "alevel-3-5-1-current-electricity",
+          },
+        ],
+        format: "mcq" as const,
+        difficulty: "standard" as const,
+        visualFamily: "circuits",
+        stem: "A filament lamp draws 0.40 A at 6.0 V.",
+        workedSolution: "R = V / I = 15 Ω.",
+        markScheme: [{ code: "A1", criterion: "15 Ω", marks: 1 }],
+        totalMarks: 1,
+        verifiedQuantities: { resistanceOhm: 15 },
+        provenance: {
+          domain: "circuits" as const,
+          conceptId: "ohms-law-iv-characteristics",
+          templateArchetype: "ncuk-component-iv-curve-characteristic",
+          familyGroupKey: "circuits::check",
+          seed: 1,
+          shardId: "ncuk-v3-ac4",
+          generatorModel: "test",
+          solverId: "test",
+          stemFingerprint: "fp",
+          split: "train" as const,
+          createdAt: "2026-11-22T00:00:00.000Z",
+        },
+      };
+      const targetIbTag = {
+        syllabus: "ib" as const,
+        level: "SL",
+        topicId: "ib-theme-b",
+        subtopicId: "ib-b5-current-circuits",
+      };
+      expect(passesIbCrossTagPurityGate(mockItemBase, {}, targetIbTag)).toBe(true);
+      expect(
+        passesIbCrossTagPurityGate(
+          { ...mockItemBase, stem: "A semiconductor diode conducts above 0.6 V." },
+          {},
+          targetIbTag,
+        ),
+      ).toBe(false);
+      expect(
+        passesIbCrossTagPurityGate(
+          { ...mockItemBase, stem: "Using g = 9.81 m s⁻², find the weight." },
+          {},
+          targetIbTag,
+        ),
+      ).toBe(false);
     });
   });
 });

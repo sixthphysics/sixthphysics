@@ -1,7 +1,14 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MathText, renderLatexToHtml } from '@/components/sixthphysics/math-text';
+import { IB_PHYSICS_SYLLABUS } from '@/lib/constants/syllabi';
 import {
   ALEVEL_OPTION_SUBTOPIC_IDS,
   ALEVEL_PAPER1_SUBTOPIC_IDS,
   ALEVEL_PAPER2_SUBTOPIC_IDS,
+  IB_DATA_BOOKLET_CONSTANTS,
+  IB_DATA_BOOKLET_REFERENCE_NOTES,
+  IB_HL_ONLY_SUBTOPIC_IDS,
   buildDefaultPaperTitle,
   buildExamPaperDraft,
   buildExamPaperDraftFromSession,
@@ -15,6 +22,7 @@ import {
   getExamPaperPresetsForSyllabus,
   getFallbackManifest,
   getSyllabusExamMetadata,
+  isIbPaper1bEligible,
   moveQuestionInDraft,
   removeQuestionFromDraft,
   selectBookletEquationsForPaper,
@@ -614,5 +622,354 @@ describe('pdf-paper generator logic', () => {
     expect(elecGroups[0].topicCode).toBe('3.13');
     expect(elecGroups[0].equations.some((eq) => eq.latex.includes('A_{\\text{OL}}'))).toBe(true);
     expect(elecGroups[0].equations.some((eq) => eq.latex.includes('f_0 = \\frac{1}{2\\pi\\sqrt{LC}}'))).toBe(true);
+  });
+
+  it('exposes all 6 official IB Physics 2025 PDF presets, cover metadata, Paper 1B swap isolation, official durations, and full IB Data Booklet coverage with 0 KaTeX errors', () => {
+    const ibPresets = getExamPaperPresetsForSyllabus('ib');
+    const sl1 = ibPresets.find((p) => p.id === 'ib-sl-paper1-official');
+    const hl1 = ibPresets.find((p) => p.id === 'ib-hl-paper1-official');
+    const sl1b = ibPresets.find((p) => p.id === 'ib-sl-paper1b-official');
+    const hl1b = ibPresets.find((p) => p.id === 'ib-hl-paper1b-official');
+    const sl2 = ibPresets.find((p) => p.id === 'ib-sl-paper2-official');
+    const hl2 = ibPresets.find((p) => p.id === 'ib-hl-paper2-official');
+
+    expect(sl1).toMatchObject({
+      formatMode: 'mixed',
+      level: 'SL',
+      mcqCount: 25,
+      structuredCount: 4,
+      targetTotalMarks: 45,
+      durationMinutes: 90,
+    });
+    expect(hl1).toMatchObject({
+      formatMode: 'mixed',
+      level: 'HL',
+      mcqCount: 40,
+      structuredCount: 4,
+      targetTotalMarks: 60,
+      durationMinutes: 120,
+    });
+    expect(sl1b).toMatchObject({
+      formatMode: 'structured',
+      level: 'SL',
+      mcqCount: 0,
+      structuredCount: 4,
+      targetTotalMarks: 20,
+      durationMinutes: 45,
+    });
+    expect(hl1b).toMatchObject({
+      formatMode: 'structured',
+      level: 'HL',
+      mcqCount: 0,
+      structuredCount: 4,
+      targetTotalMarks: 20,
+      durationMinutes: 45,
+    });
+    expect(sl2).toMatchObject({
+      formatMode: 'structured',
+      level: 'SL',
+      mcqCount: 0,
+      structuredCount: 10,
+      targetTotalMarks: 55,
+      durationMinutes: 90,
+    });
+    expect(hl2).toMatchObject({
+      formatMode: 'structured',
+      level: 'HL',
+      mcqCount: 0,
+      structuredCount: 16,
+      targetTotalMarks: 90,
+      durationMinutes: 150,
+    });
+
+    // Official IB cover metadata checks
+    const sl1Meta = getSyllabusExamMetadata(
+      'ib',
+      'SL',
+      { mcqCount: 25, structuredCount: 4, totalMarks: 45 },
+      true,
+      'ib-sl-paper1-official'
+    );
+    expect(sl1Meta.materials).toContain('A calculator is required for this paper.');
+    expect(sl1Meta.materials).toContain('Physics data booklet (2025)');
+    expect(sl1Meta.sectionATitle).toBe('Section A (Paper 1A — Multiple Choice)');
+    expect(sl1Meta.sectionBTitle).toBe('Section B (Paper 1B — Data-Based & Experimental)');
+    expect(
+      sl1Meta.instructions.some((line) =>
+        line.includes('Paper 1A and Paper 1B are to be completed together without interruption')
+      )
+    ).toBe(true);
+    expect(
+      sl1Meta.instructions.some((line) =>
+        line.includes('No marks are deducted for incorrect answers')
+      )
+    ).toBe(true);
+
+    const sl2Meta = getSyllabusExamMetadata(
+      'ib',
+      'SL',
+      { mcqCount: 0, structuredCount: 10, totalMarks: 55 },
+      true,
+      'ib-sl-paper2-official'
+    );
+    expect(sl2Meta.specSubtitle).toContain('55 marks');
+    expect(sl2Meta.specSubtitle).toContain('1 hour 30 minutes');
+
+    // Synthetic full IB 2025 bank including ghosts & HL-only v_orbital traps
+    const ibRows: PublicQuestionIndexRow[] = [];
+    const ibSpecs: Array<{
+      topicId: string;
+      subtopicId: string;
+      level: 'SL' | 'HL';
+      chunkKey: PublicQuestionIndexRow['chunkKey'];
+    }> = [
+      { topicId: 'ib-tools', subtopicId: 'ib-tools-measurement-uncertainties', level: 'SL', chunkKey: 'graphs' },
+      { topicId: 'ib-theme-a', subtopicId: 'ib-a1-kinematics', level: 'SL', chunkKey: 'mechanics' },
+      { topicId: 'ib-theme-a', subtopicId: 'ib-a2-forces-momentum', level: 'SL', chunkKey: 'mechanics' },
+      { topicId: 'ib-theme-a', subtopicId: 'ib-a3-work-energy-power', level: 'SL', chunkKey: 'mechanics' },
+      { topicId: 'ib-theme-a', subtopicId: 'ib-a4-rigid-body-mechanics', level: 'HL', chunkKey: 'mechanics' },
+      { topicId: 'ib-theme-a', subtopicId: 'ib-a5-galilean-special-relativity', level: 'HL', chunkKey: 'quantum-nuclear' },
+      { topicId: 'ib-theme-b', subtopicId: 'ib-b1-thermal-energy-transfers', level: 'SL', chunkKey: 'thermal' },
+      { topicId: 'ib-theme-b', subtopicId: 'ib-b4-thermodynamics', level: 'HL', chunkKey: 'thermal' },
+      { topicId: 'ib-theme-b', subtopicId: 'ib-b5-current-circuits', level: 'SL', chunkKey: 'circuits' },
+      { topicId: 'ib-theme-c', subtopicId: 'ib-c1-shm', level: 'SL', chunkKey: 'optics-shm' },
+      { topicId: 'ib-theme-c', subtopicId: 'ib-c3-wave-phenomena', level: 'SL', chunkKey: 'waves' },
+      { topicId: 'ib-theme-d', subtopicId: 'ib-d1-gravitational-fields', level: 'SL', chunkKey: 'grav-astro' },
+      { topicId: 'ib-theme-d', subtopicId: 'ib-d2-electric-magnetic-fields', level: 'SL', chunkKey: 'fields' },
+      { topicId: 'ib-theme-d', subtopicId: 'ib-d4-induction', level: 'HL', chunkKey: 'em-induction' },
+      { topicId: 'ib-theme-e', subtopicId: 'ib-e2-quantum-physics', level: 'HL', chunkKey: 'quantum-nuclear' },
+      { topicId: 'ib-theme-e', subtopicId: 'ib-e3-radioactive-decay', level: 'SL', chunkKey: 'quantum-nuclear' },
+      { topicId: 'ib-theme-e', subtopicId: 'ib-e4-fission', level: 'SL', chunkKey: 'quantum-nuclear' },
+      { topicId: 'ib-theme-e', subtopicId: 'ib-e5-fusion-stars', level: 'SL', chunkKey: 'grav-astro' },
+    ];
+    let seq = 0;
+    for (const spec of ibSpecs) {
+      for (let i = 0; i < 4; i += 1) {
+        seq += 1;
+        ibRows.push({
+          id: `ib-syn-m-${seq}`,
+          syllabi: [{ syllabus: 'ib', level: spec.level, topicId: spec.topicId, subtopicId: spec.subtopicId }],
+          format: 'mcq',
+          difficulty: 'standard',
+          visualFamily: spec.chunkKey,
+          totalMarks: 1,
+          hasSvg: true,
+          chunkKey: spec.chunkKey,
+          conceptId: spec.subtopicId,
+          familyGroupKey: `ib-fam-m-${spec.subtopicId}-${seq}`,
+          questionStyle: i % 2 === 0 ? 'qualitative' : 'calculation',
+        });
+      }
+      for (const mk of [4, 5, 6]) {
+        seq += 1;
+        ibRows.push({
+          id: `ib-syn-s-${seq}`,
+          syllabi: [{ syllabus: 'ib', level: spec.level, topicId: spec.topicId, subtopicId: spec.subtopicId }],
+          format: 'structured',
+          difficulty: 'standard',
+          visualFamily: spec.chunkKey,
+          totalMarks: mk,
+          hasSvg: true,
+          chunkKey: spec.chunkKey,
+          conceptId: spec.subtopicId,
+          familyGroupKey: `ib-fam-s-${spec.subtopicId}-${seq}`,
+          questionStyle: spec.topicId === 'ib-tools' ? 'experimental' : 'calculation',
+        });
+      }
+    }
+    // Add extra Paper 1B experimental items for swap isolation verification
+    for (let i = 0; i < 4; i += 1) {
+      seq += 1;
+      ibRows.push({
+        id: `ib-syn-p1b-extra-${i}`,
+        syllabi: [
+          {
+            syllabus: 'ib',
+            level: 'SL',
+            topicId: 'ib-tools',
+            subtopicId: 'ib-tools-measurement-uncertainties',
+          },
+        ],
+        format: 'structured',
+        difficulty: 'standard',
+        visualFamily: 'graphs',
+        totalMarks: i === 0 ? 4 : i === 3 ? 6 : 5,
+        hasSvg: true,
+        chunkKey: 'graphs',
+        conceptId: 'uncertainties-error-propagation',
+        familyGroupKey: `ib-paper1b-error-bar-${i}`,
+        questionStyle: 'experimental',
+      });
+    }
+    // Inject retired 2016 ghost + HL-only v_orbital mis-tagged SL to confirm hard guards
+    ibRows.push(
+      {
+        id: 'ib-ghost-hubble',
+        syllabi: [{ syllabus: 'ib', level: 'SL', topicId: 'ib-theme-e', subtopicId: 'ib-e5-fusion-stars' }],
+        format: 'mcq',
+        difficulty: 'standard',
+        visualFamily: 'grav-astro',
+        totalMarks: 1,
+        hasSvg: false,
+        chunkKey: 'grav-astro',
+        conceptId: 'cosmology-hubble-law',
+        familyGroupKey: 'cosmology-hubble-law::cosmological-redshift-hubble-expansion',
+      },
+      {
+        id: 'ib-hl-vorb-trap',
+        syllabi: [{ syllabus: 'ib', level: 'SL', topicId: 'ib-theme-d', subtopicId: 'ib-d1-gravitational-fields' }],
+        format: 'mcq',
+        difficulty: 'standard',
+        visualFamily: 'grav-astro',
+        totalMarks: 1,
+        hasSvg: false,
+        chunkKey: 'grav-astro',
+        conceptId: 'gravitational-potential-orbits',
+        familyGroupKey: 'gravitational-potential-orbits::circular-orbit-velocity-and-kepler',
+      }
+    );
+
+    const ibManifest: PublicBankManifest = buildPublicBankManifest(
+      ibRows,
+      '2026-11-22T00:00:00.000Z'
+    );
+
+    // SL Paper 1 (1A + 1B): enforces SL even when called with level 'HL', 45 marks, 90 min, 0 ghosts, 0 HL subtopics
+    const sl1Draft = buildExamPaperDraft(ibManifest, {
+      syllabus: 'ib',
+      level: 'HL',
+      presetId: 'ib-sl-paper1-official',
+      formatMode: 'mixed',
+      mcqCount: 25,
+      structuredCount: 4,
+      difficultyMix: 'exam-mix',
+      seed: 2025,
+    });
+    expect(sl1Draft.level).toBe('SL');
+    expect(sl1Draft.durationMinutes).toBe(90);
+    expect(sl1Draft.mcqRows).toHaveLength(25);
+    expect(sl1Draft.structuredRows).toHaveLength(4);
+    expect(sl1Draft.totalMarks).toBe(45);
+    expect(sl1Draft.questionRows.every((r) => r.id !== 'ib-ghost-hubble' && r.id !== 'ib-hl-vorb-trap')).toBe(true);
+    expect(
+      sl1Draft.questionRows.every((r) =>
+        r.syllabi.every((t) => !IB_HL_ONLY_SUBTOPIC_IDS.includes(t.subtopicId ?? ''))
+      )
+    ).toBe(true);
+    expect(sl1Draft.structuredRows.every((r) => isIbPaper1bEligible(r))).toBe(true);
+
+    // Swapping a Paper 1B slot on ib-sl-paper1-official keeps Paper 1B eligibility AND preserves 90 min duration!
+    const p1bIdx = sl1Draft.questionRows.findIndex((r) => r.format === 'structured');
+    expect(p1bIdx).toBeGreaterThanOrEqual(0);
+    const swappedP1 = swapQuestionInDraft(ibManifest, sl1Draft, p1bIdx, 999);
+    expect(swappedP1).not.toBeNull();
+    expect(swappedP1!.durationMinutes).toBe(90);
+    expect(isIbPaper1bEligible(swappedP1!.questionRows[p1bIdx])).toBe(true);
+    const removedP1 = removeQuestionFromDraft(sl1Draft, 0);
+    expect(removedP1.durationMinutes).toBe(90);
+
+    // HL Paper 1 (1A + 1B): cumulative HL, 40 MCQ + 4 P1B = 60 marks, 120 min
+    const hl1Draft = buildExamPaperDraft(ibManifest, {
+      syllabus: 'ib',
+      level: 'SL',
+      presetId: 'ib-hl-paper1-official',
+      formatMode: 'mixed',
+      mcqCount: 40,
+      structuredCount: 4,
+      difficultyMix: 'exam-mix',
+      seed: 2025,
+    });
+    expect(hl1Draft.level).toBe('HL');
+    expect(hl1Draft.durationMinutes).toBe(120);
+    expect(hl1Draft.mcqRows).toHaveLength(40);
+    expect(hl1Draft.structuredRows).toHaveLength(4);
+    expect(hl1Draft.totalMarks).toBe(60);
+
+    // SL Paper 2 (55m, 90 min) & HL Paper 2 (90m, 150 min)
+    const sl2Draft = buildExamPaperDraft(ibManifest, {
+      syllabus: 'ib',
+      level: 'HL',
+      presetId: 'ib-sl-paper2-official',
+      formatMode: 'structured',
+      mcqCount: 0,
+      structuredCount: 10,
+      difficultyMix: 'exam-mix',
+      seed: 2025,
+    });
+    expect(sl2Draft.level).toBe('SL');
+    expect(sl2Draft.durationMinutes).toBe(90);
+    expect(sl2Draft.totalMarks).toBe(55);
+
+    const hl2Draft = buildExamPaperDraft(ibManifest, {
+      syllabus: 'ib',
+      level: 'SL',
+      presetId: 'ib-hl-paper2-official',
+      formatMode: 'structured',
+      mcqCount: 0,
+      structuredCount: 16,
+      difficultyMix: 'exam-mix',
+      seed: 2025,
+    });
+    expect(hl2Draft.level).toBe('HL');
+    expect(hl2Draft.durationMinutes).toBe(150);
+    expect(hl2Draft.totalMarks).toBe(90);
+
+    // IB Data Booklet round-robin coverage: full IB HL paper prints A.1-E.5 without truncation
+    const allIbTopicIds = IB_PHYSICS_SYLLABUS.topics.map((t) => t.id);
+    const fullIbBooklet = selectBookletEquationsForPaper('ib', 'HL', allIbTopicIds);
+    const allPrintedIds = new Set(
+      fullIbBooklet.flatMap((g) => g.equations.map((eq) => eq.id))
+    );
+    for (const requiredEqId of [
+      'ib-a2-weight',
+      'ib-a4-rot-suvat-avg',
+      'ib-b1-kelvin',
+      'ib-b3-combined-gas',
+      'ib-b4-delta-u',
+      'ib-b5-series-parallel-iv',
+      'ib-b5-cell-emf',
+      'ib-c1-hl-kinematics-energy',
+      'ib-d1-hl-potential-orbits',
+      'ib-d2-hl-potential',
+      'ib-e2-compton',
+      'ib-e5-parallax-luminosity',
+    ]) {
+      expect(allPrintedIds.has(requiredEqId)).toBe(true);
+    }
+    expect(allPrintedIds.has('ib-b5-emf-divider')).toBe(false);
+    expect(allPrintedIds.has('ib-e2-heisenberg')).toBe(false);
+    expect(allPrintedIds.has('ib-e5-hl-cosmology')).toBe(false);
+
+    // Tight cap (5) on Theme A HL round-robins across all 5 subtopics A.1..A.5!
+    const cappedThemeA = selectBookletEquationsForPaper('ib', 'HL', ['ib-theme-a'], 5);
+    expect(cappedThemeA).toHaveLength(1);
+    const subPrefixes = new Set(
+      cappedThemeA[0].equations.map((eq) => eq.id.split('-').slice(0, 2).join('-'))
+    );
+    expect(subPrefixes).toEqual(new Set(['ib-a1', 'ib-a2', 'ib-a3', 'ib-a4', 'ib-a5']));
+
+    // 0 .katex-error across EVERY IB equation, IB constant, and IB reference note!
+    for (const topic of IB_PHYSICS_SYLLABUS.topics) {
+      for (const sub of topic.subtopics) {
+        for (const eq of sub.equations) {
+          expect(renderLatexToHtml(eq.latex)).not.toContain('katex-error');
+        }
+      }
+    }
+    for (const constant of IB_DATA_BOOKLET_CONSTANTS) {
+      expect(renderLatexToHtml(constant.symbolLatex)).not.toContain('katex-error');
+      const renderedVal = renderToStaticMarkup(
+        React.createElement(MathText, {
+          text: `${constant.valueText} ${constant.siUnit}`,
+        })
+      );
+      expect(renderedVal).not.toContain('katex-error');
+    }
+    for (const note of IB_DATA_BOOKLET_REFERENCE_NOTES) {
+      const renderedNote = renderToStaticMarkup(
+        React.createElement(MathText, { text: note.summary })
+      );
+      expect(renderedNote).not.toContain('katex-error');
+    }
   });
 });

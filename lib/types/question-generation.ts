@@ -2,48 +2,42 @@
  * Core types and interfaces for the AI Question Generation Pipeline
  */
 
-// IB Physics Subtopics - Current curriculum (2016+) - All 28 official subtopics
+// IB Physics Subtopics - Official IB Physics 2025 curriculum (First assessment May 2025)
+// 5 Themes, 24 official subtopics (2016 Option Topics / Paper 3 eliminated)
 export enum IBPhysicsSubtopic {
   // Theme A: Space, time and motion
-  KINEMATICS = 'kinematics',
-  FORCES_MOMENTUM = 'forces-momentum',
-  WORK_ENERGY_POWER = 'work-energy-power',
-  RIGID_BODY_MECHANICS = 'rigid-body-mechanics', // HL only
-  GALILEAN_SPECIAL_RELATIVITY = 'galilean-special-relativity', // HL only
-  
+  KINEMATICS = 'kinematics', // A.1 (SL + HL)
+  FORCES_MOMENTUM = 'forces-momentum', // A.2 (SL + HL)
+  WORK_ENERGY_POWER = 'work-energy-power', // A.3 (SL + HL)
+  RIGID_BODY_MECHANICS = 'rigid-body-mechanics', // A.4 (HL only)
+  GALILEAN_SPECIAL_RELATIVITY = 'galilean-special-relativity', // A.5 (HL only)
+
   // Theme B: The particulate nature of matter
-  THERMAL_ENERGY_TRANSFERS = 'thermal-energy-transfers',
-  GREENHOUSE_EFFECT = 'greenhouse-effect',
-  GAS_LAWS = 'gas-laws',
-  CURRENT_CIRCUITS = 'current-circuits',
-  THERMODYNAMICS = 'thermodynamics', // HL only
-  
+  THERMAL_ENERGY_TRANSFERS = 'thermal-energy-transfers', // B.1 (SL + HL)
+  GREENHOUSE_EFFECT = 'greenhouse-effect', // B.2 (SL + HL)
+  GAS_LAWS = 'gas-laws', // B.3 (SL + HL)
+  THERMODYNAMICS = 'thermodynamics', // B.4 (HL only)
+  CURRENT_CIRCUITS = 'current-circuits', // B.5 (SL + HL)
+
   // Theme C: Wave behaviour
-  SIMPLE_HARMONIC_MOTION = 'simple-harmonic-motion',
-  WAVE_MODEL = 'wave-model',
-  WAVE_PHENOMENA = 'wave-phenomena',
-  STANDING_WAVES_RESONANCE = 'standing-waves-resonance',
-  DOPPLER_EFFECT = 'doppler-effect',
-  
+  SIMPLE_HARMONIC_MOTION = 'simple-harmonic-motion', // C.1 (SL + AHL)
+  WAVE_MODEL = 'wave-model', // C.2 (SL + HL)
+  WAVE_PHENOMENA = 'wave-phenomena', // C.3 (SL + AHL)
+  STANDING_WAVES_RESONANCE = 'standing-waves-resonance', // C.4 (SL + HL)
+  DOPPLER_EFFECT = 'doppler-effect', // C.5 (SL + AHL)
+
   // Theme D: Fields
-  GRAVITATIONAL_FIELDS = 'gravitational-fields',
-  ELECTRIC_MAGNETIC_FIELDS = 'electric-magnetic-fields',
-  MOTION_ELECTROMAGNETIC_FIELDS = 'motion-electromagnetic-fields',
-  INDUCTION = 'induction', // HL only
-  
+  GRAVITATIONAL_FIELDS = 'gravitational-fields', // D.1 (SL + AHL)
+  ELECTRIC_MAGNETIC_FIELDS = 'electric-magnetic-fields', // D.2 (SL + AHL)
+  MOTION_ELECTROMAGNETIC_FIELDS = 'motion-electromagnetic-fields', // D.3 (SL + HL)
+  INDUCTION = 'induction', // D.4 (HL only)
+
   // Theme E: Nuclear and quantum physics
-  STRUCTURE_ATOM = 'structure-atom',
-  RADIOACTIVE_DECAY = 'radioactive-decay',
-  FISSION = 'fission',
-  FUSION_STARS = 'fusion-stars',
-  QUANTUM_PHYSICS = 'quantum-physics', // HL only
-  
-  // Additional Option Topics (to reach 28 total)
-  RELATIVITY = 'relativity', // Option A
-  ENGINEERING_PHYSICS = 'engineering-physics', // Option B
-  IMAGING = 'imaging', // Option C
-  ASTROPHYSICS = 'astrophysics', // Option D
-  PARTICLE_PHYSICS = 'particle-physics' // Option E
+  STRUCTURE_ATOM = 'structure-atom', // E.1 (SL + AHL)
+  QUANTUM_PHYSICS = 'quantum-physics', // E.2 (HL only)
+  RADIOACTIVE_DECAY = 'radioactive-decay', // E.3 (SL + AHL)
+  FISSION = 'fission', // E.4 (SL + HL)
+  FUSION_STARS = 'fusion-stars', // E.5 (SL + HL; no AHL)
 }
 
 // Question difficulty levels
@@ -140,11 +134,17 @@ export interface ValidationWarning {
   suggestion?: string;
 }
 
+export interface ModelErrorContext {
+  topic?: IBPhysicsSubtopic;
+  stage?: string;
+  [key: string]: unknown;
+}
+
 export interface ModelError extends Error {
   type: 'llama_failure' | 'openrouter_failure' | 'openrouter_timeout' | 'openrouter_api_error' | 'openrouter_network_error' | 'validation_failure' | 'api_limit' | 'configuration_error';
   message: string;
   timestamp: Date;
-  context: Record<string, any>;
+  context: ModelErrorContext;
   retryable: boolean;
 }
 
@@ -213,14 +213,14 @@ export interface FallbackResponse {
 export class ModelErrorImpl extends Error implements ModelError {
   public readonly type: 'llama_failure' | 'openrouter_failure' | 'openrouter_timeout' | 'openrouter_api_error' | 'openrouter_network_error' | 'validation_failure' | 'api_limit' | 'configuration_error';
   public readonly timestamp: Date;
-  public readonly context: Record<string, any>;
+  public readonly context: ModelErrorContext;
   public readonly retryable: boolean;
 
   constructor(details: {
     type: 'llama_failure' | 'openrouter_failure' | 'openrouter_timeout' | 'openrouter_api_error' | 'openrouter_network_error' | 'validation_failure' | 'api_limit' | 'configuration_error';
     message: string;
     timestamp: Date;
-    context: Record<string, any>;
+    context: ModelErrorContext;
     retryable: boolean;
   }) {
     super(details.message);
@@ -236,7 +236,7 @@ export class ModelErrorImpl extends Error implements ModelError {
 export function createModelError(details: {
   type: 'llama_failure' | 'openrouter_failure' | 'openrouter_timeout' | 'openrouter_api_error' | 'openrouter_network_error' | 'validation_failure' | 'api_limit' | 'configuration_error';
   message: string;
-  context?: Record<string, any>;
+  context?: ModelErrorContext;
   retryable?: boolean;
 }): ModelError {
   return new ModelErrorImpl({

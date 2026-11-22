@@ -22,7 +22,7 @@ interface TopicSelectorProps {
   questionType?: "multiple-choice" | "long-answer"
 }
 
-export function TopicSelector({ value, onValueChange, disabled, questionType = "multiple-choice" }: TopicSelectorProps) {
+export function TopicSelector({ value, onValueChange, disabled }: TopicSelectorProps) {
   const [availableTopics, setAvailableTopics] = useState<Topic[]>([])
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set())
 
@@ -31,11 +31,6 @@ export function TopicSelector({ value, onValueChange, disabled, questionType = "
     
     Object.entries(TOPIC_CATEGORIES).forEach(([categoryKey, subtopics]) => {
       const categoryName = THEME_NAMES[categoryKey as keyof typeof THEME_NAMES]
-      
-      // Skip option topics for multiple choice questions
-      if (questionType === "multiple-choice" && categoryKey === "OPTION_TOPICS") {
-        return
-      }
       
       subtopics.forEach(subtopic => {
         topics.push({
@@ -47,7 +42,7 @@ export function TopicSelector({ value, onValueChange, disabled, questionType = "
     })
     
     setAvailableTopics(topics)
-  }, [questionType])
+  }, [])
 
   useEffect(() => {
     // Initialize with static topics from constants
@@ -77,11 +72,6 @@ export function TopicSelector({ value, onValueChange, disabled, questionType = "
           <SelectContent className="max-h-[60vh]">
             {Object.entries(TOPIC_CATEGORIES).map(([categoryKey, subtopics]) => {
               const categoryName = THEME_NAMES[categoryKey as keyof typeof THEME_NAMES]
-
-              // Skip option topics for multiple choice questions
-              if (questionType === "multiple-choice" && categoryKey === "OPTION_TOPICS") {
-                return null
-              }
 
               return (
                 <div key={categoryKey}>
@@ -125,11 +115,6 @@ export function TopicSelector({ value, onValueChange, disabled, questionType = "
           <SelectContent className="max-h-[400px]">
             {Object.entries(TOPIC_CATEGORIES).map(([categoryKey, subtopics]) => {
               const categoryName = THEME_NAMES[categoryKey as keyof typeof THEME_NAMES]
-
-              // Skip option topics for multiple choice questions
-              if (questionType === "multiple-choice" && categoryKey === "OPTION_TOPICS") {
-                return null
-              }
 
               return (
                 <div key={categoryKey}>

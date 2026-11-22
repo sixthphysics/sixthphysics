@@ -112,9 +112,29 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
     }
   );
 
-  it('keeps IB, A-Level, and NCUK gravity conventions distinct in SEO badges', () => {
+  it('keeps IB, A-Level, and NCUK gravity conventions distinct in SEO badges and reflects IB 2025 Paper 1B & SL Paper 2 55-mark specs', () => {
     expect(SYLLABUS_SEO_CONFIGS.ib.gravityBadge).toContain('9.8');
     expect(SYLLABUS_SEO_CONFIGS.alevel.gravityBadge).toContain('9.81');
     expect(SYLLABUS_SEO_CONFIGS.ncuk.gravityBadge).toContain('9.81');
+
+    const ibCfg = SYLLABUS_SEO_CONFIGS.ib;
+    expect(ibCfg.metaTitle).toContain('Paper 1A, 1B & Paper 2');
+    expect(ibCfg.description).toContain('Paper 1B');
+    expect(ibCfg.description).toContain('55 marks SL');
+    expect(ibCfg.heroSummary).toContain('Paper 1B');
+    expect(ibCfg.keywords.some((k) => k.includes('Paper 1B'))).toBe(true);
+    expect(ibCfg.faqs.some((f) => f.answer.includes('Paper 1B'))).toBe(true);
+    expect(ibCfg.defaultCounts.countsByLevel.HL).toBeGreaterThanOrEqual(
+      ibCfg.defaultCounts.countsByLevel.SL
+    );
+
+    const ibHtml = renderToStaticMarkup(
+      React.createElement(SyllabusLandingPage, {
+        syllabus: 'ib',
+        counts: ibCfg.defaultCounts,
+      })
+    );
+    expect(ibHtml).toContain('55 marks');
+    expect(ibHtml).toContain('combined (1A+1B)');
   });
 });

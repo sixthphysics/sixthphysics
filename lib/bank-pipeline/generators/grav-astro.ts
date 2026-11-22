@@ -5429,17 +5429,13 @@ function buildCosmologicalRedshiftItem(
   _rng: SeededRng,
   generatorModel: string,
 ): CandidateQuestionInput {
-  // Cosmic scale factor R/R_0 = 1/(1+z) is strictly IB HL only!
-  const isScaleFactorVariant =
-    format === "mcq" ? variantIndex % 4 === 3 : variantIndex % 2 === 1;
-
+  // IB Physics 2025 retired quantitative cosmology / cosmic scale factor
+  // (legacy 2016 Option D), so cosmology-hubble-law maps to UK A-Level
+  // Option 3.9 (structured) and NCUK IFY (MCQ & structured).
   const syllabi = resolveSyllabiTags({
     conceptId: "cosmology-hubble-law",
     format,
     variantIndex,
-    ibHlOnly: true,
-    excludeAlevel: isScaleFactorVariant,
-    excludeNcuk: isScaleFactorVariant,
   });
 
   const ctx =
@@ -5448,18 +5444,16 @@ function buildCosmologicalRedshiftItem(
         GALAXY_CONTEXTS.length
     ];
   const restNm = ctx.restNm;
-  const zValues = isScaleFactorVariant
-    ? [0.12, 0.16, 0.2, 0.25, 0.32, 0.4, 0.5, 0.6]
-    : [0.018, 0.025, 0.032, 0.04, 0.05, 0.064, 0.08, 0.095, 0.11, 0.14];
+  const zValues = [
+    0.018, 0.025, 0.032, 0.04, 0.05, 0.064, 0.08, 0.095, 0.11, 0.14,
+  ];
   const rawZ = perturbCycle(
     zValues[(variantIndex * 5) % zValues.length],
     variantIndex,
     zValues.length,
     0.037,
   );
-  const zTarget = isScaleFactorVariant
-    ? Math.min(0.82, rawZ)
-    : Math.min(0.26, rawZ);
+  const zTarget = Math.min(0.26, rawZ);
   const obsNm = Number((restNm * (1 + zTarget)).toFixed(2));
   const hasAlevel = syllabi.some((s) => s.syllabus === "alevel");
   const h0Values = [66, 67.4, 68, 69.5, 70, 71.5, 72, 73.5, 74];
@@ -5479,79 +5473,9 @@ function buildCosmologicalRedshiftItem(
   };
   const sol = solveGravAstroScenario(spec);
   const q = sol.quantities;
-  const difficulty = pickDifficulty(variantIndex, isScaleFactorVariant ? "higher" : "balanced");
+  const difficulty = pickDifficulty(variantIndex, "balanced");
 
   if (format === "mcq") {
-    if (isScaleFactorVariant) {
-      // IB HL ONLY: cosmic scale factor R_emission / R_0 = 1 / (1 + z)
-      const truth = q.scaleFactorRatioEmissionToNow;
-      const stems = [
-        `Light from the ${ctx.line} (laboratory rest wavelength ${fmtGiven(restNm, "nm")}) in a ${ctx.galaxy} is observed at Earth with wavelength ${fmtGiven(obsNm, "nm")} in a universe with Hubble parameter H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}. What was the ratio R / R₀ of the cosmic scale factor R when the light was emitted to its present-day value R₀?`,
-        `Spectroscopy of a ${ctx.galaxy} detects the ${ctx.line} shifted from its rest value ${fmtGiven(restNm, "nm")} to ${fmtGiven(obsNm, "nm")} (H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}). Calculate the emission-to-present cosmic scale-factor ratio R / R₀.`,
-        `When photons of the ${ctx.line} (λ₀ = ${fmtGiven(restNm, "nm")}) left a ${ctx.galaxy}, the universe had scale factor R; today (scale factor R₀, H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}) those photons arrive at ${fmtGiven(obsNm, "nm")}. Determine R / R₀.`,
-        `Determine the ratio R / R₀ of the cosmic scale factor at emission to its value today for a ${ctx.galaxy} whose ${ctx.line} shifts from ${fmtGiven(restNm, "nm")} to ${fmtGiven(obsNm, "nm")} (H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}).`,
-      ];
-      const options = buildNumericMcqOptions(truth, "", [
-        {
-          value: q.scaleFactorRatioNowToEmission,
-          rationale: "Calculates R₀ / R = 1 + z (present-to-emission ratio) instead of R / R₀ = 1 / (1 + z).",
-        },
-        {
-          value: Math.max(0.05, 1 - q.redshiftZ),
-          rationale: "Approximates 1 / (1 + z) linearly as 1 − z instead of evaluating the exact reciprocal.",
-        },
-        {
-          value: q.redshiftZ,
-          rationale: "Stops after calculating redshift z = Δλ / λ₀ without relating z to R / R₀ = 1 / (1 + z).",
-        },
-        {
-          value: q.redshiftZ / (1 + q.redshiftZ),
-          rationale: "Computes Δλ / λ_obs = z / (1 + z) instead of λ₀ / λ_obs = 1 / (1 + z).",
-        },
-      ]);
-      return {
-        id,
-        conceptId: "cosmology-hubble-law",
-        templateArchetype: "cosmological-redshift-hubble-expansion",
-        seed,
-        syllabi,
-        format: "mcq",
-        difficulty,
-        domain: "grav-astro",
-        scenarioSpec: spec as unknown as Record<string, unknown>,
-        hiddenQuantities: [
-          "redshiftZ",
-          "deltaWavelengthNm",
-          "scaleFactorRatioEmissionToNow",
-          "scaleFactorRatioNowToEmission",
-          "recessionSpeedKmS",
-          "distanceMpc",
-        ],
-        requiredGivens: [
-          { name: "restWavelengthM", value: restNm * 1e-9, unit: "m", source: "stem" },
-          { name: "observedWavelengthM", value: obsNm * 1e-9, unit: "m", source: "stem" },
-          { name: "hubbleConstantKmSMpc", value: hubbleConstantKmSMpc, source: "stem" },
-        ],
-        targetQuantityKey: "scaleFactorRatioEmissionToNow",
-        questionPlan: buildDigitFreePlan(
-          "Determine ratio of cosmic scale factor at photon emission to present scale factor from spectral wavelengths",
-          "mcq",
-        ),
-        stem: pickTemplate(stems, variantIndex, 1),
-        options,
-        workedSolution: `Since 1 + z = R₀ / R = λ_obs / λ₀, the emission-to-present scale-factor ratio is R / R₀ = λ₀ / λ_obs = ${fmtGiven(restNm)} / ${fmtGiven(obsNm)} = ${fmt3sf(truth)}.`,
-        markScheme: [
-          {
-            code: "A1",
-            criterion: `Uses z = R₀/R − 1 => R/R₀ = λ₀/λ_obs = ${fmt3sf(truth)}.`,
-            marks: 1,
-          },
-        ],
-        totalMarks: 1,
-        generatorModel,
-      };
-    }
-
     const mode = variantIndex % 3;
     if (mode === 0) {
       // distanceMpc = (z c_kms) / H0
@@ -5755,99 +5679,16 @@ function buildCosmologicalRedshiftItem(
     };
   }
 
-  // Structured Paper 2 (6 marks)
-  if (isScaleFactorVariant) {
-    // IB HL only: redshiftZ -> scaleFactorRatioEmissionToNow -> distanceMpc
-    const sfStructStems = [
-      `In the optical spectrum of a ${ctx.galaxy}, the ${ctx.line} of rest wavelength ${fmtGiven(restNm, "nm")} is observed at wavelength ${fmtGiven(obsNm, "nm")}. Take c = 3.00 × 10⁸ m s⁻¹ and H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
-      `Spectroscopic data from a ${ctx.galaxy} show the ${ctx.line} shifted from laboratory wavelength ${fmtGiven(restNm, "nm")} to ${fmtGiven(obsNm, "nm")} in a universe with H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")} and c = 3.00 × 10⁸ m s⁻¹.`,
-      `Photons from the ${ctx.line} (λ₀ = ${fmtGiven(restNm, "nm")}) emitted by a ${ctx.galaxy} arrive at Earth with wavelength ${fmtGiven(obsNm, "nm")}. Use c = 3.00 × 10⁸ m s⁻¹ and H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
-      `An extragalactic spectrograph records the ${ctx.line} of a ${ctx.galaxy} at ${fmtGiven(obsNm, "nm")} compared with rest wavelength ${fmtGiven(restNm, "nm")} (c = 3.00 × 10⁸ m s⁻¹, H₀ = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}).`,
-    ];
-    return {
-      id,
-      conceptId: "cosmology-hubble-law",
-      templateArchetype: "cosmological-redshift-hubble-expansion",
-      seed,
-      syllabi,
-      format: "structured",
-      difficulty: "higher",
-      domain: "grav-astro",
-      scenarioSpec: spec as unknown as Record<string, unknown>,
-      hiddenQuantities: [
-        "redshiftZ",
-        "deltaWavelengthNm",
-        "scaleFactorRatioEmissionToNow",
-        "scaleFactorRatioNowToEmission",
-        "recessionSpeedKmS",
-        "distanceMpc",
-      ],
-      requiredGivens: [
-        { name: "restWavelengthM", value: restNm * 1e-9, unit: "m", source: "stem" },
-        { name: "observedWavelengthM", value: obsNm * 1e-9, unit: "m", source: "stem" },
-        { name: "hubbleConstantKmSMpc", value: hubbleConstantKmSMpc, source: "stem" },
-      ],
-      questionPlan: buildDigitFreePlan(
-        "Connect observed spectral shift to cosmological redshift, cosmic scale-factor ratio, and Hubble distance",
-        "structured",
-        ["calculate-cosmological-redshift", "determine-emission-scale-factor-ratio", "estimate-galactic-distance"],
-      ),
-      stem: pickTemplate(sfStructStems, variantIndex),
-      parts: [
-        {
-          partId: "a",
-          prompt: `Calculate the cosmological redshift z of the galaxy.`,
-          marks: 2,
-          targetQuantityKey: "redshiftZ",
-          expectedAnswer: fmt3sf(q.redshiftZ),
-          workingSteps: [
-            `z = (λ_obs − λ₀) / λ₀ = (${fmtGiven(obsNm)} − ${fmtGiven(restNm)}) / ${fmtGiven(restNm)} = ${fmt3sf(q.redshiftZ)}.`,
-          ],
-        },
-        {
-          partId: "b",
-          prompt: `Determine the ratio R / R₀ of the cosmic scale factor at the time of emission to the cosmic scale factor today.`,
-          marks: 2,
-          dependsOnPartIds: ["a"],
-          targetQuantityKey: "scaleFactorRatioEmissionToNow",
-          expectedAnswer: fmt3sf(q.scaleFactorRatioEmissionToNow),
-          workingSteps: [
-            `From z = R₀ / R − 1, R / R₀ = 1 / (1 + z) = 1 / (1 + ${fmt3sf(q.redshiftZ)}) = ${fmt3sf(q.scaleFactorRatioEmissionToNow)}.`,
-          ],
-        },
-        {
-          partId: "c",
-          prompt: `Using v ≈ z c and Hubble's law, estimate the distance to the galaxy in Mpc.`,
-          marks: 2,
-          dependsOnPartIds: ["a"],
-          targetQuantityKey: "distanceMpc",
-          expectedAnswer: fmt3sf(q.distanceMpc, "Mpc"),
-          workingSteps: [
-            `v ≈ z c = ${fmt3sf(q.recessionSpeedKmS, "km s⁻¹")}.`,
-            `d = v / H₀ = ${fmt3sf(q.recessionSpeedKmS)} / ${fmtGiven(hubbleConstantKmSMpc)} = ${fmt3sf(q.distanceMpc, "Mpc")}.`,
-          ],
-        },
-      ],
-      workedSolution: `(a) z = Δλ / λ₀ = ${fmt3sf(q.redshiftZ)}. (b) Scale-factor ratio R / R₀ = 1 / (1 + z) = ${fmt3sf(q.scaleFactorRatioEmissionToNow)}. (c) Using v ≈ zc = ${fmt3sf(q.recessionSpeedKmS, "km s⁻¹")}, Hubble's law gives d = v / H₀ = ${fmt3sf(q.distanceMpc, "Mpc")}.`,
-      markScheme: [
-        { code: "M1", partId: "a", criterion: "Applies z = (λ_obs − λ₀) / λ₀.", marks: 1 },
-        { code: "A1", partId: "a", criterion: `Obtains z = ${fmt3sf(q.redshiftZ)}.`, marks: 1 },
-        { code: "M1", partId: "b", criterion: "Applies z = R₀/R − 1 so R/R₀ = 1 / (1 + z).", marks: 1 },
-        { code: "A1", partId: "b", criterion: `Obtains R / R₀ = ${fmt3sf(q.scaleFactorRatioEmissionToNow)}.`, marks: 1 },
-        { code: "M1", partId: "c", criterion: "Applies v = zc and d = v / H₀.", marks: 1 },
-        { code: "A1", partId: "c", criterion: `Obtains d = ${fmt3sf(q.distanceMpc, "Mpc")}.`, marks: 1 },
-      ],
-      totalMarks: 6,
-      generatorModel,
-    };
-  }
-
-  // Cross-syllabus (IB HL + A-Level Y13 + NCUK IFY): redshiftZ -> recessionSpeedKmS -> distanceMpc
+  // Structured (A-Level Y13 Option 3.9 + NCUK IFY): redshiftZ -> recessionSpeedKmS -> distanceMpc
   const hubStructStems = [
     `A ${ctx.galaxy} is observed spectroscopically. The ${ctx.line}, which has rest wavelength ${fmtGiven(restNm, "nm")} in the laboratory, appears at observed wavelength ${fmtGiven(obsNm, "nm")}. Take c = 3.00 × 10⁸ m s⁻¹ and ${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
     `During a redshift sky survey (${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}), astronomers measure the ${ctx.line} of a ${ctx.galaxy} at ${fmtGiven(obsNm, "nm")}, compared with laboratory reference wavelength ${fmtGiven(restNm, "nm")} (c = 3.00 × 10⁸ m s⁻¹).`,
     `Light collected from a receding ${ctx.galaxy} reveals the ${ctx.line} shifted from λ₀ = ${fmtGiven(restNm, "nm")} to λ_obs = ${fmtGiven(obsNm, "nm")}. Use c = 3.00 × 10⁸ m s⁻¹ and Hubble constant ${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
     `The spectral comparison plot for a ${ctx.galaxy} shows the ${ctx.line} (rest wavelength ${fmtGiven(restNm, "nm")}) displaced to ${fmtGiven(obsNm, "nm")}. Take c = 3.00 × 10⁸ m s⁻¹ and ${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
+    `In the optical spectrum of a ${ctx.galaxy}, the ${ctx.line} of rest wavelength ${fmtGiven(restNm, "nm")} is observed at wavelength ${fmtGiven(obsNm, "nm")}. Take c = 3.00 × 10⁸ m s⁻¹ and ${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
+    `Spectroscopic data from a ${ctx.galaxy} show the ${ctx.line} shifted from laboratory wavelength ${fmtGiven(restNm, "nm")} to ${fmtGiven(obsNm, "nm")} in a universe with ${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")} and c = 3.00 × 10⁸ m s⁻¹.`,
+    `Photons from the ${ctx.line} (λ₀ = ${fmtGiven(restNm, "nm")}) emitted by a ${ctx.galaxy} arrive at Earth with wavelength ${fmtGiven(obsNm, "nm")}. Use c = 3.00 × 10⁸ m s⁻¹ and ${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}.`,
+    `An extragalactic spectrograph records the ${ctx.line} of a ${ctx.galaxy} at ${fmtGiven(obsNm, "nm")} compared with rest wavelength ${fmtGiven(restNm, "nm")} (c = 3.00 × 10⁸ m s⁻¹, ${hSymbol} = ${fmtGiven(hubbleConstantKmSMpc, "km s⁻¹ Mpc⁻¹")}).`,
   ];
   return {
     id,

@@ -25,6 +25,21 @@ export interface SyllabusLandingPageProps {
   counts: SyllabusSeoCounts;
 }
 
+function formatPaperDurationLabel(paper: {
+  paperId: string;
+  durationMinutes: number;
+}): string {
+  if (
+    paper.paperId === 'ib-sl-paper-1a' ||
+    paper.paperId === 'ib-sl-paper-1b' ||
+    paper.paperId === 'ib-hl-paper-1a' ||
+    paper.paperId === 'ib-hl-paper-1b'
+  ) {
+    return `${paper.durationMinutes} min combined (1A+1B)`;
+  }
+  return `${paper.durationMinutes} min`;
+}
+
 export function SyllabusLandingPage({
   syllabus,
   counts,
@@ -344,7 +359,7 @@ export function SyllabusLandingPage({
                       {paper.title}
                     </h3>
                     <span className="font-mono text-[12px] font-bold text-[var(--sp-accent-ink)]">
-                      {paper.durationMinutes} min · {paper.maxMarks} marks ·{' '}
+                      {formatPaperDurationLabel(paper)} · {paper.maxMarks} marks ·{' '}
                       {paper.weightingPercent}%
                     </span>
                   </div>

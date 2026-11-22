@@ -109,6 +109,9 @@ import { ALEVEL_OPTIONS_ASTROMED_PLUGINS } from "@/lib/visuals/alevel-options-as
 import { ALEVEL_OPTIONS_ENG_ELEC_PLUGINS } from "@/lib/visuals/alevel-options-eng-elec";
 import { ALEVEL_OPTIONS_GAPS_PLUGINS } from "@/lib/visuals/alevel-options-gaps";
 import { ALEVEL_PRACTICALS_PLUGINS } from "@/lib/visuals/alevel-practicals";
+import { IB_CORE_AB_TOOLS_PLUGINS } from "@/lib/visuals/ib-core-ab-tools";
+import { IB_CORE_CDE_PLUGINS } from "@/lib/visuals/ib-core-cde";
+import { IB_PARTIAL_COMPLETE_PLUGINS } from "@/lib/visuals/ib-partial-complete";
 import { NCUK_AC4_PLUGINS } from "@/lib/visuals/ncuk-ac4";
 import { NCUK_QUAL_EXAM_PLUGINS } from "@/lib/visuals/ncuk-conceptual";
 import { NCUK_STATICS_FLUIDS_PLUGINS } from "@/lib/visuals/ncuk-statics-fluids";
@@ -2073,6 +2076,12 @@ export const ALEVEL_V3_DOMAIN_PLUGINS: readonly DomainKindPlugin[] = [
   ...ALEVEL_CROSSBOARD_PLUGINS,
 ];
 
+export const IB_V3_DOMAIN_PLUGINS: readonly DomainKindPlugin[] = [
+  ...IB_CORE_AB_TOOLS_PLUGINS,
+  ...IB_CORE_CDE_PLUGINS,
+  ...IB_PARTIAL_COMPLETE_PLUGINS,
+];
+
 /**
  * Attaches deterministic per-kind scenario plugins onto their corresponding
  * registered domain adapters without adding new top-level domains.
@@ -2288,6 +2297,7 @@ export function resetDomainRegistryToDefaults(): void {
   registerDomainAdapter(buildPureCalculationAdapter());
   registerDomainKindPlugins(NCUK_V3_DOMAIN_PLUGINS);
   registerDomainKindPlugins(ALEVEL_V3_DOMAIN_PLUGINS);
+  registerDomainKindPlugins(IB_V3_DOMAIN_PLUGINS);
 }
 
 export function hasDomainAdapter(domain: string): domain is PhysicsDomainId {

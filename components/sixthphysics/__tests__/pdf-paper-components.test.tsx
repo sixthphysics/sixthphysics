@@ -2,7 +2,9 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ExamPaperSheet } from '@/components/sixthphysics/exam-paper-sheet';
 import { PdfPaperStudio } from '@/components/sixthphysics/pdf-paper-studio';
+import { QuestionCard } from '@/components/sixthphysics/question-card';
 import { TopNav } from '@/components/sixthphysics/top-nav';
+import { TopicRail } from '@/components/sixthphysics/topic-rail';
 import {
   buildExamPaperDraft,
   createDefaultExamPaperOptions,
@@ -371,5 +373,206 @@ describe('ExamPaperSheet and PdfPaperStudio components', () => {
     );
     expect(navHtml).toContain('PDF');
     expect(navHtml).toContain('paper');
+  });
+
+  it('renders official IB 2025 Paper 1 (1A + 1B) cover materials, Section B Paper 1B header, IB Data Booklet notes, TopicRail HL badges, and QuestionCard SL/HL tier pills', () => {
+    const ibMcq: PublicBankItem = {
+      id: 'ib-p1a-q1',
+      syllabi: [
+        {
+          syllabus: 'ib',
+          level: 'SL',
+          topicId: 'ib-theme-a',
+          subtopicId: 'ib-a2-forces-momentum',
+        },
+      ],
+      format: 'mcq',
+      difficulty: 'standard',
+      visualFamily: 'mechanics',
+      stem: 'A 2.0 kg block rests on a horizontal table (g = 9.8 m s⁻²). What is its weight?',
+      options: [
+        { label: 'A', text: '19.6 N', isCorrect: true },
+        { label: 'B', text: '9.8 N', isCorrect: false },
+        { label: 'C', text: '2.0 N', isCorrect: false },
+        { label: 'D', text: '4.9 N', isCorrect: false },
+      ],
+      correctOptionIndex: 0,
+      workedSolution: 'F_g = mg = 2.0 × 9.8 = 19.6 N.',
+      markScheme: [{ code: 'A1', criterion: '19.6 N', marks: 1 }],
+      totalMarks: 1,
+      conceptId: 'newtonian-dynamics-friction',
+      familyGroupKey: 'mechanics::ib-p1a-q1',
+    };
+    const ibP1b: PublicBankItem = {
+      id: 'ib-p1b-q1',
+      syllabi: [
+        {
+          syllabus: 'ib',
+          level: 'SL',
+          topicId: 'ib-tools',
+          subtopicId: 'ib-tools-measurement-uncertainties',
+        },
+      ],
+      format: 'structured',
+      difficulty: 'standard',
+      visualFamily: 'graphs',
+      stem: 'A student plots T² against L with error bars.',
+      parts: [
+        {
+          partId: 'a',
+          prompt: 'Determine the percentage uncertainty in the gradient.',
+          marks: 3,
+          expectedAnswer: '5.0%',
+          workingSteps: ['(m_max - m_min) / (2 m_best) = 5.0%.'],
+        },
+      ],
+      workedSolution: 'Half-range of max/min worst-fit slopes gives 5.0%.',
+      markScheme: [{ partId: 'a', code: 'A1', criterion: '5.0%', marks: 3 }],
+      totalMarks: 3,
+      conceptId: 'graphical-linearization-gradients',
+      familyGroupKey: 'graphs::ib-p1b-error-bars',
+    };
+    const ibHlOrbitItem: PublicBankItem = {
+      ...ibMcq,
+      id: 'ib-hl-orbit-card',
+      syllabi: [
+        {
+          syllabus: 'ib',
+          level: 'SL',
+          topicId: 'ib-theme-d',
+          subtopicId: 'ib-d1-gravitational-fields',
+        },
+      ],
+      conceptId: 'gravitational-potential-orbits',
+      familyGroupKey: 'gravitational-potential-orbits::circular-orbit-velocity-and-kepler',
+    };
+
+    const ibP1Draft = {
+      draftId: 'pdf-ib-official-p1',
+      paperCode: 'SP-IB25-P1SL',
+      syllabus: 'ib' as const,
+      level: 'SL',
+      presetId: 'ib-sl-paper1-official',
+      formatMode: 'mixed' as const,
+      difficultyMix: 'exam-mix' as const,
+      topicIds: [],
+      seed: 2025,
+      questionRows: [
+        {
+          id: ibMcq.id,
+          syllabi: ibMcq.syllabi,
+          format: 'mcq' as const,
+          difficulty: 'standard' as const,
+          visualFamily: 'mechanics',
+          totalMarks: 1,
+          hasSvg: false,
+          chunkKey: 'mechanics' as const,
+          conceptId: ibMcq.conceptId,
+          familyGroupKey: ibMcq.familyGroupKey,
+        },
+        {
+          id: ibP1b.id,
+          syllabi: ibP1b.syllabi,
+          format: 'structured' as const,
+          difficulty: 'standard' as const,
+          visualFamily: 'graphs',
+          totalMarks: 3,
+          hasSvg: false,
+          chunkKey: 'graphs' as const,
+          conceptId: ibP1b.conceptId,
+          familyGroupKey: ibP1b.familyGroupKey,
+        },
+      ],
+      mcqRows: [
+        {
+          id: ibMcq.id,
+          syllabi: ibMcq.syllabi,
+          format: 'mcq' as const,
+          difficulty: 'standard' as const,
+          visualFamily: 'mechanics',
+          totalMarks: 1,
+          hasSvg: false,
+          chunkKey: 'mechanics' as const,
+          conceptId: ibMcq.conceptId,
+          familyGroupKey: ibMcq.familyGroupKey,
+        },
+      ],
+      structuredRows: [
+        {
+          id: ibP1b.id,
+          syllabi: ibP1b.syllabi,
+          format: 'structured' as const,
+          difficulty: 'standard' as const,
+          visualFamily: 'graphs',
+          totalMarks: 3,
+          hasSvg: false,
+          chunkKey: 'graphs' as const,
+          conceptId: ibP1b.conceptId,
+          familyGroupKey: ibP1b.familyGroupKey,
+        },
+      ],
+      totalMarks: 4,
+      mcqMarks: 1,
+      structuredMarks: 3,
+      durationMinutes: 90,
+      autoDuration: false,
+      estimatedPaperPages: 4,
+      createdAt: '2026-11-22T00:00:00.000Z',
+    };
+
+    const ibHtml = renderToStaticMarkup(
+      <ExamPaperSheet
+        draft={ibP1Draft}
+        itemsById={{ [ibMcq.id]: ibMcq, [ibP1b.id]: ibP1b }}
+        options={createDefaultExamPaperOptions('ib', 'SL', 'mixed', 'SL Paper 1 (1A + 1B) · 45 marks')}
+        mode="both"
+      />
+    );
+    expect(ibHtml).toContain('Required materials');
+    expect(ibHtml).toContain('A calculator is required for this paper.');
+    expect(ibHtml).toContain('Physics data booklet (2025)');
+    expect(ibHtml).toContain('Paper 1A and Paper 1B are to be completed together without interruption.');
+    expect(ibHtml).toContain('Section A (Paper 1A — Multiple Choice)');
+    expect(ibHtml).toContain('Section B (Paper 1B — Data-Based &amp; Experimental)');
+    expect(ibHtml).toContain('Metric (SI) Multipliers (2025 Booklet)');
+    expect(ibHtml).toContain('EM Spectrum Wavelength Orders of Magnitude');
+    expect(ibHtml).toContain('Solar constant');
+    expect(ibHtml).not.toContain('Section B (Paper 2)');
+    expect(ibHtml).not.toContain('katex-error');
+
+    // TopicRail shows HL badge on IB HL-only subtopics and disables 0-count HL subtopics in SL mode
+    const themeA = manifest.syllabi.ib.topics.find((t) => t.id === 'ib-theme-a')!;
+    const themeAWithZeroSlHl = {
+      ...themeA,
+      subtopics: themeA.subtopics.map((s) =>
+        s.id === 'ib-a4-rigid-body-mechanics'
+          ? { ...s, questionCount: 12, countsByLevel: { SL: 0, HL: 12 } }
+          : s
+      ),
+    };
+    const railHtml = renderToStaticMarkup(
+      <TopicRail
+        activeSyllabus="ib"
+        topics={[themeAWithZeroSlHl]}
+        filters={{ syllabus: 'ib', level: 'SL', topicId: 'ib-theme-a' }}
+        onChangeFilters={() => {}}
+      />
+    );
+    expect(railHtml).toContain('subtopic-hl-badge-ib-a4-rigid-body-mechanics');
+    expect(railHtml).toContain('disabled=""');
+    expect(railHtml).toContain('aria-disabled="true"');
+
+    // QuestionCard renders SL / HL tier pill for IB items (including HL-enforced v_orbital!)
+    const slCardHtml = renderToStaticMarkup(
+      <QuestionCard item={ibMcq} activeSyllabus="ib" />
+    );
+    expect(slCardHtml).toContain('data-testid="question-ib-tier-pill"');
+    expect(slCardHtml).toContain('>SL<');
+
+    const hlCardHtml = renderToStaticMarkup(
+      <QuestionCard item={ibHlOrbitItem} activeSyllabus="ib" />
+    );
+    expect(hlCardHtml).toContain('data-testid="question-ib-tier-pill"');
+    expect(hlCardHtml).toContain('>HL<');
   });
 });

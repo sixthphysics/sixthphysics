@@ -17,6 +17,7 @@ import {
   IB_PHYSICS_SYLLABUS,
   NCUK_PHYSICS_SYLLABUS,
 } from '@/lib/constants/syllabi';
+import { resolveIbTier } from '@/lib/sixthphysics-web/ib-levels';
 import type { AiGradeSuccessResponse } from '@/lib/sixthphysics-web/ai-grader';
 import type {
   MockQuestionResponse,
@@ -277,6 +278,8 @@ export function QuestionCard({
 }: QuestionCardProps) {
   const topicLabel = resolveFriendlyTopicLabel(item, activeSyllabus, topics);
   const difficultyLabel = formatDifficultyLabel(item.difficulty);
+  const effectiveSyllabus = activeSyllabus ?? item.syllabi[0]?.syllabus;
+  const ibTier = effectiveSyllabus === 'ib' ? resolveIbTier(item) : null;
 
   const effectiveSelectedOption =
     selectedOptionIndex !== undefined
@@ -348,6 +351,25 @@ export function QuestionCard({
           >
             <span className="truncate">{topicLabel.label}</span>
           </span>
+
+          {ibTier && (
+            <span
+              data-testid="question-ib-tier-pill"
+              title={
+                ibTier === 'HL'
+                  ? 'IB Physics Higher Level (HL only)'
+                  : 'IB Physics Standard Level (SL & HL core)'
+              }
+              className={cn(
+                'sp-chip font-bold',
+                ibTier === 'HL'
+                  ? 'border-[var(--sp-accent)] bg-[var(--sp-accent-tint)] text-[var(--sp-accent-ink)]'
+                  : 'bg-[var(--sp-surface-subtle)] text-[var(--sp-ink)]'
+              )}
+            >
+              {ibTier}
+            </span>
+          )}
 
           <span data-testid="question-difficulty-pill" className="sp-chip">
             <span

@@ -4,6 +4,7 @@ import path from "node:path";
 import {
   ALEVEL_V3_DOMAIN_PLUGINS,
   getDomainAdapter,
+  IB_V3_DOMAIN_PLUGINS,
   NCUK_V3_DOMAIN_PLUGINS,
   PHYSICS_DOMAIN_IDS,
   PhysicsDomainId,
@@ -194,6 +195,7 @@ function inferUnitFromKey(key: string): string | undefined {
 const ALL_V3_DOMAIN_PLUGINS = [
   ...NCUK_V3_DOMAIN_PLUGINS,
   ...ALEVEL_V3_DOMAIN_PLUGINS,
+  ...IB_V3_DOMAIN_PLUGINS,
 ];
 
 function pluginSpecsForDomain(domain: PhysicsDomainId): StaticKindSpec[] {

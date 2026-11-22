@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Filter, Grid } from 'lucide-react';
+import { IB_HL_ONLY_SUBTOPIC_IDS } from '@/lib/sixthphysics-web/ib-levels';
 import type {
   PublicSubtopicSummary,
   PublicTopicSummary,
@@ -14,6 +15,8 @@ import type {
   TopicMasteryStat,
 } from '@/lib/sixthphysics-web/types';
 import { cn } from '@/lib/utils';
+
+const IB_HL_ONLY_SUBTOPIC_SET = new Set<string>(IB_HL_ONLY_SUBTOPIC_IDS);
 
 export interface TopicRailProps {
   activeSyllabus: SyllabusId;
@@ -490,29 +493,57 @@ export function TopicRail({
                     {topic.subtopics.map((sub) => {
                       const isSubActive = activeSubtopicId === sub.id;
                       const subCount = resolveCountForLevel(sub, activeLevel);
+                      const isIbHlOnlySubtopic =
+                        activeSyllabus === 'ib' &&
+                        (IB_HL_ONLY_SUBTOPIC_SET.has(sub.id) ||
+                          (sub.levelsCovered.length === 1 &&
+                            sub.levelsCovered[0] === 'HL'));
+                      const isDisabledInSl =
+                        activeSyllabus === 'ib' &&
+                        activeLevel?.toUpperCase() === 'SL' &&
+                        isIbHlOnlySubtopic &&
+                        subCount === 0;
 
                       return (
                         <button
                           key={sub.id}
                           type="button"
+                          disabled={isDisabledInSl}
+                          aria-disabled={isDisabledInSl || undefined}
                           aria-current={isSubActive ? 'true' : undefined}
-                          onClick={() =>
+                          title={
+                            isDisabledInSl
+                              ? 'Higher Level (HL) only subtopic — switch level to HL or All to practice.'
+                              : undefined
+                          }
+                          onClick={() => {
+                            if (isDisabledInSl) return;
                             handleSelectTopicAndSubtopic(
                               topic.id,
                               isSubActive ? 'all' : sub.id,
                               inMobileSheet
-                            )
-                          }
+                            );
+                          }}
                           className={cn(
-                            'flex w-full cursor-pointer items-start justify-between gap-2 rounded-xl border-2 px-2.5 py-1.5 text-left text-[13px] leading-snug transition-colors',
-                            isSubActive
-                              ? 'border-[var(--sp-accent)] bg-[var(--sp-accent-tint)] font-bold text-[var(--sp-accent-ink)]'
-                              : 'border-transparent font-medium text-[var(--sp-muted)] hover:bg-[var(--sp-surface-subtle)] hover:text-[var(--sp-ink)]'
+                            'flex w-full items-start justify-between gap-2 rounded-xl border-2 px-2.5 py-1.5 text-left text-[13px] leading-snug transition-colors',
+                            isDisabledInSl
+                              ? 'cursor-not-allowed border-transparent font-medium text-[var(--sp-muted)] opacity-50'
+                              : isSubActive
+                                ? 'cursor-pointer border-[var(--sp-accent)] bg-[var(--sp-accent-tint)] font-bold text-[var(--sp-accent-ink)]'
+                                : 'cursor-pointer border-transparent font-medium text-[var(--sp-muted)] hover:bg-[var(--sp-surface-subtle)] hover:text-[var(--sp-ink)]'
                           )}
                         >
                           <span className="min-w-0">
                             {sub.code ? `${sub.code} ` : ''}
                             {sub.title}
+                            {isIbHlOnlySubtopic && (
+                              <span
+                                data-testid={`subtopic-hl-badge-${sub.id}`}
+                                className="ml-1.5 inline-flex items-center rounded-md bg-[var(--sp-track)] px-1.5 py-px text-[10px] font-bold text-[var(--sp-ink)]"
+                              >
+                                HL
+                              </span>
+                            )}
                           </span>
                           <span className="shrink-0 text-[11.5px] font-semibold tabular-nums">
                             {subCount.toLocaleString()}

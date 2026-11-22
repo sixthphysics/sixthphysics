@@ -21,6 +21,7 @@
  */
 
 export interface PublicItemSanitizerOptions {
+  isIb?: boolean;
   isAlevel?: boolean;
   isNcuk?: boolean;
   scenarioSpec?: Record<string, unknown>;
@@ -326,11 +327,16 @@ function repairZeroClampedMicroConstants(
   text: string,
   opts?: PublicItemSanitizerOptions,
 ): string {
-  if (
-    !/\bq\s*=\s*\+0\s*C\b|\b(?:charge|carrying)\s*\+0\s*C\b|\bmass\s+0\s*kg\b|\bm\s*=\s*0\s*kg\b/i.test(
+  const hasZeroField =
+    /\bq\s*=\s*\+0\s*C\b|\b(?:charge|carrying)\s*\+0\s*C\b|\bmass\s+0\s*kg\b|\bm\s*=\s*0\s*kg\b/i.test(
       text,
-    )
-  ) {
+    );
+  const hasZeroChargeArithmetic =
+    /\(\s*0\s*×\s*\d|√\(\s*2\s*×\s*0\s*×\s*\d|√\(\s*2\s*×[^/)]+\/\s*0\s*\)/.test(
+      text,
+    );
+
+  if (!hasZeroField && !hasZeroChargeArithmetic) {
     return text;
   }
 
@@ -338,21 +344,31 @@ function repairZeroClampedMicroConstants(
   let out = text;
 
   if (chargeC !== undefined) {
+    const absCharge = formatMicroScientificUnicode(Math.abs(chargeC));
     const signedCharge =
       chargeC < 0
         ? formatMicroScientificUnicode(chargeC)
-        : `+${formatMicroScientificUnicode(chargeC)}`;
+        : `+${absCharge}`;
     out = out.replace(/\b(q\s*=\s*)\+0\s*C\b/gi, `$1${signedCharge} C`);
     out = out.replace(
       /\b(charge|carrying)\s*\+0\s*C\b/gi,
       `$1 ${signedCharge} C`,
     );
+    // Repair zero-clamped charge arithmetic in cyclotron / magnetic-deflection worked solutions:
+    // `(0 × 3.40 × 10⁶ × 0.640)`, `(0 × 0.320)`, and `√(2 × 0 × 2400 / ...)`
+    if (hasZeroChargeArithmetic) {
+      out = out.replace(/\(\s*0(\s*×\s*\d)/g, `(${absCharge}$1`);
+      out = out.replace(/√\(\s*2\s*×\s*0(\s*×\s*\d)/g, `√(2 × ${absCharge}$1`);
+    }
   }
 
   if (massKg !== undefined) {
     const massText = formatMicroScientificUnicode(massKg);
     out = out.replace(/\bmass\s+0\s*kg\b/gi, `mass ${massText} kg`);
     out = out.replace(/\b(m\s*=\s*)0\s*kg\b/gi, `$1${massText} kg`);
+    if (hasZeroChargeArithmetic) {
+      out = out.replace(/(√\(\s*2\s*×[^/)]+\/\s*)0(\s*\))/g, `$1${massText}$2`);
+    }
   }
 
   return out;
@@ -672,13 +688,40 @@ function scrubAqaStandingWaveTermsInPlainText(plain: string): string {
   return out;
 }
 
-function reconcileAqaAdiabaticWorkInPlainText(plain: string): string {
+function reconcileClausiusAdiabaticWorkInPlainText(plain: string): string {
   let out = plain;
   out = out.replace(
     /\bWith Q = 0,\s*W_on = \+?ΔU\b/g,
-    "With Q = 0 and AQA sign convention Q = ΔU + W (work done by gas), −W = ΔU",
+    "With Q = 0 and the Clausius sign convention Q = ΔU + W (work done by gas), −W = ΔU",
+  );
+  out = out.replace(
+    /\b(?:the\s+)?AQA sign convention Q = ΔU \+ W(?:\s*\(work done by gas\))?/g,
+    "the Clausius sign convention Q = ΔU + W (work done by gas)",
   );
   out = out.replace(/\bW_on = \+?ΔU\b/g, "−W_by = ΔU");
+  return out;
+}
+
+function fixKnownPlainTextGrammarTypos(plain: string): string {
+  let out = plain;
+  out = out.replace(/\bstationary a\b/g, "a stationary");
+  out = out.replace(/\bStationary a\b/g, "A stationary");
+  out = out.replace(/\bwhose the\b/g, "whose");
+  out = out.replace(/\bWhose the\b/g, "Whose");
+  out = out.replace(/\bprobes captures\b/g, "probes capture");
+  out = out.replace(/\bProbes captures\b/g, "Probes capture");
+  out = out.replace(/,\s+Taking\b/g, ". Taking");
+  return out;
+}
+
+function scrubIbBoardLeakageInPlainText(plain: string): string {
+  let out = plain;
+  out = out.replace(/\s*\(In NCUK\/A-Level notation,[^)]*\)/gi, "");
+  out = out.replace(
+    /\b(?:physics\s+)?Required Practical bench\b/gi,
+    (m) => matchCase(m, "physics laboratory bench"),
+  );
+  out = out.replace(/\s+([.,;:])/g, "$1");
   return out;
 }
 
@@ -692,11 +735,15 @@ export function sanitizePublicItemText(
 ): string {
   if (!text) return text;
 
-  // 1. Repair zero-clamped micro-constants (`q = +0 C`, `charge +0 C`, `carrying +0 C`, `mass 0 kg`)
+  // 1. Repair zero-clamped micro-constants (`q = +0 C`, `charge +0 C`, `carrying +0 C`, `mass 0 kg`, `(0 × v × B)`)
   const zeroRepaired = repairZeroClampedMicroConstants(text, opts);
 
-  const shouldScrubNcukLab = !opts?.isNcuk || Boolean(opts?.isAlevel);
-  const shouldScrubAqaWaves = Boolean(opts?.isAlevel) && !opts?.isNcuk;
+  const shouldScrubNcukLab =
+    !opts?.isNcuk || Boolean(opts?.isAlevel) || Boolean(opts?.isIb);
+  const shouldScrubStandingWaveTerms =
+    (Boolean(opts?.isAlevel) || Boolean(opts?.isIb)) && !opts?.isNcuk;
+  const shouldReconcileClausius =
+    (Boolean(opts?.isAlevel) || Boolean(opts?.isIb)) && !opts?.isNcuk;
 
   // 2. Process math spans vs plain-text spans independently so valid LaTeX stays intact
   const segments = splitMathSegments(zeroRepaired);
@@ -709,6 +756,15 @@ export function sanitizePublicItemText(
 
     let plain = formatSciOutsideLatex(seg.body);
     plain = fixIndefiniteArticlesInPlainText(plain);
+    plain = fixKnownPlainTextGrammarTypos(plain);
+
+    // Ensure leaked board-specific Clausius wording is always board-neutral
+    if (plain.includes("AQA sign convention")) {
+      plain = plain.replace(
+        /\b(?:the\s+)?AQA sign convention Q = ΔU \+ W(?:\s*\(work done by gas\))?/g,
+        "the Clausius sign convention Q = ΔU + W (work done by gas)",
+      );
+    }
 
     if (shouldScrubNcukLab) {
       plain = plain.replace(
@@ -717,9 +773,16 @@ export function sanitizePublicItemText(
       );
     }
 
-    if (shouldScrubAqaWaves) {
+    if (opts?.isIb) {
+      plain = scrubIbBoardLeakageInPlainText(plain);
+    }
+
+    if (shouldScrubStandingWaveTerms) {
       plain = scrubAqaStandingWaveTermsInPlainText(plain);
-      plain = reconcileAqaAdiabaticWorkInPlainText(plain);
+    }
+
+    if (shouldReconcileClausius) {
+      plain = reconcileClausiusAdiabaticWorkInPlainText(plain);
     }
 
     return plain;

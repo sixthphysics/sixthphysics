@@ -1,4 +1,5 @@
 export * from "./types";
+export * from "./ib-levels";
 export * from "./ncuk-levels";
 export * from "./alevel-levels";
 export * from "./public-item-sanitizer";

@@ -35,7 +35,7 @@ interface FormattedQuestion {
  * Generate basic multiple choice options for a question
  * These are placeholder options that should be refined with Gemini later
  */
-function generateBasicOptions(questionText: string, topic: IBPhysicsSubtopic): {
+function generateBasicOptions(questionText: string): {
   questionText: string;
   options: string[];
   correctAnswer: string;
@@ -103,7 +103,7 @@ async function fixJsonlBasicFormat() {
       console.log(`Processing question ${i + 1}/${lines.length}: ${topicDisplayName}`);
 
       // Generate basic options
-      const result = generateBasicOptions(entry.output, topic);
+      const result = generateBasicOptions(entry.output);
 
       // Create updated entry with proper format
       const updatedEntry = {

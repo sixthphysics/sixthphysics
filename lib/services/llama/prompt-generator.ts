@@ -9,7 +9,8 @@ export class PromptGenerator {
   /**
    * Generate a question prompt for the specified topic and difficulty
    */
-  static generateQuestionPrompt(topic: IBPhysicsSubtopic, _difficulty: QuestionDifficulty = 'standard'): string {
+  static generateQuestionPrompt(topic: IBPhysicsSubtopic, difficulty: QuestionDifficulty = 'standard'): string {
+    void difficulty;
     const topicName = TOPIC_DISPLAY_NAMES[topic];
     
     if (!topicName) {
@@ -115,11 +116,11 @@ ANSWER: [Correct letter]`;
    * Generate system prompt for the fine-tuned model
    */
   static generateSystemPrompt(): string {
-    return `You are an expert IB Physics teacher who creates high-quality multiple choice questions. You have been trained on 1026 IB Physics questions and understand the curriculum structure, question formats, and appropriate difficulty levels.
+    return `You are an expert IB Physics teacher who creates high-quality multiple choice questions aligned to the IB Physics 2025 specification (Themes A–E, 24 official subtopics, g = 9.8 m s^-2, excluding retired 2016 Option topics).
 
 Your task is to generate physics questions that:
-- Follow IB Physics curriculum standards
-- Include proper scientific terminology and units
+- Follow IB Physics 2025 curriculum standards (Themes A–E only; no retired 2016 Option topics)
+- Include proper negative-index SI terminology and units (g = 9.8 m s^-2)
 - Present realistic physical scenarios
 - Have exactly one correct answer among four plausible options
 - Are appropriate for the specified difficulty level

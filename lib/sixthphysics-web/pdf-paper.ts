@@ -1,14 +1,22 @@
 import { ALEVEL_OPTION_SUBTOPIC_IDS } from './alevel-levels';
 import { filterIndexRows } from './client-loader';
 import {
+  isExcludedFromIbPublicBank,
+  isIbPaper1bEligible,
+  isStrongIbPaper1bRow,
+} from './ib-levels';
+import {
   ALEVEL_PAPER1_SUBTOPIC_IDS,
   ALEVEL_PAPER2_SUBTOPIC_IDS,
   assembleOfficialAlevelBlueprint,
+  assembleOfficialIbBlueprint,
   assembleOfficialNcukBlueprint,
   isAqaExcludedCrossboardRow,
   isOfficialAlevelBlueprintId,
+  isOfficialIbBlueprintId,
   isOfficialNcukBlueprintId,
   type OfficialAlevelBlueprintId,
+  type OfficialIbBlueprintId,
   type OfficialNcukBlueprintId,
 } from './mock-builder';
 import type {
@@ -134,6 +142,96 @@ export const EXAM_PAPER_PRESETS: readonly ExamPaperPreset[] = [
     structuredCount: 4,
     durationMinutes: 50,
     recommended: true,
+  },
+  {
+    id: 'ib-sl-paper1-official',
+    syllabus: 'ib',
+    shortTitle: 'IB SL Paper 1 (1A + 1B)',
+    paperLabel: 'SL Paper 1 (1A + 1B) · 45 marks',
+    description:
+      'Official IB 2025 SL Paper 1 combined sitting (Tools & Themes A–E): 25×1m Paper 1A MCQs plus ~20m Paper 1B Data-Based & Experimental questions.',
+    badgeLabel: '45 marks · 90 min',
+    formatMode: 'mixed',
+    level: 'SL',
+    mcqCount: 25,
+    structuredCount: 4,
+    targetTotalMarks: 45,
+    durationMinutes: 90,
+  },
+  {
+    id: 'ib-hl-paper1-official',
+    syllabus: 'ib',
+    shortTitle: 'IB HL Paper 1 (1A + 1B)',
+    paperLabel: 'HL Paper 1 (1A + 1B) · 60 marks',
+    description:
+      'Official IB 2025 HL Paper 1 combined sitting (SL core + AHL): 40×1m Paper 1A MCQs plus ~20m Paper 1B Data-Based & Experimental questions.',
+    badgeLabel: '60 marks · 120 min',
+    formatMode: 'mixed',
+    level: 'HL',
+    mcqCount: 40,
+    structuredCount: 4,
+    targetTotalMarks: 60,
+    durationMinutes: 120,
+  },
+  {
+    id: 'ib-sl-paper1b-official',
+    syllabus: 'ib',
+    shortTitle: 'IB SL Paper 1B Data-Based',
+    paperLabel: 'SL Paper 1B · 20 marks',
+    description:
+      'Official IB 2025 SL Paper 1B experimental design, uncertainty propagation, error bars, and graphical data-analysis booklet (~20 marks).',
+    badgeLabel: '20 marks · 45 min',
+    formatMode: 'structured',
+    level: 'SL',
+    mcqCount: 0,
+    structuredCount: 4,
+    targetTotalMarks: 20,
+    durationMinutes: 45,
+  },
+  {
+    id: 'ib-hl-paper1b-official',
+    syllabus: 'ib',
+    shortTitle: 'IB HL Paper 1B Data-Based',
+    paperLabel: 'HL Paper 1B · 20 marks',
+    description:
+      'Official IB 2025 HL Paper 1B experimental design, log-linearization, error bars, and graphical data-analysis booklet (~20 marks).',
+    badgeLabel: '20 marks · 45 min',
+    formatMode: 'structured',
+    level: 'HL',
+    mcqCount: 0,
+    structuredCount: 4,
+    targetTotalMarks: 20,
+    durationMinutes: 45,
+  },
+  {
+    id: 'ib-sl-paper2-official',
+    syllabus: 'ib',
+    shortTitle: 'IB SL Paper 2',
+    paperLabel: 'SL Paper 2 · 55 marks',
+    description:
+      'Official IB 2025 SL Paper 2 blueprint (Themes A–E): short-answer and extended-response structured questions totalling ~55 marks.',
+    badgeLabel: '55 marks · 90 min',
+    formatMode: 'structured',
+    level: 'SL',
+    mcqCount: 0,
+    structuredCount: 10,
+    targetTotalMarks: 55,
+    durationMinutes: 90,
+  },
+  {
+    id: 'ib-hl-paper2-official',
+    syllabus: 'ib',
+    shortTitle: 'IB HL Paper 2',
+    paperLabel: 'HL Paper 2 · 90 marks',
+    description:
+      'Official IB 2025 HL Paper 2 blueprint (SL core + AHL Themes A–E): short-answer and extended-response structured questions totalling ~90 marks.',
+    badgeLabel: '90 marks · 150 min',
+    formatMode: 'structured',
+    level: 'HL',
+    mcqCount: 0,
+    structuredCount: 16,
+    targetTotalMarks: 90,
+    durationMinutes: 150,
   },
   {
     id: 'ib-pdf-paper1a',
@@ -801,6 +899,10 @@ export function buildExamPaperDraft(
     request.syllabus === 'alevel' && isOfficialAlevelBlueprintId(request.presetId)
       ? request.presetId
       : null;
+  const officialIbBlueprintId: OfficialIbBlueprintId | null =
+    request.syllabus === 'ib' && isOfficialIbBlueprintId(request.presetId)
+      ? request.presetId
+      : null;
 
   const optionSubtopicSet = new Set<string>(ALEVEL_OPTION_SUBTOPIC_IDS);
   const requestedPaper3OptionId =
@@ -818,9 +920,15 @@ export function buildExamPaperDraft(
           ? 'Y12'
           : officialAlevelBlueprintId !== null
             ? 'Y13'
-            : request.level && request.level.trim() !== ''
-              ? request.level
-              : 'all';
+            : officialIbBlueprintId === 'ib-sl-paper1-official' ||
+                officialIbBlueprintId === 'ib-sl-paper1b-official' ||
+                officialIbBlueprintId === 'ib-sl-paper2-official'
+              ? 'SL'
+              : officialIbBlueprintId !== null
+                ? 'HL'
+                : request.level && request.level.trim() !== ''
+                  ? request.level
+                  : 'all';
 
   const baseFiltered = filterIndexRows(manifest.items, {
     syllabus: request.syllabus,
@@ -870,6 +978,17 @@ export function buildExamPaperDraft(
     Math.round(request.structuredCount) ===
       officialAlevelPresetSpec.structuredCount;
 
+  const officialIbPresetSpec = officialIbBlueprintId
+    ? EXAM_PAPER_PRESETS.find((p) => p.id === officialIbBlueprintId)
+    : undefined;
+  const useOfficialIbBlueprint =
+    officialIbBlueprintId !== null &&
+    officialIbPresetSpec !== undefined &&
+    request.formatMode === officialIbPresetSpec.formatMode &&
+    Math.round(request.mcqCount) === officialIbPresetSpec.mcqCount &&
+    Math.round(request.structuredCount) ===
+      officialIbPresetSpec.structuredCount;
+
   let orderedRows: PublicQuestionIndexRow[];
 
   if (useOfficialNcukBlueprint && officialNcukBlueprintId) {
@@ -885,6 +1004,13 @@ export function buildExamPaperDraft(
       officialAlevelBlueprintId,
       rng,
       { optionSubtopicId: requestedPaper3OptionId }
+    );
+    orderedRows = assembled.orderedRows;
+  } else if (useOfficialIbBlueprint && officialIbBlueprintId) {
+    const assembled = assembleOfficialIbBlueprint(
+      eligibleRows,
+      officialIbBlueprintId,
+      rng
     );
     orderedRows = assembled.orderedRows;
   } else {
@@ -936,7 +1062,9 @@ export function buildExamPaperDraft(
         ? officialNcukPresetSpec.durationMinutes
         : useOfficialAlevelBlueprint && officialAlevelPresetSpec
           ? officialAlevelPresetSpec.durationMinutes
-          : calculateRecommendedMinutes(orderedRows);
+          : useOfficialIbBlueprint && officialIbPresetSpec
+            ? officialIbPresetSpec.durationMinutes
+            : calculateRecommendedMinutes(orderedRows);
 
   const paperCode = generatePaperCode(request.syllabus, seed);
 
@@ -1012,10 +1140,26 @@ export function buildExamPaperDraftFromSession(
   };
 }
 
+function resolveOfficialPresetDuration(
+  draft: Pick<ExamPaperDraft, 'syllabus' | 'presetId'>
+): number | null {
+  if (!draft.presetId) return null;
+  const isOfficial =
+    (draft.syllabus === 'ib' && isOfficialIbBlueprintId(draft.presetId)) ||
+    (draft.syllabus === 'alevel' &&
+      isOfficialAlevelBlueprintId(draft.presetId)) ||
+    (draft.syllabus === 'ncuk' && isOfficialNcukBlueprintId(draft.presetId));
+  if (!isOfficial) return null;
+  const preset = EXAM_PAPER_PRESETS.find((p) => p.id === draft.presetId);
+  return preset ? preset.durationMinutes : null;
+}
+
 /**
  * Replaces a single question in `draft` with a fresh, unique-family candidate
  * matching the same format (and preferring the same topic), updating marks and
- * auto-duration cleanly. Returns `null` if no valid replacement exists.
+ * auto-duration cleanly (while preserving official preset exam durations and
+ * IB Paper 1B experimental/data-based isolation). Returns `null` if no valid
+ * replacement exists.
  */
 export function swapQuestionInDraft(
   manifest: PublicBankManifest,
@@ -1046,6 +1190,13 @@ export function swapQuestionInDraft(
     draft.syllabus === 'alevel' && isOfficialAlevelBlueprintId(draft.presetId);
   const isOfficialPaper3 =
     draft.syllabus === 'alevel' && draft.presetId === 'alevel-a2-paper3-official';
+  const requiresIbPaper1bIsolation =
+    draft.syllabus === 'ib' &&
+    target.format === 'structured' &&
+    (draft.presetId === 'ib-sl-paper1b-official' ||
+      draft.presetId === 'ib-hl-paper1b-official' ||
+      draft.presetId === 'ib-sl-paper1-official' ||
+      draft.presetId === 'ib-hl-paper1-official');
   const targetAlevelTag = target.syllabi.find(
     (tag) => tag.syllabus === draft.syllabus
   );
@@ -1064,6 +1215,12 @@ export function swapQuestionInDraft(
 
   const validCandidates = baseCandidates.filter((row) => {
     if (usedIds.has(row.id) || usedFamilies.has(row.familyGroupKey)) {
+      return false;
+    }
+    if (draft.syllabus === 'ib' && isExcludedFromIbPublicBank(row)) {
+      return false;
+    }
+    if (requiresIbPaper1bIsolation && !isIbPaper1bEligible(row)) {
       return false;
     }
     if (isOfficialAlevel && isAqaExcludedCrossboardRow(row)) {
@@ -1139,10 +1296,19 @@ export function swapQuestionInDraft(
     return null;
   }
 
+  const prioritizedCandidates = requiresIbPaper1bIsolation
+    ? (() => {
+        const strong = validCandidates.filter((row) =>
+          isStrongIbPaper1bRow(row)
+        );
+        return strong.length > 0 ? strong : validCandidates;
+      })()
+    : validCandidates;
+
   const targetTopicId = targetAlevelTag?.topicId;
   const targetSubtopicId = targetAlevelTag?.subtopicId;
   const sameSubtopicCandidates = targetSubtopicId
-    ? validCandidates.filter((row) =>
+    ? prioritizedCandidates.filter((row) =>
         row.syllabi.some(
           (tag) =>
             tag.syllabus === draft.syllabus &&
@@ -1151,7 +1317,7 @@ export function swapQuestionInDraft(
       )
     : [];
   const sameTopicCandidates = targetTopicId
-    ? validCandidates.filter((row) =>
+    ? prioritizedCandidates.filter((row) =>
         row.syllabi.some(
           (tag) =>
             tag.syllabus === draft.syllabus && tag.topicId === targetTopicId
@@ -1164,7 +1330,7 @@ export function swapQuestionInDraft(
       ? sameSubtopicCandidates
       : sameTopicCandidates.length > 0
         ? sameTopicCandidates
-        : validCandidates;
+        : prioritizedCandidates;
   const rng = createMulberry32(seed ^ (indexToSwap * 2654435761));
   const replacement = pool[Math.floor(rng() * pool.length)];
   if (!replacement) return null;
@@ -1172,14 +1338,18 @@ export function swapQuestionInDraft(
   const nextRows = [...draft.questionRows];
   nextRows[indexToSwap] = replacement;
   const totals = buildDraftTotals(nextRows);
+  const officialDuration = resolveOfficialPresetDuration(draft);
 
   return {
     ...draft,
     questionRows: nextRows,
     ...totals,
-    durationMinutes: draft.autoDuration
-      ? calculateRecommendedMinutes(nextRows)
-      : draft.durationMinutes,
+    durationMinutes:
+      officialDuration !== null
+        ? officialDuration
+        : draft.autoDuration
+          ? calculateRecommendedMinutes(nextRows)
+          : draft.durationMinutes,
   };
 }
 
@@ -1215,7 +1385,8 @@ export function moveQuestionInDraft(
 }
 
 /**
- * Removes a single question from `draft` (refusing to empty the paper below 1 question).
+ * Removes a single question from `draft` (refusing to empty the paper below 1 question),
+ * preserving official preset exam durations when applicable.
  */
 export function removeQuestionFromDraft(
   draft: ExamPaperDraft,
@@ -1231,14 +1402,18 @@ export function removeQuestionFromDraft(
 
   const nextRows = draft.questionRows.filter((_, idx) => idx !== indexToRemove);
   const totals = buildDraftTotals(nextRows);
+  const officialDuration = resolveOfficialPresetDuration(draft);
 
   return {
     ...draft,
     questionRows: nextRows,
     ...totals,
-    durationMinutes: draft.autoDuration
-      ? calculateRecommendedMinutes(nextRows)
-      : draft.durationMinutes,
+    durationMinutes:
+      officialDuration !== null
+        ? officialDuration
+        : draft.autoDuration
+          ? calculateRecommendedMinutes(nextRows)
+          : draft.durationMinutes,
   };
 }
 
@@ -1286,6 +1461,134 @@ export function getSyllabusExamMetadata(
   const levelBadge = formatLevelDisplay(syllabus, level);
 
   if (syllabus === 'ib') {
+    const ibMaterials = [
+      'A calculator is required for this paper.',
+      'Physics data booklet (2025)',
+      'Ruler, pencil, and black or blue ink pen',
+    ];
+    const formatMarkTag = (marks: number) => `[${marks}]`;
+    const bookletInstruction = includeFormulaSheet
+      ? 'A selected Physics data booklet (2025) reference sheet is attached to this paper.'
+      : 'A clean copy of the Physics data booklet (2025) is required for this paper.';
+
+    if (
+      presetId === 'ib-sl-paper1-official' ||
+      presetId === 'ib-hl-paper1-official'
+    ) {
+      const isSl = presetId === 'ib-sl-paper1-official';
+      const mcqTarget = isSl ? 25 : 40;
+      const officialSections: OfficialExamSectionHeader[] = [
+        {
+          title: 'Section A (Paper 1A — Multiple Choice)',
+          questionRange: `Q1–Q${mcqTarget}`,
+          marks: mcqTarget,
+        },
+        {
+          title: 'Section B (Paper 1B — Data-Based & Experimental)',
+          questionRange: `Q${mcqTarget + 1}–Q${mcqTarget + 4}`,
+          marks: 20,
+        },
+      ];
+      return {
+        syllabus,
+        boardMasthead: `INTERNATIONAL BACCALAUREATE · PHYSICS PAPER 1 (${isSl ? 'SL' : 'HL'})`,
+        subjectTitle: 'PHYSICS — PAPER 1',
+        levelBadge: formatLevelDisplay('ib', isSl ? 'SL' : 'HL'),
+        specSubtitle: `First Assessment 2025 · Paper 1A (${mcqTarget} marks) & Paper 1B (20 marks) · ${isSl ? '1 hour 30 minutes' : '2 hours'}`,
+        gravityText: 'g = 9.8 m s⁻²',
+        dataBookletName: 'IB Physics Data Booklet (2025 · Selected Constants & Equations)',
+        sectionATitle: 'Section A (Paper 1A — Multiple Choice)',
+        sectionBTitle: 'Section B (Paper 1B — Data-Based & Experimental)',
+        officialSections,
+        materials: ibMaterials,
+        instructions: [
+          'Do not open this examination paper until instructed to do so.',
+          'Paper 1A and Paper 1B are to be completed together without interruption.',
+          'Answer all questions in Section A (Paper 1A — Multiple Choice) and Section B (Paper 1B — Data-Based & Experimental).',
+          'No marks are deducted for incorrect answers in Paper 1A.',
+          'A calculator is required for this paper.',
+          bookletInstruction,
+          'Unless otherwise stated, take the acceleration of free fall g = 9.8 m s⁻².',
+          `The maximum mark for this examination paper is [${counts.totalMarks} marks].`,
+        ],
+        formatMarkTag,
+      };
+    }
+
+    if (
+      presetId === 'ib-sl-paper1b-official' ||
+      presetId === 'ib-hl-paper1b-official'
+    ) {
+      const isSl = presetId === 'ib-sl-paper1b-official';
+      const officialSections: OfficialExamSectionHeader[] = [
+        {
+          title: 'Section B (Paper 1B — Data-Based & Experimental)',
+          questionRange: 'Q1–Q4',
+          marks: 20,
+        },
+      ];
+      return {
+        syllabus,
+        boardMasthead: `INTERNATIONAL BACCALAUREATE · PHYSICS PAPER 1B (${isSl ? 'SL' : 'HL'})`,
+        subjectTitle: 'PHYSICS — PAPER 1B',
+        levelBadge: formatLevelDisplay('ib', isSl ? 'SL' : 'HL'),
+        specSubtitle:
+          'First Assessment 2025 · Data-Based & Experimental Questions (20 marks · 45 minutes)',
+        gravityText: 'g = 9.8 m s⁻²',
+        dataBookletName: 'IB Physics Data Booklet (2025 · Selected Constants & Equations)',
+        sectionATitle: 'Section A (Paper 1A — Multiple Choice)',
+        sectionBTitle: 'Section B (Paper 1B — Data-Based & Experimental)',
+        officialSections,
+        materials: ibMaterials,
+        instructions: [
+          'Do not open this examination paper until instructed to do so.',
+          'Answer all data-based and experimental questions in the spaces provided, showing clear uncertainty propagation and graphical analysis.',
+          'A calculator is required for this paper.',
+          bookletInstruction,
+          'Unless otherwise stated, take the acceleration of free fall g = 9.8 m s⁻².',
+          `The maximum mark for this examination paper is [${counts.totalMarks} marks].`,
+        ],
+        formatMarkTag,
+      };
+    }
+
+    if (
+      presetId === 'ib-sl-paper2-official' ||
+      presetId === 'ib-hl-paper2-official'
+    ) {
+      const isSl = presetId === 'ib-sl-paper2-official';
+      const targetMarks = isSl ? 55 : 90;
+      const officialSections: OfficialExamSectionHeader[] = [
+        {
+          title: 'Paper 2 — Short-Answer & Extended-Response Questions (Themes A–E)',
+          questionRange: isSl ? 'Q1–Q10' : 'Q1–Q16',
+          marks: targetMarks,
+        },
+      ];
+      return {
+        syllabus,
+        boardMasthead: `INTERNATIONAL BACCALAUREATE · PHYSICS PAPER 2 (${isSl ? 'SL' : 'HL'})`,
+        subjectTitle: 'PHYSICS — PAPER 2',
+        levelBadge: formatLevelDisplay('ib', isSl ? 'SL' : 'HL'),
+        specSubtitle: `First Assessment 2025 · Short-Answer & Extended-Response (${targetMarks} marks · ${isSl ? '1 hour 30 minutes' : '2 hours 30 minutes'})`,
+        gravityText: 'g = 9.8 m s⁻²',
+        dataBookletName: 'IB Physics Data Booklet (2025 · Selected Constants & Equations)',
+        sectionATitle: 'Section A (Paper 1A — Multiple Choice)',
+        sectionBTitle: 'Paper 2 — Short-Answer and Extended-Response Questions',
+        officialSections,
+        materials: ibMaterials,
+        instructions: [
+          'Do not open this examination paper until instructed to do so.',
+          'Answer all short-answer and extended-response questions in the spaces provided across Themes A–E, showing clear working and SI units.',
+          'A calculator is required for this paper.',
+          bookletInstruction,
+          'Unless otherwise stated, take the acceleration of free fall g = 9.8 m s⁻².',
+          `The maximum mark for this examination paper is [${counts.totalMarks} marks].`,
+        ],
+        formatMarkTag,
+      };
+    }
+
     const instructions = [
       'Do not open this examination paper until instructed to do so.',
       hasMcq && hasStructured
@@ -1293,9 +1596,9 @@ export function getSyllabusExamMetadata(
         : hasMcq
           ? 'Answer all multiple-choice questions. For each question, choose the answer you consider to be the best.'
           : 'Answer all structured questions in the spaces provided, showing clear working.',
-      includeFormulaSheet
-        ? 'A selected Physics Data Booklet reference sheet is attached to this paper.'
-        : 'A clean copy of the IB Physics Data Booklet (First Assessment 2025) is required for this paper.',
+      ...(hasMcq ? ['No marks are deducted for incorrect answers.'] : []),
+      'A calculator is required for this paper.',
+      bookletInstruction,
       'Unless otherwise stated, take the acceleration of free fall g = 9.8 m s⁻².',
       `The maximum mark for this examination paper is [${counts.totalMarks} marks].`,
     ];
@@ -1307,20 +1610,16 @@ export function getSyllabusExamMetadata(
       levelBadge,
       specSubtitle: 'First Assessment 2025 Specification',
       gravityText: 'g = 9.8 m s⁻²',
-      dataBookletName: 'IB Physics Data Booklet (Selected Constants & Equations)',
+      dataBookletName: 'IB Physics Data Booklet (2025 · Selected Constants & Equations)',
       sectionATitle: hasStructured
-        ? 'Section A — Paper 1A Multiple-Choice Questions'
+        ? 'Section A (Paper 1A — Multiple Choice)'
         : 'Paper 1A — Multiple-Choice Questions',
       sectionBTitle: hasMcq
         ? 'Section B — Paper 2 Structured Questions'
         : 'Paper 2 — Structured Questions',
-      materials: [
-        'Scientific or graphic display calculator (clean memory)',
-        'Ruler, pencil, and black or blue ink pen',
-        'IB Physics Data Booklet (First Assessment 2025)',
-      ],
+      materials: ibMaterials,
       instructions,
-      formatMarkTag: (marks: number) => `[${marks}]`,
+      formatMarkTag,
     };
   }
 

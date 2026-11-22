@@ -34,27 +34,6 @@ describe('/api/generate-question', () => {
         }
       });
 
-      // Mock the orchestrator to return a test question
-      const mockQuestion = {
-        id: 'test-id',
-        topic: IBPhysicsSubtopic.KINEMATICS,
-        questionText: 'Test question about kinematics',
-        options: ['A) Option 1', 'B) Option 2', 'C) Option 3', 'D) Option 4'],
-        correctAnswer: 'B',
-        explanation: 'Test explanation',
-        metadata: {
-          generatedAt: new Date(),
-          modelVersions: { llama: 'test', gemini: 'test' },
-          processingTime: 1000,
-          refinementApplied: true,
-          validationPassed: true,
-          topic: IBPhysicsSubtopic.KINEMATICS,
-          difficulty: 'standard'
-        },
-        type: 'multiple-choice',
-        difficulty: 'standard'
-      };
-
       // This would normally be mocked properly, but for now we'll test the structure
       try {
         const response = await POST(request);
@@ -166,13 +145,38 @@ describe('/api/generate-question', () => {
       const data = await response.json();
       expect(data.topics).toBeDefined();
       expect(Array.isArray(data.topics)).toBe(true);
-      expect(data.topics.length).toBeGreaterThan(0);
+      expect(data.topics).toHaveLength(24);
       
+      // Ensure zero retired 2016 Option topics remain
+      const topicIds = data.topics.map((t: { id: string }) => t.id);
+      for (const retired of ['relativity', 'engineering-physics', 'imaging', 'astrophysics', 'particle-physics']) {
+        expect(topicIds).not.toContain(retired);
+      }
+
       // Check topic structure
       const firstTopic = data.topics[0];
       expect(firstTopic).toHaveProperty('id');
       expect(firstTopic).toHaveProperty('name');
       expect(firstTopic).toHaveProperty('category');
+    });
+
+    it('should reject retired 2016 Option topic IDs on POST', async () => {
+      for (const retiredTopic of ['relativity', 'engineering-physics', 'imaging', 'astrophysics', 'particle-physics']) {
+        const request = new NextRequest('http://localhost:3000/api/generate-question', {
+          method: 'POST',
+          body: JSON.stringify({
+            topic: retiredTopic,
+            difficulty: 'standard',
+            type: 'multiple-choice'
+          }),
+          headers: { 'Content-Type': 'application/json' }
+        });
+
+        const response = await POST(request);
+        expect(response.status).toBe(400);
+        const data = await response.json();
+        expect(data.error).toContain('Invalid topic');
+      }
     });
 
     it('should return health status', async () => {
@@ -220,14 +224,6 @@ describe('/api/generate-question', () => {
 
   describe('Response Format', () => {
     it('should format MCQ responses correctly', () => {
-      const mockQuestion = {
-        topic: IBPhysicsSubtopic.KINEMATICS,
-        questionText: 'Test question',
-        options: ['A) Option 1', 'B) Option 2', 'C) Option 3', 'D) Option 4'],
-        correctAnswer: 'B',
-        explanation: 'Test explanation'
-      };
-
       // This would test the formatResponse function if it were exported
       // For now, we verify the expected structure
       const expectedStructure = {

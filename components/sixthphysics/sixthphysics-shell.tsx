@@ -27,6 +27,7 @@ import {
   SYLLABUS_SEO_LIST,
 } from '@/lib/sixthphysics-web/seo';
 import {
+  IB_HL_ONLY_SUBTOPIC_IDS,
   computeOverallSyllabusMastery,
   computeTopicMasteryStats,
   createDefaultProgressState,
@@ -462,12 +463,20 @@ export function SixthPhysicsShell() {
 
   const handleSelectLevel = useCallback(
     (nextLevel: string) => {
-      commitProgress((prev) =>
-        updateActiveFilters(prev, {
+      commitProgress((prev) => {
+        const shouldResetHlSubtopic =
+          activeSyllabus === 'ib' &&
+          nextLevel.toUpperCase() === 'SL' &&
+          Boolean(
+            prev.activeFilters.subtopicId &&
+              IB_HL_ONLY_SUBTOPIC_IDS.includes(prev.activeFilters.subtopicId)
+          );
+        return updateActiveFilters(prev, {
           syllabus: activeSyllabus,
           level: nextLevel,
-        })
-      );
+          ...(shouldResetHlSubtopic ? { subtopicId: 'all' } : {}),
+        });
+      });
     },
     [activeSyllabus, commitProgress]
   );
@@ -634,6 +643,13 @@ export function SixthPhysicsShell() {
       : 0;
   const canNavigate = filteredRows.length > 1;
 
+  const levelSyncedTotalCount =
+    activeFilters.level &&
+    activeFilters.level !== 'all' &&
+    typeof syllabusSummary?.countsByLevel?.[activeFilters.level] === 'number'
+      ? syllabusSummary.countsByLevel[activeFilters.level]
+      : syllabusSummary?.questionCount;
+
   return (
     <div className="sp-app-shell min-h-screen bg-[var(--sp-bg)] text-[var(--sp-ink)]">
       <TopNav
@@ -687,7 +703,7 @@ export function SixthPhysicsShell() {
               filters={activeFilters}
               onChangeFilters={handleChangeFilters}
               topicMastery={topicMastery}
-              totalQuestionCount={syllabusSummary?.questionCount}
+              totalQuestionCount={levelSyncedTotalCount}
               filteredQuestionCount={filteredRows.length}
               selectedTopicId={activeFilters.topicId}
               selectedSubtopicId={activeFilters.subtopicId}

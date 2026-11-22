@@ -1,4 +1,8 @@
 import { resolveEffectiveAlevelLevels } from "./alevel-levels";
+import {
+  isExcludedFromIbPublicBank,
+  resolveEffectiveIbLevels,
+} from "./ib-levels";
 import { resolveEffectiveNcukLevels } from "./ncuk-levels";
 import {
   SEED_FALLBACK_CHUNK_BY_ID,
@@ -340,6 +344,10 @@ export function filterIndexRows(
     : new Set<string>();
 
   return rows.filter((row) => {
+    if (criteria.syllabus === "ib" && isExcludedFromIbPublicBank(row)) {
+      return false;
+    }
+
     const matchingTags = row.syllabi.filter(
       (tag) => tag.syllabus === criteria.syllabus,
     );
@@ -354,7 +362,9 @@ export function filterIndexRows(
             ? resolveEffectiveNcukLevels(tag).has(targetLevel)
             : criteria.syllabus === "alevel"
               ? resolveEffectiveAlevelLevels(tag).has(targetLevel)
-              : normalizeLevelToken(tag.level) === targetLevel;
+              : criteria.syllabus === "ib"
+                ? resolveEffectiveIbLevels(tag, row).has(targetLevel)
+                : normalizeLevelToken(tag.level) === targetLevel;
         if (!levelMatches) {
           return false;
         }

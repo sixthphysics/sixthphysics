@@ -34,7 +34,7 @@ interface GeminiConfig {
 
 class GeminiOptionsGenerator {
   private genAI: GoogleGenerativeAI;
-  private model: any;
+  private model: ReturnType<GoogleGenerativeAI['getGenerativeModel']>;
   private config: GeminiConfig;
 
   constructor(apiKey: string) {

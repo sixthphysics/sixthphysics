@@ -14,6 +14,7 @@ import {
 } from '@/components/sixthphysics/topic-rail';
 import {
   ALEVEL_DATA_BOOKLET_REFERENCE_NOTES,
+  IB_DATA_BOOKLET_REFERENCE_NOTES,
   estimateStructuredLineCount,
   getSyllabusExamMetadata,
   selectBookletEquationsForPaper,
@@ -270,8 +271,22 @@ function ExamCoverPage({
           </div>
         </div>
 
+        {/* Required materials (IB 2025 calculator & Physics data booklet 2025) */}
+        {meta.materials.length > 0 && (
+          <div className="mt-5 border border-[#111111] bg-[#FAFAFA] px-4 py-3">
+            <h3 className="text-[9.5pt] font-bold tracking-[0.04em] text-[#111111] uppercase">
+              Required materials
+            </h3>
+            <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[9.5pt] leading-[1.4] text-[#111111]">
+              {meta.materials.map((item, idx) => (
+                <li key={idx}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Instructions to candidates */}
-        <div className="mt-6 border border-[#111111] p-4">
+        <div className="mt-5 border border-[#111111] p-4">
           <h3 className="text-[10.5pt] font-bold text-[#111111]">
             Instructions to candidates
           </h3>
@@ -289,11 +304,11 @@ function ExamCoverPage({
           <div className="mt-5 border border-[#D1D5DB] bg-[#FAFAFA] px-4 py-3 text-[9.5pt] text-[#1F2937]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span>
-                <strong>Section A (Paper 1A):</strong> {draft.mcqRows.length}{' '}
+                <strong>{meta.sectionATitle}:</strong> {draft.mcqRows.length}{' '}
                 multiple-choice questions ({draft.mcqMarks} marks)
               </span>
               <span>
-                <strong>Section B (Paper 2):</strong>{' '}
+                <strong>{meta.sectionBTitle}:</strong>{' '}
                 {draft.structuredRows.length} structured questions (
                 {draft.structuredMarks} marks)
               </span>
@@ -726,7 +741,7 @@ function ExamFormulaReferencePage({
         draft.syllabus,
         draft.level,
         topicIds,
-        topicIds.length > 5 ? 3 : 5,
+        draft.syllabus === 'ib' ? 24 : topicIds.length > 5 ? 3 : 5,
         subtopicIds
       ),
     [draft.syllabus, draft.level, topicIds, subtopicIds]
@@ -774,6 +789,17 @@ function ExamFormulaReferencePage({
           ))}
         </div>
       </div>
+
+      {draft.syllabus === 'ib' && (
+        <div className="mt-2.5 space-y-1 border border-[#D1D5DB] bg-[#FAFAFA] px-2.5 py-2 text-[7.6pt] leading-snug text-[#1F2937]">
+          {IB_DATA_BOOKLET_REFERENCE_NOTES.map((note) => (
+            <div key={note.id}>
+              <strong className="text-[#111111]">{note.title}:</strong>{' '}
+              <MathText text={note.summary} />
+            </div>
+          ))}
+        </div>
+      )}
 
       {draft.syllabus === 'alevel' && (
         <div className="mt-2.5 space-y-1 border border-[#D1D5DB] bg-[#FAFAFA] px-2.5 py-2 text-[7.6pt] leading-snug text-[#1F2937]">

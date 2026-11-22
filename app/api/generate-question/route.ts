@@ -73,7 +73,6 @@ async function initializeServices(
   costTracker: CostTracker;
 }> {
   // Check if we need to re-initialize due to provider change
-  const currentStats = orchestrator?.getStats();
   const currentProvider = orchestrator?.getStats()?.config?.refinementProvider;
   const providerChanged = refinementProvider && currentProvider && refinementProvider !== currentProvider;
 
@@ -421,7 +420,7 @@ export async function POST(request: NextRequest) {
         openrouter: openRouterApiKeySource,
         refinementProvider: refinementProvider || 'auto'
       });
-    } catch (logErr) {
+    } catch {
       // ignore logging errors
     }
 
@@ -464,11 +463,18 @@ export async function POST(request: NextRequest) {
     try {
       await limiter.checkLimit('huggingface');
     } catch (rateLimitError: unknown) {
+      const retryAfter =
+        typeof rateLimitError === 'object' &&
+        rateLimitError !== null &&
+        'retryAfter' in rateLimitError &&
+        typeof (rateLimitError as { retryAfter?: unknown }).retryAfter === 'number'
+          ? (rateLimitError as { retryAfter: number }).retryAfter
+          : 60;
       return NextResponse.json(
         { 
           error: 'Rate limit exceeded. Please try again later.',
           code: 'RATE_LIMITED',
-          retryAfter: (rateLimitError as any)?.retryAfter || 60
+          retryAfter
         }, 
         { status: 429 }
       );
@@ -589,7 +595,7 @@ export async function GET(request: NextRequest) {
         'GET /?action=stats': 'Service statistics',
         'GET /?action=topics': 'Available topics'
       },
-      supportedTopics: Object.keys(IBPhysicsSubtopic).length,
+      supportedTopics: Object.values(IBPhysicsSubtopic).length,
       features: [
         'Two-model AI pipeline (Llama + OpenRouter refinement)',
         'Comprehensive validation',
@@ -606,10 +612,10 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * Helper function to categorize topics
+ * Helper function to categorize topics into the 5 official IB Physics 2025 themes
  */
 function getTopicCategory(topic: IBPhysicsSubtopic): string {
-  const categories: Record<string, string[]> = {
+  const categories: Record<string, IBPhysicsSubtopic[]> = {
     'Space, time and motion': [
       IBPhysicsSubtopic.KINEMATICS,
       IBPhysicsSubtopic.FORCES_MOMENTUM,
@@ -621,8 +627,8 @@ function getTopicCategory(topic: IBPhysicsSubtopic): string {
       IBPhysicsSubtopic.THERMAL_ENERGY_TRANSFERS,
       IBPhysicsSubtopic.GREENHOUSE_EFFECT,
       IBPhysicsSubtopic.GAS_LAWS,
-      IBPhysicsSubtopic.CURRENT_CIRCUITS,
-      IBPhysicsSubtopic.THERMODYNAMICS
+      IBPhysicsSubtopic.THERMODYNAMICS,
+      IBPhysicsSubtopic.CURRENT_CIRCUITS
     ],
     'Wave behaviour': [
       IBPhysicsSubtopic.SIMPLE_HARMONIC_MOTION,
@@ -639,10 +645,10 @@ function getTopicCategory(topic: IBPhysicsSubtopic): string {
     ],
     'Nuclear and quantum physics': [
       IBPhysicsSubtopic.STRUCTURE_ATOM,
+      IBPhysicsSubtopic.QUANTUM_PHYSICS,
       IBPhysicsSubtopic.RADIOACTIVE_DECAY,
       IBPhysicsSubtopic.FISSION,
-      IBPhysicsSubtopic.FUSION_STARS,
-      IBPhysicsSubtopic.QUANTUM_PHYSICS
+      IBPhysicsSubtopic.FUSION_STARS
     ]
   };
 

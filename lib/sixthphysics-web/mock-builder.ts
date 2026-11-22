@@ -4,6 +4,12 @@ import {
   ALEVEL_OPTION_SUBTOPIC_IDS,
 } from "./alevel-levels";
 import { filterIndexRows } from "./client-loader";
+import {
+  IB_HL_ONLY_SUBTOPIC_IDS,
+  isExcludedFromIbPublicBank,
+  isIbPaper1bEligible,
+  isStrongIbPaper1bRow,
+} from "./ib-levels";
 import { resolveNcukSemester } from "./ncuk-levels";
 import type {
   MockPaperConfig,
@@ -21,6 +27,96 @@ import type {
 
 export const MOCK_PAPER_PRESETS: readonly MockPaperPreset[] = [
   // IB Physics (First Assessment 2025)
+  {
+    id: "ib-sl-paper1-official",
+    syllabus: "ib",
+    title: "IB SL Paper 1 (1A + 1B) · 45 marks · 90 min",
+    subtitle:
+      "Official IB 2025 SL Paper 1 combined sitting (Tools & Themes A–E, g = 9.8 m s⁻²): 25×1m Paper 1A MCQs plus ~20m Paper 1B Data-Based & Experimental questions.",
+    badgeLabel: "45 marks · 90 min",
+    formatMode: "mixed",
+    level: "SL",
+    questionCount: 29,
+    targetTotalMarks: 45,
+    durationMinutes: 90,
+    mcqCount: 25,
+    structuredCount: 4,
+  },
+  {
+    id: "ib-sl-paper2-official",
+    syllabus: "ib",
+    title: "IB SL Paper 2 · 55 marks · 90 min",
+    subtitle:
+      "Official IB 2025 SL Paper 2 blueprint (Themes A–E): short-answer and extended-response structured questions totalling ~55 marks with M1/A1 rubrics.",
+    badgeLabel: "55 marks · 90 min",
+    formatMode: "structured",
+    level: "SL",
+    questionCount: 10,
+    targetTotalMarks: 55,
+    durationMinutes: 90,
+    mcqCount: 0,
+    structuredCount: 10,
+  },
+  {
+    id: "ib-hl-paper1-official",
+    syllabus: "ib",
+    title: "IB HL Paper 1 (1A + 1B) · 60 marks · 120 min",
+    subtitle:
+      "Official IB 2025 HL Paper 1 combined sitting (SL core + AHL, g = 9.8 m s⁻²): 40×1m Paper 1A MCQs plus ~20m Paper 1B Data-Based & Experimental questions.",
+    badgeLabel: "60 marks · 120 min",
+    formatMode: "mixed",
+    level: "HL",
+    questionCount: 44,
+    targetTotalMarks: 60,
+    durationMinutes: 120,
+    mcqCount: 40,
+    structuredCount: 4,
+  },
+  {
+    id: "ib-hl-paper2-official",
+    syllabus: "ib",
+    title: "IB HL Paper 2 · 90 marks · 150 min",
+    subtitle:
+      "Official IB 2025 HL Paper 2 blueprint (SL core + AHL Themes A–E): short-answer and extended-response structured questions totalling ~90 marks.",
+    badgeLabel: "90 marks · 150 min",
+    formatMode: "structured",
+    level: "HL",
+    questionCount: 16,
+    targetTotalMarks: 90,
+    durationMinutes: 150,
+    mcqCount: 0,
+    structuredCount: 16,
+  },
+  {
+    id: "ib-sl-paper1b-official",
+    syllabus: "ib",
+    title: "IB SL Paper 1B Data-Based · 20 marks · 45 min",
+    subtitle:
+      "Focused IB 2025 SL Paper 1B experimental design, uncertainty propagation, error bars, and graphical data-analysis practice (~20 marks).",
+    badgeLabel: "20 marks · 45 min",
+    formatMode: "structured",
+    level: "SL",
+    questionCount: 4,
+    targetTotalMarks: 20,
+    durationMinutes: 45,
+    mcqCount: 0,
+    structuredCount: 4,
+  },
+  {
+    id: "ib-hl-paper1b-official",
+    syllabus: "ib",
+    title: "IB HL Paper 1B Data-Based · 20 marks · 45 min",
+    subtitle:
+      "Focused IB 2025 HL Paper 1B experimental design, log-linearization, error bars, and graphical data-analysis practice (~20 marks).",
+    badgeLabel: "20 marks · 45 min",
+    formatMode: "structured",
+    level: "HL",
+    questionCount: 4,
+    targetTotalMarks: 20,
+    durationMinutes: 45,
+    mcqCount: 0,
+    structuredCount: 4,
+  },
   {
     id: "ib-paper-1a-sprint",
     syllabus: "ib",
@@ -1384,6 +1480,408 @@ export function assembleOfficialAlevelBlueprint(
   };
 }
 
+export type OfficialIbBlueprintId =
+  | "ib-sl-paper1-official"
+  | "ib-hl-paper1-official"
+  | "ib-sl-paper1b-official"
+  | "ib-hl-paper1b-official"
+  | "ib-sl-paper2-official"
+  | "ib-hl-paper2-official";
+
+const OFFICIAL_IB_BLUEPRINT_IDS = new Set<string>([
+  "ib-sl-paper1-official",
+  "ib-hl-paper1-official",
+  "ib-sl-paper1b-official",
+  "ib-hl-paper1b-official",
+  "ib-sl-paper2-official",
+  "ib-hl-paper2-official",
+]);
+
+export function isOfficialIbBlueprintId(
+  presetId?: string,
+): presetId is OfficialIbBlueprintId {
+  return Boolean(presetId && OFFICIAL_IB_BLUEPRINT_IDS.has(presetId));
+}
+
+const IB_HL_ONLY_SUBTOPIC_SET = new Set<string>(IB_HL_ONLY_SUBTOPIC_IDS);
+
+interface IbBlueprintSlot {
+  format: "mcq" | "structured";
+  targetMarks: number;
+  preferredTopics?: readonly string[];
+  preferredSubtopics?: readonly string[];
+  preferQualitative?: boolean;
+  preferPaper1b?: boolean;
+  preferHlOnly?: boolean;
+}
+
+function rowMatchesIbTopics(
+  row: PublicQuestionIndexRow,
+  topics: readonly string[],
+): boolean {
+  return row.syllabi.some(
+    (tag) => tag.syllabus === "ib" && topics.includes(tag.topicId),
+  );
+}
+
+function rowMatchesIbSubtopics(
+  row: PublicQuestionIndexRow,
+  subtopics: readonly string[],
+): boolean {
+  return row.syllabi.some(
+    (tag) =>
+      tag.syllabus === "ib" &&
+      Boolean(tag.subtopicId && subtopics.includes(tag.subtopicId)),
+  );
+}
+
+function rowIsIbHlOnly(row: PublicQuestionIndexRow): boolean {
+  return row.syllabi.some(
+    (tag) =>
+      tag.syllabus === "ib" &&
+      (tag.level.trim().toUpperCase() === "HL" ||
+        Boolean(tag.subtopicId && IB_HL_ONLY_SUBTOPIC_SET.has(tag.subtopicId))),
+  );
+}
+
+function pickIbBlueprintSlot(
+  shuffledPool: readonly PublicQuestionIndexRow[],
+  slot: IbBlueprintSlot,
+  usedFamilies: Set<string>,
+  usedIds: Set<string>,
+): PublicQuestionIndexRow | null {
+  const candidates = shuffledPool.filter(
+    (row) =>
+      row.format === slot.format &&
+      !usedIds.has(row.id) &&
+      !usedFamilies.has(row.familyGroupKey),
+  );
+  if (candidates.length === 0) {
+    return null;
+  }
+
+  let bestRow: PublicQuestionIndexRow | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (let idx = 0; idx < candidates.length; idx += 1) {
+    const row = candidates[idx];
+    const markDelta = Math.abs(row.totalMarks - slot.targetMarks);
+    const topicMatch =
+      slot.preferredTopics && slot.preferredTopics.length > 0
+        ? rowMatchesIbTopics(row, slot.preferredTopics)
+        : true;
+    const subtopicMatch =
+      slot.preferredSubtopics && slot.preferredSubtopics.length > 0
+        ? rowMatchesIbSubtopics(row, slot.preferredSubtopics)
+        : true;
+    const styleMatch =
+      typeof slot.preferQualitative === "boolean"
+        ? isQualitativeIndexRow(row) === slot.preferQualitative
+        : true;
+    const hlMatch =
+      typeof slot.preferHlOnly === "boolean"
+        ? rowIsIbHlOnly(row) === slot.preferHlOnly
+        : true;
+
+    let paper1bPenalty = 0;
+    if (slot.preferPaper1b) {
+      if (isStrongIbPaper1bRow(row)) {
+        paper1bPenalty = 0;
+      } else if (isIbPaper1bEligible(row)) {
+        paper1bPenalty = 180;
+      } else {
+        paper1bPenalty = 50_000;
+      }
+    }
+
+    const markPenalty = markDelta === 0 ? 0 : 1000 + markDelta * 1000;
+    const topicPenalty = topicMatch ? 0 : 300;
+    const subtopicPenalty = subtopicMatch ? 0 : 140;
+    const hlPenalty = hlMatch ? 0 : 120;
+    const stylePenalty = styleMatch ? 0 : 50;
+
+    const score =
+      paper1bPenalty +
+      markPenalty +
+      topicPenalty +
+      subtopicPenalty +
+      hlPenalty +
+      stylePenalty +
+      idx * 1e-4;
+
+    if (score < bestScore) {
+      bestScore = score;
+      bestRow = row;
+    }
+  }
+
+  if (bestRow) {
+    usedIds.add(bestRow.id);
+    usedFamilies.add(bestRow.familyGroupKey);
+  }
+  return bestRow;
+}
+
+const IB_SL_PAPER1B_SLOTS: readonly IbBlueprintSlot[] = [
+  // ~20 marks across Tools / experimental / graphing data analysis (6 + 5 + 5 + 4 = 20)
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-tools", "ib-theme-a"], preferPaper1b: true },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-tools", "ib-theme-b"], preferPaper1b: true },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-c", "ib-theme-d", "ib-tools"], preferPaper1b: true },
+  { format: "structured", targetMarks: 4, preferredTopics: ["ib-tools", "ib-theme-e", "ib-theme-a"], preferPaper1b: true },
+];
+
+const IB_HL_PAPER1B_SLOTS: readonly IbBlueprintSlot[] = [
+  // ~20 marks across Tools (incl. log linearization) + Themes A-E experimental data analysis
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-tools", "ib-theme-a"], preferPaper1b: true },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-tools", "ib-theme-b"], preferPaper1b: true },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-c", "ib-theme-d", "ib-tools"], preferPaper1b: true },
+  { format: "structured", targetMarks: 4, preferredTopics: ["ib-tools", "ib-theme-e", "ib-theme-b"], preferPaper1b: true },
+];
+
+const IB_SL_PAPER1A_MCQ_SLOTS: readonly IbBlueprintSlot[] = [
+  // 25 x 1m SL MCQs across Tools (2) + Theme A (6) + Theme B (6) + Theme C (4) + Theme D (4) + Theme E (3)
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-tools"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-tools"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a1-kinematics"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a1-kinematics"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a2-forces-momentum"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a2-forces-momentum"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a3-work-energy-power"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a3-work-energy-power"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b1-thermal-energy-transfers"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b1-thermal-energy-transfers"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b2-greenhouse-effect"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b3-gas-laws"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b5-current-circuits"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b5-current-circuits"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c1-shm", "ib-c2-wave-model"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c3-wave-phenomena"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c4-standing-waves-resonance"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c5-doppler-effect", "ib-c2-wave-model"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d1-gravitational-fields"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d2-electric-magnetic-fields"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d2-electric-magnetic-fields"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d3-motion-em-fields"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e1-structure-atom"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e3-radioactive-decay", "ib-e4-fission"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e5-fusion-stars"], preferQualitative: false },
+];
+
+const IB_HL_PAPER1A_MCQ_SLOTS: readonly IbBlueprintSlot[] = [
+  // 40 x 1m SL+HL MCQs across Tools (2) + Theme A (9) + Theme B (9) + Theme C (7) + Theme D (7) + Theme E (6)
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-tools"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-tools"], preferQualitative: false },
+  // Theme A (9: A.1, A.2, A.3 SL core + A.4, A.5 HL)
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a1-kinematics"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a1-kinematics"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a2-forces-momentum"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a2-forces-momentum"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a3-work-energy-power"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a4-rigid-body-mechanics"], preferHlOnly: true, preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a4-rigid-body-mechanics"], preferHlOnly: true, preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a5-galilean-special-relativity"], preferHlOnly: true, preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a5-galilean-special-relativity"], preferHlOnly: true, preferQualitative: true },
+  // Theme B (9: B.1, B.2, B.3, B.5 SL core + B.4 HL)
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b1-thermal-energy-transfers"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b1-thermal-energy-transfers"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b2-greenhouse-effect"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b3-gas-laws"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b4-thermodynamics"], preferHlOnly: true, preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b4-thermodynamics"], preferHlOnly: true, preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b5-current-circuits"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b5-current-circuits"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b5-current-circuits", "ib-b3-gas-laws"], preferQualitative: false },
+  // Theme C (7)
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c1-shm"], preferHlOnly: true, preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c1-shm"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c2-wave-model"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c3-wave-phenomena"], preferHlOnly: true, preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c3-wave-phenomena"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c4-standing-waves-resonance"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c5-doppler-effect"], preferHlOnly: true, preferQualitative: false },
+  // Theme D (7: D.1, D.2, D.3 + D.4 HL)
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d1-gravitational-fields"], preferHlOnly: true, preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d1-gravitational-fields"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d2-electric-magnetic-fields"], preferHlOnly: true, preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d2-electric-magnetic-fields"], preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d3-motion-em-fields"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d4-induction"], preferHlOnly: true, preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d4-induction"], preferHlOnly: true, preferQualitative: true },
+  // Theme E (6: E.1, E.2 HL, E.3, E.4, E.5)
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e1-structure-atom"], preferHlOnly: true, preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e2-quantum-physics"], preferHlOnly: true, preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e2-quantum-physics"], preferHlOnly: true, preferQualitative: true },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e3-radioactive-decay"], preferHlOnly: true, preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e4-fission"], preferQualitative: false },
+  { format: "mcq", targetMarks: 1, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e5-fusion-stars"], preferQualitative: true },
+];
+
+const IB_SL_PAPER2_SLOTS: readonly IbBlueprintSlot[] = [
+  // 10 structured questions across SL Themes A-E summing to 55 marks (5 x 6m + 5 x 5m = 55)
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a1-kinematics", "ib-a2-forces-momentum"] },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a3-work-energy-power", "ib-a2-forces-momentum"], preferQualitative: true },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b1-thermal-energy-transfers", "ib-b3-gas-laws"] },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b5-current-circuits", "ib-b2-greenhouse-effect"] },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c3-wave-phenomena", "ib-c4-standing-waves-resonance"] },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c1-shm", "ib-c2-wave-model", "ib-c5-doppler-effect"], preferQualitative: true },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d1-gravitational-fields", "ib-d2-electric-magnetic-fields"] },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d3-motion-em-fields", "ib-d2-electric-magnetic-fields"] },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e1-structure-atom", "ib-e3-radioactive-decay"] },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e4-fission", "ib-e5-fusion-stars"] },
+];
+
+const IB_HL_PAPER2_SLOTS: readonly IbBlueprintSlot[] = [
+  // 16 structured questions across SL+HL Themes A-E summing to 90 marks (10 x 6m + 6 x 5m = 90)
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a1-kinematics", "ib-a2-forces-momentum"] },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a4-rigid-body-mechanics"], preferHlOnly: true },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-a"], preferredSubtopics: ["ib-a5-galilean-special-relativity"], preferHlOnly: true },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b1-thermal-energy-transfers", "ib-b3-gas-laws"] },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b4-thermodynamics"], preferHlOnly: true },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b5-current-circuits"] },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-b"], preferredSubtopics: ["ib-b2-greenhouse-effect", "ib-b5-current-circuits"], preferQualitative: true },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c1-shm"], preferHlOnly: true },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c3-wave-phenomena"], preferHlOnly: true },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-c"], preferredSubtopics: ["ib-c4-standing-waves-resonance", "ib-c5-doppler-effect"] },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d1-gravitational-fields"], preferHlOnly: true },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d2-electric-magnetic-fields", "ib-d3-motion-em-fields"] },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-d"], preferredSubtopics: ["ib-d4-induction"], preferHlOnly: true },
+  { format: "structured", targetMarks: 6, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e2-quantum-physics"], preferHlOnly: true },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e3-radioactive-decay", "ib-e1-structure-atom"] },
+  { format: "structured", targetMarks: 5, preferredTopics: ["ib-theme-e"], preferredSubtopics: ["ib-e4-fission", "ib-e5-fusion-stars"] },
+];
+
+export interface OfficialIbBlueprintAssembly {
+  paper1aMcqRows: PublicQuestionIndexRow[];
+  paper1bStructuredRows: PublicQuestionIndexRow[];
+  paper2StructuredRows: PublicQuestionIndexRow[];
+  mcqRows: PublicQuestionIndexRow[];
+  structuredRows: PublicQuestionIndexRow[];
+  orderedRows: PublicQuestionIndexRow[];
+}
+
+/**
+ * Assembles any of the 6 official IB Diploma Programme Physics (First
+ * Assessment 2025) papers (`ib-sl-paper1-official`, `ib-hl-paper1-official`,
+ * `ib-sl-paper1b-official`, `ib-hl-paper1b-official`, `ib-sl-paper2-official`,
+ * `ib-hl-paper2-official`) with strict retired-2016 ghost exclusion, unique
+ * `familyGroupKey` enforcement, authentic Paper 1B experimental/data-based
+ * isolation, and graceful nearest-tier fallback on partial banks.
+ */
+export function assembleOfficialIbBlueprint(
+  eligibleRows: readonly PublicQuestionIndexRow[],
+  blueprintId: OfficialIbBlueprintId,
+  rng: () => number,
+): OfficialIbBlueprintAssembly {
+  const cleanEligible = eligibleRows.filter(
+    (row) => !isExcludedFromIbPublicBank(row),
+  );
+  const shuffled = deterministicShuffle(cleanEligible, rng);
+  const usedFamilies = new Set<string>();
+  const usedIds = new Set<string>();
+
+  const paper1aMcqRows: PublicQuestionIndexRow[] = [];
+  const paper1bStructuredRows: PublicQuestionIndexRow[] = [];
+  const paper2StructuredRows: PublicQuestionIndexRow[] = [];
+
+  const sortByDifficulty = (
+    a: PublicQuestionIndexRow,
+    b: PublicQuestionIndexRow,
+  ): number => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty];
+
+  if (
+    blueprintId === "ib-sl-paper1-official" ||
+    blueprintId === "ib-hl-paper1-official"
+  ) {
+    const isSl = blueprintId === "ib-sl-paper1-official";
+    const p1bSlots = isSl ? IB_SL_PAPER1B_SLOTS : IB_HL_PAPER1B_SLOTS;
+    const p1aSlots = isSl ? IB_SL_PAPER1A_MCQ_SLOTS : IB_HL_PAPER1A_MCQ_SLOTS;
+
+    // Fill rarest Paper 1B experimental/data-based slots first so shared families
+    // never starve Section B (Paper 1B).
+    for (const slot of p1bSlots) {
+      const picked = pickIbBlueprintSlot(shuffled, slot, usedFamilies, usedIds);
+      if (picked) paper1bStructuredRows.push(picked);
+    }
+    for (const slot of p1aSlots) {
+      const picked = pickIbBlueprintSlot(shuffled, slot, usedFamilies, usedIds);
+      if (picked) paper1aMcqRows.push(picked);
+    }
+
+    const targetTotal = p1aSlots.length + p1bSlots.length;
+    const shortfall =
+      targetTotal - (paper1aMcqRows.length + paper1bStructuredRows.length);
+    if (shortfall > 0) {
+      const topUp = selectStratifiedUniqueFamilies(
+        cleanEligible,
+        "ib",
+        shortfall,
+        usedFamilies,
+        usedIds,
+        rng,
+      );
+      for (const row of topUp) {
+        if (row.format === "mcq") paper1aMcqRows.push(row);
+        else paper1bStructuredRows.push(row);
+      }
+    }
+
+    paper1aMcqRows.sort(sortByDifficulty);
+    paper1bStructuredRows.sort(sortByDifficulty);
+    return {
+      paper1aMcqRows,
+      paper1bStructuredRows,
+      paper2StructuredRows,
+      mcqRows: [...paper1aMcqRows],
+      structuredRows: [...paper1bStructuredRows],
+      orderedRows: [...paper1aMcqRows, ...paper1bStructuredRows],
+    };
+  }
+
+  if (
+    blueprintId === "ib-sl-paper1b-official" ||
+    blueprintId === "ib-hl-paper1b-official"
+  ) {
+    const slots =
+      blueprintId === "ib-sl-paper1b-official"
+        ? IB_SL_PAPER1B_SLOTS
+        : IB_HL_PAPER1B_SLOTS;
+    for (const slot of slots) {
+      const picked = pickIbBlueprintSlot(shuffled, slot, usedFamilies, usedIds);
+      if (picked) paper1bStructuredRows.push(picked);
+    }
+
+    paper1bStructuredRows.sort(sortByDifficulty);
+    return {
+      paper1aMcqRows,
+      paper1bStructuredRows,
+      paper2StructuredRows,
+      mcqRows: [],
+      structuredRows: [...paper1bStructuredRows],
+      orderedRows: [...paper1bStructuredRows],
+    };
+  }
+
+  // ib-sl-paper2-official (~55m) or ib-hl-paper2-official (~90m)
+  const slots =
+    blueprintId === "ib-sl-paper2-official"
+      ? IB_SL_PAPER2_SLOTS
+      : IB_HL_PAPER2_SLOTS;
+  for (const slot of slots) {
+    const picked = pickIbBlueprintSlot(shuffled, slot, usedFamilies, usedIds);
+    if (picked) paper2StructuredRows.push(picked);
+  }
+
+  paper2StructuredRows.sort(sortByDifficulty);
+  return {
+    paper1aMcqRows,
+    paper1bStructuredRows,
+    paper2StructuredRows,
+    mcqRows: [],
+    structuredRows: [...paper2StructuredRows],
+    orderedRows: [...paper2StructuredRows],
+  };
+}
+
 function selectStratifiedUniqueFamilies(
   pool: readonly PublicQuestionIndexRow[],
   syllabus: SyllabusId,
@@ -1509,6 +2007,10 @@ export function buildMockPaperSession(
     config.syllabus === "alevel" && isOfficialAlevelBlueprintId(config.presetId)
       ? config.presetId
       : null;
+  const officialIbBlueprintId =
+    config.syllabus === "ib" && isOfficialIbBlueprintId(config.presetId)
+      ? config.presetId
+      : null;
 
   const requestedPaper3OptionId =
     officialAlevelBlueprintId === "alevel-a2-paper3-official"
@@ -1525,7 +2027,13 @@ export function buildMockPaperSession(
           ? "Y12"
           : officialAlevelBlueprintId !== null
             ? "Y13"
-            : config.level;
+            : officialIbBlueprintId === "ib-sl-paper1-official" ||
+                officialIbBlueprintId === "ib-sl-paper1b-official" ||
+                officialIbBlueprintId === "ib-sl-paper2-official"
+              ? "SL"
+              : officialIbBlueprintId !== null
+                ? "HL"
+                : config.level;
 
   const baseFiltered = filterIndexRows(manifest.items, {
     syllabus: config.syllabus,
@@ -1579,6 +2087,19 @@ export function buildMockPaperSession(
     (config.structuredCount === undefined ||
       config.structuredCount === officialAlevelPresetSpec.structuredCount);
 
+  const officialIbPresetSpec = officialIbBlueprintId
+    ? MOCK_PAPER_PRESETS.find((p) => p.id === officialIbBlueprintId)
+    : undefined;
+  const useOfficialIbBlueprint =
+    officialIbBlueprintId !== null &&
+    officialIbPresetSpec !== undefined &&
+    config.formatMode === officialIbPresetSpec.formatMode &&
+    config.questionCount === officialIbPresetSpec.questionCount &&
+    (config.mcqCount === undefined ||
+      config.mcqCount === officialIbPresetSpec.mcqCount) &&
+    (config.structuredCount === undefined ||
+      config.structuredCount === officialIbPresetSpec.structuredCount);
+
   let orderedRows: PublicQuestionIndexRow[];
 
   if (useOfficialNcukBlueprint && officialNcukBlueprintId) {
@@ -1594,6 +2115,13 @@ export function buildMockPaperSession(
       officialAlevelBlueprintId,
       rng,
       { optionSubtopicId: requestedPaper3OptionId },
+    );
+    orderedRows = assembled.orderedRows;
+  } else if (useOfficialIbBlueprint && officialIbBlueprintId) {
+    const assembled = assembleOfficialIbBlueprint(
+      eligibleRows,
+      officialIbBlueprintId,
+      rng,
     );
     orderedRows = assembled.orderedRows;
   } else {

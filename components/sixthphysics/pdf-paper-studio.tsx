@@ -521,6 +521,7 @@ export function PdfPaperStudio({
   const handleSelectPreset = useCallback(
     (preset: ExamPaperPreset) => {
       const nextSeed = createNextSeed(seed);
+      const targetLevel = preset.level ?? activeLevel;
       setSelectedPresetId(preset.id);
       setFormatMode(preset.formatMode);
       setMcqCount(preset.mcqCount);
@@ -535,13 +536,14 @@ export function PdfPaperStudio({
           ? prev.title
           : buildDefaultPaperTitle(
               activeSyllabus,
-              activeLevel,
+              targetLevel,
               preset.formatMode,
               preset.paperLabel
             ),
         includeMcqBubbleSheet: preset.formatMode !== 'structured',
       }));
       rebuildDraft({
+        level: targetLevel,
         presetId: preset.id,
         presetPaperLabel: preset.paperLabel,
         formatMode: preset.formatMode,
@@ -595,7 +597,7 @@ export function PdfPaperStudio({
   const handleStepMcq = useCallback(
     (delta: number) => {
       const minVal = formatMode === 'mcq' ? 1 : 1;
-      const next = Math.max(minVal, Math.min(35, mcqCount + delta));
+      const next = Math.max(minVal, Math.min(40, mcqCount + delta));
       if (next === mcqCount) return;
       setSelectedPresetId(undefined);
       setMcqCount(next);
@@ -606,7 +608,7 @@ export function PdfPaperStudio({
 
   const handleStepStructured = useCallback(
     (delta: number) => {
-      const next = Math.max(1, Math.min(10, structuredCount + delta));
+      const next = Math.max(1, Math.min(20, structuredCount + delta));
       if (next === structuredCount) return;
       setSelectedPresetId(undefined);
       setStructuredCount(next);
@@ -924,7 +926,7 @@ export function PdfPaperStudio({
                     <button
                       type="button"
                       onClick={() => handleStepMcq(2)}
-                      disabled={mcqCount >= 35}
+                      disabled={mcqCount >= 40}
                       aria-label="More multiple-choice questions"
                       className="sp-key sp-key--sm sp-key--neutral inline-flex h-8 w-8 items-center justify-center rounded-lg"
                     >
@@ -962,7 +964,7 @@ export function PdfPaperStudio({
                     <button
                       type="button"
                       onClick={() => handleStepStructured(1)}
-                      disabled={structuredCount >= 10}
+                      disabled={structuredCount >= 20}
                       aria-label="More structured questions"
                       className="sp-key sp-key--sm sp-key--neutral inline-flex h-8 w-8 items-center justify-center rounded-lg"
                     >
@@ -1150,7 +1152,7 @@ export function PdfPaperStudio({
                             ...prev,
                             title: buildDefaultPaperTitle(
                               activeSyllabus,
-                              activeLevel,
+                              activePreset?.level ?? activeLevel,
                               formatMode,
                               activePreset?.paperLabel
                             ),

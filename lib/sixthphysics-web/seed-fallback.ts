@@ -7,69 +7,70 @@ import type { PhysicsDomainId, PublicBankItem, PublicBankManifest } from "./type
  */
 export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
   {
-    "id": "sp-v2-graphs-mcq-0081",
+    "id": "sp-v3-ncuk-ac4-ivcurve-04",
     "syllabi": [
       {
-        "syllabus": "ib",
-        "level": "HL",
-        "topicId": "ib-theme-a",
-        "subtopicId": "ib-a2-forces-momentum"
+        "syllabus": "ncuk",
+        "level": "IFY-S1",
+        "topicId": "ncuk-ac4",
+        "subtopicId": "ncuk-ac4-2"
       },
       {
         "syllabus": "alevel",
-        "level": "Y13",
-        "topicId": "alevel-sec4-mechanics-materials",
-        "subtopicId": "alevel-3-4-1-force-energy-momentum"
+        "level": "Y12",
+        "topicId": "alevel-sec5-electricity",
+        "subtopicId": "alevel-3-5-1-current-electricity"
       },
       {
-        "syllabus": "ncuk",
-        "level": "IFY",
-        "topicId": "ncuk-ac2",
-        "subtopicId": "ncuk-ac2-6"
+        "syllabus": "ib",
+        "level": "SL",
+        "topicId": "ib-theme-b",
+        "subtopicId": "ib-b5-current-circuits"
       }
     ],
     "format": "mcq",
-    "difficulty": "standard",
-    "visualFamily": "cartesian_plot",
-    "stem": "Motion sensors track the momentum of a satellite attitude-test mass of mass 3.2 kg. Determine the magnitude of the resultant force acting from t = 3.0 s to t = 8.0 s.",
-    "workedSolution": "By Newton's second law, F = Δp / Δt = (22.4 − 6.4) / (8 − 3) = 3.20 N.",
+    "difficulty": "foundation",
+    "visualFamily": "graphs",
+    "stem": "The I–V characteristic graph for a daylight-sensor strip highlights an operating point where V = 4.00 V and I = 0.400 A. What is the static resistance of the component at this operating point?",
+    "workedSolution": "Static resistance at any point on an I–V graph is R = V / I = 4.000 V / 0.4000 A = 10.00 Ω ≈ 10.0 Ω.",
     "markScheme": [
       {
         "code": "A1",
-        "criterion": "Evaluates F = Δp / Δt = (22.4 − 6.4) / (5) = 3.20 N (B).",
+        "criterion": "Evaluates R = V / I accurately to obtain 10.0 Ω.",
         "marks": 1
       }
     ],
     "totalMarks": 1,
-    "conceptId": "linear-momentum-impulse",
-    "familyGroupKey": "linear-momentum-impulse::pt-momentum-gradient-kinetic-work",
-    "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"720\" height=\"500\" viewBox=\"0 0 720 500\" role=\"img\" aria-label=\"momentum / kg m s⁻¹ against time / s\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><rect width=\"720\" height=\"500\" fill=\"white\"/><defs><clipPath id=\"plot-sp-v2-graphs-mcq-0081-figure\"><rect x=\"112\" y=\"38\" width=\"528\" height=\"378\"/></clipPath></defs><path d=\"M112 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M156 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M200 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M244 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M288 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M332 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M376 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M420 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M464 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M508 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M552 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M596 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M640 38V416\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M112 416H640\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M112 373.8125H640\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M112 331.625H640\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M112 289.4375H640\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M112 247.25H640\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M112 205.0625H640\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M112 162.875H640\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M112 120.6875H640\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M112 78.5H640\" stroke=\"#d9dde1\" stroke-width=\"0.7\"/><path d=\"M112 38V416\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M200 38V416\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M288 38V416\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M376 38V416\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M464 38V416\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M552 38V416\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M640 38V416\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M112 416H640\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M112 331.625H640\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M112 247.25H640\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M112 162.875H640\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M112 78.5H640\" stroke=\"#a0a7ad\" stroke-width=\"1\"/><path d=\"M112 416H640\" fill=\"none\" stroke=\"#202429\" stroke-width=\"1.7\"/><path d=\"M112 416V38\" fill=\"none\" stroke=\"#202429\" stroke-width=\"1.7\"/><path d=\"M112 411v10\" stroke=\"#202429\"/><text x=\"112\" y=\"442\" text-anchor=\"middle\" font-size=\"17\" font-family=\"Arial, sans-serif\">0</text><path d=\"M200 411v10\" stroke=\"#202429\"/><text x=\"200\" y=\"442\" text-anchor=\"middle\" font-size=\"17\" font-family=\"Arial, sans-serif\">2</text><path d=\"M288 411v10\" stroke=\"#202429\"/><text x=\"288\" y=\"442\" text-anchor=\"middle\" font-size=\"17\" font-family=\"Arial, sans-serif\">4</text><path d=\"M376 411v10\" stroke=\"#202429\"/><text x=\"376\" y=\"442\" text-anchor=\"middle\" font-size=\"17\" font-family=\"Arial, sans-serif\">6</text><path d=\"M464 411v10\" stroke=\"#202429\"/><text x=\"464\" y=\"442\" text-anchor=\"middle\" font-size=\"17\" font-family=\"Arial, sans-serif\">8</text><path d=\"M552 411v10\" stroke=\"#202429\"/><text x=\"552\" y=\"442\" text-anchor=\"middle\" font-size=\"17\" font-family=\"Arial, sans-serif\">10</text><path d=\"M640 411v10\" stroke=\"#202429\"/><text x=\"640\" y=\"442\" text-anchor=\"middle\" font-size=\"17\" font-family=\"Arial, sans-serif\">12</text><path d=\"M107 416h10\" stroke=\"#202429\"/><text x=\"100\" y=\"421.95\" text-anchor=\"end\" font-size=\"17\" font-family=\"Arial, sans-serif\">0</text><path d=\"M107 331.625h10\" stroke=\"#202429\"/><text x=\"100\" y=\"337.575\" text-anchor=\"end\" font-size=\"17\" font-family=\"Arial, sans-serif\">5</text><path d=\"M107 247.25h10\" stroke=\"#202429\"/><text x=\"100\" y=\"253.2\" text-anchor=\"end\" font-size=\"17\" font-family=\"Arial, sans-serif\">10</text><path d=\"M107 162.875h10\" stroke=\"#202429\"/><text x=\"100\" y=\"168.825\" text-anchor=\"end\" font-size=\"17\" font-family=\"Arial, sans-serif\">15</text><path d=\"M107 78.5h10\" stroke=\"#202429\"/><text x=\"100\" y=\"84.45\" text-anchor=\"end\" font-size=\"17\" font-family=\"Arial, sans-serif\">20</text><path d=\"M112 308 L244 308 L464 38 L640 38\" fill=\"none\" stroke=\"#15191d\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" clip-path=\"url(#plot-sp-v2-graphs-mcq-0081-figure)\"/><text x=\"376\" y=\"480\" text-anchor=\"middle\" font-size=\"20\" font-family=\"Arial, sans-serif\">time / s</text><text transform=\"translate(28 227) rotate(-90)\" text-anchor=\"middle\" font-size=\"20\" font-family=\"Arial, sans-serif\">momentum / kg m s⁻¹</text></svg>",
+    "conceptId": "ohms-law-iv-characteristics",
+    "familyGroupKey": "ohms-law-iv-characteristics::ncuk-component-iv-curve-characteristic",
+    "questionStyle": "calculation",
+    "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"400\" viewBox=\"0 0 640 400\" role=\"img\" aria-label=\"Current against potential difference curves in two operating states\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Current against potential difference curves in two operating states</title><defs><marker id=\"arr-iv-sp-v3-ncuk-ac4-ivcurve-0\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#171b1f\"/></marker></defs><rect width=\"640\" height=\"400\" fill=\"#ffffff\"/><g font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\"><rect x=\"88\" y=\"38\" width=\"502\" height=\"294\" fill=\"#fbfcfd\" stroke=\"#cbd5e1\" stroke-width=\"1\"/><line x1=\"171.67\" y1=\"38\" x2=\"171.67\" y2=\"332\" stroke=\"#eef2f6\" stroke-width=\"1\"/><line x1=\"339\" y1=\"38\" x2=\"339\" y2=\"332\" stroke=\"#eef2f6\" stroke-width=\"1\"/><line x1=\"506.33\" y1=\"38\" x2=\"506.33\" y2=\"332\" stroke=\"#eef2f6\" stroke-width=\"1\"/><line x1=\"88\" y1=\"283\" x2=\"590\" y2=\"283\" stroke=\"#eef2f6\" stroke-width=\"1\"/><line x1=\"88\" y1=\"185\" x2=\"590\" y2=\"185\" stroke=\"#eef2f6\" stroke-width=\"1\"/><line x1=\"88\" y1=\"87\" x2=\"590\" y2=\"87\" stroke=\"#eef2f6\" stroke-width=\"1\"/><line x1=\"88\" y1=\"38\" x2=\"88\" y2=\"332\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"255.33\" y1=\"38\" x2=\"255.33\" y2=\"332\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"422.67\" y1=\"38\" x2=\"422.67\" y2=\"332\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"590\" y1=\"38\" x2=\"590\" y2=\"332\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"88\" y1=\"332\" x2=\"590\" y2=\"332\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"88\" y1=\"234\" x2=\"590\" y2=\"234\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"88\" y1=\"136\" x2=\"590\" y2=\"136\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"88\" y1=\"38\" x2=\"590\" y2=\"38\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"88\" y1=\"332\" x2=\"602\" y2=\"332\" stroke=\"#171b1f\" stroke-width=\"2\" marker-end=\"url(#arr-iv-sp-v3-ncuk-ac4-ivcurve-0)\"/><line x1=\"88\" y1=\"332\" x2=\"88\" y2=\"26\" stroke=\"#171b1f\" stroke-width=\"2\" marker-end=\"url(#arr-iv-sp-v3-ncuk-ac4-ivcurve-0)\"/><line x1=\"88\" y1=\"332\" x2=\"88\" y2=\"338\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"88\" y=\"354\" text-anchor=\"middle\" font-size=\"12\" fill=\"#334155\">0</text><line x1=\"255.33\" y1=\"332\" x2=\"255.33\" y2=\"338\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"255.33\" y=\"354\" text-anchor=\"middle\" font-size=\"12\" fill=\"#334155\">2</text><line x1=\"422.67\" y1=\"332\" x2=\"422.67\" y2=\"338\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"422.67\" y=\"354\" text-anchor=\"middle\" font-size=\"12\" fill=\"#334155\">4</text><line x1=\"590\" y1=\"332\" x2=\"590\" y2=\"338\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"590\" y=\"354\" text-anchor=\"middle\" font-size=\"12\" fill=\"#334155\">6</text><line x1=\"82\" y1=\"332\" x2=\"88\" y2=\"332\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"77\" y=\"336\" text-anchor=\"end\" font-size=\"12\" fill=\"#334155\">0</text><line x1=\"82\" y1=\"234\" x2=\"88\" y2=\"234\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"77\" y=\"238\" text-anchor=\"end\" font-size=\"12\" fill=\"#334155\">0.2</text><line x1=\"82\" y1=\"136\" x2=\"88\" y2=\"136\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"77\" y=\"140\" text-anchor=\"end\" font-size=\"12\" fill=\"#334155\">0.4</text><line x1=\"82\" y1=\"38\" x2=\"88\" y2=\"38\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"77\" y=\"42\" text-anchor=\"end\" font-size=\"12\" fill=\"#334155\">0.6</text><text x=\"339\" y=\"378\" text-anchor=\"middle\" font-size=\"14\" fill=\"#171b1f\" font-weight=\"600\">Potential difference V / V</text><text x=\"24\" y=\"185\" text-anchor=\"middle\" font-size=\"14\" fill=\"#171b1f\" font-weight=\"600\" transform=\"rotate(-90 24 185)\">Current I / A</text><line x1=\"88\" y1=\"332\" x2=\"590\" y2=\"38\" stroke=\"#1d4ed8\" stroke-width=\"2.5\"/><text x=\"459.48\" y=\"74.1\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1d4ed8\" font-weight=\"700\">Curve P</text><line x1=\"88\" y1=\"332\" x2=\"590\" y2=\"234\" stroke=\"#b91c1c\" stroke-width=\"2.5\" stroke-dasharray=\"8 4\"/><text x=\"509.68\" y=\"271.6\" text-anchor=\"middle\" font-size=\"13\" fill=\"#b91c1c\" font-weight=\"700\">Curve Q</text></g></svg>",
     "options": [
       {
         "label": "A",
-        "text": "80.0 N",
-        "isCorrect": false,
-        "distractorRationale": "Multiplies Δp by Δt instead of evaluating the rate of change of momentum Δp / Δt."
-      },
-      {
-        "label": "B",
-        "text": "3.20 N",
+        "text": "10.0 Ω",
         "isCorrect": true
       },
       {
-        "label": "C",
-        "text": "1.00 N",
+        "label": "B",
+        "text": "0.100 Ω",
         "isCorrect": false,
-        "distractorRationale": "Divides Δp / Δt by mass m, obtaining acceleration rather than resultant force."
+        "distractorRationale": "Computed I / V (conductance) instead of R = V / I."
+      },
+      {
+        "label": "C",
+        "text": "1.60 Ω",
+        "isCorrect": false,
+        "distractorRationale": "Multiplied V × I (power) instead of dividing V by I."
       },
       {
         "label": "D",
-        "text": "2.80 N",
+        "text": "20.0 Ω",
         "isCorrect": false,
-        "distractorRationale": "Computes the secant ratio p₂ / t₂ from the origin, ignoring both initial momentum p₁ and start time t₁."
+        "distractorRationale": "Used an incorrect chord ratio rather than R = V / I at the marked point."
       }
     ],
-    "correctOptionIndex": 1
+    "correctOptionIndex": 0
   },
   {
     "id": "sp-circuits-11-structured-235",
@@ -302,6 +303,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "totalMarks": 4,
     "conceptId": "linear-momentum-impulse",
     "familyGroupKey": "linear-momentum-impulse::head-on-signed-momentum-conservation",
+    "questionStyle": "calculation",
     "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"620\" height=\"430\" viewBox=\"0 0 620 430\" role=\"img\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Mechanics diagram</title><desc>X, 4 kg; Y, 2.4 kg; 7 m s⁻¹</desc><defs><marker id=\"mechanics-arrow-sp-mech-structured-0057-figure\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\"/></marker></defs><g font-family=\"Arial, sans-serif\" font-size=\"15\"><polyline points=\"158.8,262.6 461.2,262.6\" fill=\"none\" stroke=\"#202020\" stroke-width=\"2\"/><g transform=\"translate(230.8 241) rotate(0)\"><rect x=\"-19\" y=\"-13\" width=\"38\" height=\"26\" fill=\"white\" stroke=\"#202020\" stroke-width=\"2\"/><circle cx=\"-12\" cy=\"17\" r=\"4\"/><circle cx=\"12\" cy=\"17\" r=\"4\"/></g><text x=\"230.8\" y=\"216\" text-anchor=\"middle\">X, 4 kg</text><g transform=\"translate(392.8 241) rotate(0)\"><rect x=\"-19\" y=\"-13\" width=\"38\" height=\"26\" fill=\"white\" stroke=\"#202020\" stroke-width=\"2\"/><circle cx=\"-12\" cy=\"17\" r=\"4\"/><circle cx=\"12\" cy=\"17\" r=\"4\"/></g><text x=\"392.8\" y=\"216\" text-anchor=\"middle\">Y, 2.4 kg</text><line x1=\"230.8\" y1=\"241\" x2=\"313.6\" y2=\"241\" stroke=\"#202020\" stroke-width=\"2\" marker-end=\"url(#mechanics-arrow-sp-mech-structured-0057-figure)\"/><text x=\"313.6\" y=\"229\" text-anchor=\"middle\">7 m s⁻¹</text><text x=\"310\" y=\"418\" text-anchor=\"middle\" font-size=\"12\">Diagrams not to scale</text></g></svg>",
     "parts": [
       {
@@ -368,6 +370,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "totalMarks": 1,
     "conceptId": "single-slit-diffraction-gratings",
     "familyGroupKey": "single-slit-diffraction-gratings::grating-lines-per-mm-diffraction-angle",
+    "questionStyle": "calculation",
     "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"680\" height=\"420\" viewBox=\"0 0 680 420\" role=\"img\" aria-label=\"Diffraction grating interference diagram\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Diffraction grating interference diagram</title><desc>λ; θ</desc><defs><marker id=\"waves-arrow-waves-diffraction-grating-mcq-18\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M 0 0.5 L 10 5 L 0 9.5 z\" fill=\"#1f2937\"/></marker></defs><rect x=\"0\" y=\"0\" width=\"680\" height=\"420\" fill=\"#ffffff\"/><g font-family=\"Arial, Helvetica, sans-serif\" font-size=\"13\"><line x1=\"44\" y1=\"223\" x2=\"199\" y2=\"223\" stroke=\"#dc2626\" stroke-width=\"2.6\" marker-end=\"url(#waves-arrow-waves-diffraction-grating-mcq-18)\"/><text x=\"124.5\" y=\"209\" text-anchor=\"middle\" font-size=\"12.5\" font-weight=\"600\" fill=\"#b91c1c\">λ</text><line x1=\"205\" y1=\"149\" x2=\"205\" y2=\"297\" stroke=\"#111827\" stroke-width=\"3.5\"/><line x1=\"200\" y1=\"159\" x2=\"210\" y2=\"159\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"167\" x2=\"210\" y2=\"167\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"175\" x2=\"210\" y2=\"175\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"183\" x2=\"210\" y2=\"183\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"191\" x2=\"210\" y2=\"191\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"199\" x2=\"210\" y2=\"199\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"207\" x2=\"210\" y2=\"207\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"215\" x2=\"210\" y2=\"215\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"223\" x2=\"210\" y2=\"223\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"231\" x2=\"210\" y2=\"231\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"239\" x2=\"210\" y2=\"239\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"247\" x2=\"210\" y2=\"247\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"255\" x2=\"210\" y2=\"255\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"263\" x2=\"210\" y2=\"263\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"271\" x2=\"210\" y2=\"271\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"279\" x2=\"210\" y2=\"279\" stroke=\"#ffffff\" stroke-width=\"2\"/><line x1=\"200\" y1=\"287\" x2=\"210\" y2=\"287\" stroke=\"#ffffff\" stroke-width=\"2\"/><path d=\"M 205 63 A 160 160 0 0 1 205 383\" fill=\"none\" stroke=\"#9ca3af\" stroke-width=\"1.5\" stroke-dasharray=\"5 4\"/><line x1=\"205\" y1=\"223\" x2=\"365\" y2=\"223\" stroke=\"#dc2626\" stroke-width=\"2\" marker-end=\"url(#waves-arrow-waves-diffraction-grating-mcq-18)\"/><text x=\"375\" y=\"227\" text-anchor=\"start\" font-size=\"12\" font-weight=\"600\" fill=\"#111827\">n = 0</text><line x1=\"205\" y1=\"223\" x2=\"343.5641\" y2=\"143\" stroke=\"#dc2626\" stroke-width=\"1.7\" stroke-dasharray=\"5 3\" marker-end=\"url(#waves-arrow-waves-diffraction-grating-mcq-18)\"/><line x1=\"205\" y1=\"223\" x2=\"343.5641\" y2=\"303\" stroke=\"#dc2626\" stroke-width=\"1.7\" stroke-dasharray=\"5 3\" marker-end=\"url(#waves-arrow-waves-diffraction-grating-mcq-18)\"/><text x=\"351.5641\" y=\"143\" text-anchor=\"start\" font-size=\"12\" fill=\"#374151\">+n</text><text x=\"351.5641\" y=\"307\" text-anchor=\"start\" font-size=\"12\" fill=\"#374151\">-n</text><path d=\"M 259 223 A 54 54 0 0 0 251.7654 196\" fill=\"none\" stroke=\"#1d4ed8\" stroke-width=\"1.5\"/><text x=\"278.4104\" y=\"204.365\" text-anchor=\"start\" font-size=\"12\" font-weight=\"600\" fill=\"#1d4ed8\">θ</text><text x=\"664\" y=\"408\" text-anchor=\"end\" font-size=\"11\" fill=\"#6b7280\">Diagram not to scale</text></g></svg>",
     "options": [
       {
@@ -464,6 +467,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "totalMarks": 6,
     "conceptId": "simple-harmonic-motion",
     "familyGroupKey": "simple-harmonic-motion::shm-defining-acceleration-phase-portrait",
+    "questionStyle": "calculation",
     "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"680\" height=\"400\" viewBox=\"0 0 680 400\" role=\"img\" aria-label=\"Simple harmonic motion graph\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Simple harmonic motion graph</title><desc>Simple harmonic motion kinematic and energy curves</desc><rect width=\"680\" height=\"400\" fill=\"#ffffff\"/><g font-family=\"Arial, Helvetica, sans-serif\"><rect x=\"80\" y=\"46\" width=\"550\" height=\"296\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"1.2\"/><line x1=\"88\" y1=\"194\" x2=\"622\" y2=\"194\" stroke=\"#64748b\" stroke-width=\"1.3\"/><line x1=\"355\" y1=\"54\" x2=\"355\" y2=\"334\" stroke=\"#64748b\" stroke-width=\"1.3\"/><text x=\"575\" y=\"210\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#475569\">+0.02</text><text x=\"135\" y=\"210\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#475569\">−0.02</text><text x=\"620\" y=\"188\" text-anchor=\"end\" font-size=\"11.5\" font-weight=\"600\" fill=\"#1e293b\">x / m</text><line x1=\"135\" y1=\"78.56\" x2=\"575\" y2=\"309.44\" stroke=\"#b91c1c\" stroke-width=\"2.4\"/><text x=\"363\" y=\"82.56\" font-size=\"10.5\" fill=\"#475569\">+a_max</text><text x=\"363\" y=\"313.44\" font-size=\"10.5\" fill=\"#475569\">−a_max</text><text x=\"363\" y=\"64\" font-size=\"11.5\" font-weight=\"600\" fill=\"#b91c1c\">a</text></g></svg>",
     "parts": [
       {
@@ -574,7 +578,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "syllabi": [
       {
         "syllabus": "ib",
-        "level": "SL",
+        "level": "HL",
         "topicId": "ib-theme-d",
         "subtopicId": "ib-d1-gravitational-fields"
       },
@@ -716,6 +720,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "totalMarks": 1,
     "conceptId": "electromagnetic-induction-faraday-lenz",
     "familyGroupKey": "electromagnetic-induction-faraday-lenz::faraday-field-reversal-induced-charge",
+    "questionStyle": "calculation",
     "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"760\" height=\"430\" viewBox=\"0 0 760 430\" role=\"img\" aria-label=\"Magnetic flux linkage and Faraday electromagnetic induction diagram\" data-scenario-kind=\"flux-faraday\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Magnetic flux linkage and Faraday electromagnetic induction diagram</title><rect width=\"760\" height=\"430\" fill=\"white\"/><defs><marker id=\"em-arrow-flux-faraday\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\"><path d=\"M0 0L10 5L0 10Z\" fill=\"#171b1f\"/></marker></defs><g font-family=\"Arial, sans-serif\"><line x1=\"90\" y1=\"86\" x2=\"670\" y2=\"86\" stroke=\"#486581\" stroke-width=\"1.6\" marker-end=\"url(#em-arrow-flux-faraday)\"/><line x1=\"90\" y1=\"150.5\" x2=\"670\" y2=\"150.5\" stroke=\"#486581\" stroke-width=\"1.6\" marker-end=\"url(#em-arrow-flux-faraday)\"/><line x1=\"90\" y1=\"215\" x2=\"670\" y2=\"215\" stroke=\"#486581\" stroke-width=\"1.6\" marker-end=\"url(#em-arrow-flux-faraday)\"/><line x1=\"90\" y1=\"279.5\" x2=\"670\" y2=\"279.5\" stroke=\"#486581\" stroke-width=\"1.6\" marker-end=\"url(#em-arrow-flux-faraday)\"/><line x1=\"90\" y1=\"344\" x2=\"670\" y2=\"344\" stroke=\"#486581\" stroke-width=\"1.6\" marker-end=\"url(#em-arrow-flux-faraday)\"/><line x1=\"380\" y1=\"139.6\" x2=\"380\" y2=\"307.6\" stroke=\"#171b1f\" stroke-width=\"5\" stroke-linecap=\"round\"/><line x1=\"380\" y1=\"223.6\" x2=\"476\" y2=\"223.6\" stroke=\"#171b1f\" stroke-width=\"1.8\" stroke-dasharray=\"5 4\" marker-end=\"url(#em-arrow-flux-faraday)\"/><text x=\"486\" y=\"219.6\" font-size=\"14\" font-style=\"italic\" fill=\"#171b1f\">n̂</text><text x=\"90\" y=\"52\" font-size=\"14\" fill=\"#171b1f\">N = 140,  A = 0.0220 m²</text><text x=\"670\" y=\"52\" text-anchor=\"end\" font-size=\"14\" fill=\"#171b1f\">B₁ = 120 mT → B₂ = -120 mT in Δt = 200 ms</text></g></svg>",
     "options": [
       {
@@ -751,7 +756,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
         "syllabus": "ib",
         "level": "SL",
         "topicId": "ib-theme-e",
-        "subtopicId": "ib-e4-fission"
+        "subtopicId": "ib-e5-fusion-stars"
       },
       {
         "syllabus": "alevel",
@@ -806,6 +811,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "totalMarks": 5,
     "conceptId": "nuclear-fission-fusion",
     "familyGroupKey": "nuclear-fission-fusion::fission-fusion-reaction-q-value",
+    "questionStyle": "calculation",
     "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"720\" height=\"460\" viewBox=\"0 0 720 460\" role=\"img\" aria-label=\"Mass-energy comparison between nuclear states\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Nuclear mass-energy balance diagram</title><desc>Comparison of rest mass-energy before and after nuclear binding or reaction</desc><defs><marker id=\"qn-nb-arrow-nuclear-binding\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\"><path d=\"M0 0L10 5L0 10Z\" fill=\"#0f172a\"/></marker></defs><rect width=\"720\" height=\"460\" fill=\"#ffffff\"/><g font-family=\"Arial, Helvetica, sans-serif\"><text x=\"360\" y=\"30\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#0f172a\">Nuclear mass–energy balance</text><line x1=\"110\" y1=\"96\" x2=\"250\" y2=\"96\" stroke=\"#0f172a\" stroke-width=\"3\"/><text x=\"180\" y=\"84\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"600\" fill=\"#0f172a\">Reactants</text><line x1=\"470\" y1=\"364\" x2=\"610\" y2=\"364\" stroke=\"#1d4ed8\" stroke-width=\"3\"/><text x=\"540\" y=\"386\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"600\" fill=\"#1d4ed8\">Products</text><line x1=\"250\" y1=\"96\" x2=\"506\" y2=\"96\" stroke=\"#94a3b8\" stroke-width=\"1.2\" stroke-dasharray=\"5 4\"/><line x1=\"494\" y1=\"96\" x2=\"494\" y2=\"360\" stroke=\"#dc2626\" stroke-width=\"2.2\" marker-end=\"url(#qn-nb-arrow-nuclear-binding)\"/><text x=\"506\" y=\"234\" font-size=\"13\" font-weight=\"700\" fill=\"#dc2626\">Q = Δm c²</text></g></svg>",
     "parts": [
       {
@@ -844,103 +850,129 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     ]
   },
   {
-    "id": "sp-v3-ncuk-ac4-ivcurve-09",
+    "id": "sp-v3-al-prac-rp7-pend-1-p3a-8m-1",
     "syllabi": [
       {
-        "syllabus": "ncuk",
-        "level": "IFY-S1",
-        "topicId": "ncuk-ac4",
-        "subtopicId": "ncuk-ac4-2"
+        "syllabus": "alevel",
+        "level": "Y13",
+        "topicId": "alevel-sec6-further-mechanics-thermal",
+        "subtopicId": "alevel-3-6-1-periodic-motion-shm"
       },
       {
-        "syllabus": "alevel",
-        "level": "Y12",
-        "topicId": "alevel-sec5-electricity",
-        "subtopicId": "alevel-3-5-1-current-electricity"
+        "syllabus": "ncuk",
+        "level": "IFY-S2",
+        "topicId": "ncuk-ac6",
+        "subtopicId": "ncuk-ac6-1"
       }
     ],
     "format": "structured",
-    "difficulty": "higher",
-    "visualFamily": "graphs",
-    "stem": "The graph shows the I–V characteristic recorded for an amber LED in an optics rig in a physics laboratory investigation, with current plotted on the vertical axis and potential difference on the horizontal axis. At the highlighted operating point, V = 2.20 V and I = 20 mA.",
-    "workedSolution": "(a) R = V / I = 110.0 Ω ≈ 110 Ω. (b) connect a potential divider with a series protective resistor an ammeter in series and a voltmeter in parallel across the component and reverse the supply connections for negative readings. (c) conducts sharply above the forward threshold voltage and has very high resistance in reverse bias.",
+    "difficulty": "standard",
+    "visualFamily": "al-prac-rp7-shm-pendulum-spring",
+    "stem": "In Required Practical 7 (simple pendulum), a student records four timings for 20 complete oscillations: 32.1 s, 31.8 s, 36.8 s, and 32.4 s, with human reaction-time uncertainty $\\pm 0.2$ s per total timing. Across six settings, plotting $T^2$ against length $L$ gives a straight line of gradient 4.04 s² m⁻¹.",
+    "workedSolution": "(a) Discard 36.8 s; $T = 1.60 s$. (b) $\\%\\Delta T = 0.623\\%$. (c) $g$ $= 4\\pi^2 / 4.04 = 9.77 m s⁻²$. (d) place the fiducial marker at equilibrium where speed is maximum discard anomalous timings before averaging and time many oscillations to reduce reaction time uncertainty.",
     "markScheme": [
       {
         "code": "M1",
-        "partId": "a",
-        "criterion": "Substitutes operating-point values into R = V / I (converting mA to A if needed).",
-        "marks": 1
+        "criterion": "Identifies and discards anomaly (36.8 s) before averaging.",
+        "marks": 1,
+        "partId": "a"
       },
       {
         "code": "A1",
-        "partId": "a",
-        "criterion": "Correct static resistance 110 Ω.",
-        "marks": 1
+        "criterion": "Mean period $T = 1.60 s$.",
+        "marks": 1,
+        "partId": "a"
+      },
+      {
+        "code": "M1",
+        "criterion": "Uses $\\Delta T_{20} / T_{20} \\times 100\\%$.",
+        "marks": 1,
+        "partId": "b"
+      },
+      {
+        "code": "A1",
+        "criterion": "Percentage uncertainty in $T = 0.623\\%$.",
+        "marks": 1,
+        "partId": "b"
+      },
+      {
+        "code": "M1",
+        "criterion": "Equates gradient to $4\\pi^2 / g$.",
+        "marks": 1,
+        "partId": "c"
+      },
+      {
+        "code": "A1",
+        "criterion": "$g$ $= 9.77 m s⁻²$.",
+        "marks": 1,
+        "partId": "c"
       },
       {
         "code": "B1",
-        "partId": "b",
-        "criterion": "Specifies potential divider (or variable supply) with series ammeter and parallel voltmeter.",
-        "marks": 1
+        "criterion": "Fiducial marker at equilibrium where oscillator moves fastest (minimising transit-time uncertainty).",
+        "marks": 1,
+        "partId": "d"
       },
       {
         "code": "B1",
-        "partId": "b",
-        "criterion": "Includes a series protective resistor and reversing supply connections for negative voltages.",
-        "marks": 1
-      },
-      {
-        "code": "B1",
-        "partId": "c",
-        "criterion": "Correctly describes how resistance changes across the graph.",
-        "marks": 1
-      },
-      {
-        "code": "B1",
-        "partId": "c",
-        "criterion": "Correct microscopic explanation: conducts sharply above the forward threshold voltage and has very high resistance in reverse bias.",
-        "marks": 1
+        "criterion": "Timing 20 oscillations divides fixed human reaction-time error by 20.",
+        "marks": 1,
+        "partId": "d"
       }
     ],
-    "totalMarks": 6,
-    "conceptId": "ohms-law-iv-characteristics",
-    "familyGroupKey": "ohms-law-iv-characteristics::ncuk-component-iv-curve-characteristic",
+    "totalMarks": 8,
+    "conceptId": "rp7-shm-pendulum",
+    "familyGroupKey": "rp7-shm-pendulum::al-prac-rp7-pendulum",
     "questionStyle": "mixed-exam",
-    "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"400\" viewBox=\"0 0 640 400\" role=\"img\" aria-label=\"Current against potential difference characteristic curve\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Current against potential difference characteristic curve</title><defs><marker id=\"arr-iv-sp-v3-ncuk-ac4-ivcurve-0\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#171b1f\"/></marker></defs><rect width=\"640\" height=\"400\" fill=\"#ffffff\"/><g font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\"><rect x=\"88\" y=\"38\" width=\"502\" height=\"294\" fill=\"#fbfcfd\" stroke=\"#cbd5e1\" stroke-width=\"1\"/><line x1=\"255.33\" y1=\"38\" x2=\"255.33\" y2=\"332\" stroke=\"#eef2f6\" stroke-width=\"1\"/><line x1=\"422.67\" y1=\"38\" x2=\"422.67\" y2=\"332\" stroke=\"#eef2f6\" stroke-width=\"1\"/><line x1=\"88\" y1=\"234\" x2=\"590\" y2=\"234\" stroke=\"#eef2f6\" stroke-width=\"1\"/><line x1=\"88\" y1=\"136\" x2=\"590\" y2=\"136\" stroke=\"#eef2f6\" stroke-width=\"1\"/><line x1=\"171.67\" y1=\"38\" x2=\"171.67\" y2=\"332\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"339\" y1=\"38\" x2=\"339\" y2=\"332\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"506.33\" y1=\"38\" x2=\"506.33\" y2=\"332\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"88\" y1=\"283\" x2=\"590\" y2=\"283\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"88\" y1=\"185\" x2=\"590\" y2=\"185\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"88\" y1=\"87\" x2=\"590\" y2=\"87\" stroke=\"#d8e1ea\" stroke-width=\"1.1\"/><line x1=\"88\" y1=\"185\" x2=\"602\" y2=\"185\" stroke=\"#171b1f\" stroke-width=\"2\" marker-end=\"url(#arr-iv-sp-v3-ncuk-ac4-ivcurve-0)\"/><line x1=\"339\" y1=\"332\" x2=\"339\" y2=\"26\" stroke=\"#171b1f\" stroke-width=\"2\" marker-end=\"url(#arr-iv-sp-v3-ncuk-ac4-ivcurve-0)\"/><line x1=\"171.67\" y1=\"332\" x2=\"171.67\" y2=\"338\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"171.67\" y=\"354\" text-anchor=\"middle\" font-size=\"12\" fill=\"#334155\">−2</text><line x1=\"339\" y1=\"332\" x2=\"339\" y2=\"338\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"339\" y=\"354\" text-anchor=\"middle\" font-size=\"12\" fill=\"#334155\">0</text><line x1=\"506.33\" y1=\"332\" x2=\"506.33\" y2=\"338\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"506.33\" y=\"354\" text-anchor=\"middle\" font-size=\"12\" fill=\"#334155\">2</text><line x1=\"82\" y1=\"283\" x2=\"88\" y2=\"283\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"77\" y=\"287\" text-anchor=\"end\" font-size=\"12\" fill=\"#334155\">−20</text><line x1=\"82\" y1=\"185\" x2=\"88\" y2=\"185\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"77\" y=\"189\" text-anchor=\"end\" font-size=\"12\" fill=\"#334155\">0</text><line x1=\"82\" y1=\"87\" x2=\"88\" y2=\"87\" stroke=\"#171b1f\" stroke-width=\"1.5\"/><text x=\"77\" y=\"91\" text-anchor=\"end\" font-size=\"12\" fill=\"#334155\">20</text><text x=\"339\" y=\"378\" text-anchor=\"middle\" font-size=\"14\" fill=\"#171b1f\" font-weight=\"600\">Potential difference V / V</text><text x=\"24\" y=\"185\" text-anchor=\"middle\" font-size=\"14\" fill=\"#171b1f\" font-weight=\"600\" transform=\"rotate(-90 24 185)\">Current I / mA</text><path d=\"M88 185 L96.37 185 L104.73 185 L113.1 185 L121.47 185 L129.83 185 L138.2 185 L146.57 185 L154.93 185 L163.3 185 L171.67 185 L180.03 185 L188.4 185 L196.77 185 L205.13 185 L213.5 185 L221.87 185 L230.23 185 L238.6 185 L246.97 185 L255.33 185 L263.7 185 L272.07 185 L280.43 185 L288.8 185 L297.17 185 L305.53 185 L313.9 185 L322.27 185 L330.63 185 L339 185 L347.37 185 L355.73 185 L364.1 185 L372.47 185 L380.83 185 L389.2 185 L397.57 185 L405.93 185 L414.3 185 L422.67 185 L431.03 185 L439.4 185 L447.77 185 L456.13 185 L464.5 184.86 L472.87 181.97 L481.23 175.39 L489.6 165.11 L497.97 151.13 L506.33 133.45 L514.7 112.07 L523.07 87 L531.43 58.23 L539.8 43.88 L548.17 43.88 L556.53 43.88 L564.9 43.88 L573.27 43.88 L581.63 43.88 L590 43.88\" fill=\"none\" stroke=\"#1d4ed8\" stroke-width=\"2.6\"/><circle cx=\"523.07\" cy=\"87\" r=\"4.5\" fill=\"#b91c1c\" stroke=\"#ffffff\" stroke-width=\"1.5\"/></g></svg>",
+    "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"360\" viewBox=\"0 0 640 360\" role=\"img\" aria-label=\"Required Practical 7 SHM oscillator apparatus and T-squared graph\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Required Practical 7 SHM oscillator apparatus and T-squared graph</title><defs><marker id=\"rp7-arr-sp-v3-al-prac-rp7-pend\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#0f172a\"/></marker></defs><rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/><text x=\"320\" y=\"28\" font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"13.5\" font-weight=\"700\" fill=\"#0f172a\" text-anchor=\"middle\">RP7: Simple Pendulum SHM Apparatus and T² vs L Graph</text><rect x=\"28\" y=\"46\" width=\"286\" height=\"292\" rx=\"8\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.2\"/><rect x=\"136\" y=\"66\" width=\"56\" height=\"16\" fill=\"#d97706\" stroke=\"#0f172a\" stroke-width=\"1.4\"/><line x1=\"164\" y1=\"66\" x2=\"164\" y2=\"82\" stroke=\"#0f172a\" stroke-width=\"1.4\"/><text x=\"164\" y=\"59\" font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"9.5\" font-weight=\"600\" fill=\"#0f172a\" text-anchor=\"middle\">Split-cork clamp</text><line x1=\"164\" y1=\"82\" x2=\"164\" y2=\"274\" stroke=\"#475569\" stroke-width=\"1.2\" stroke-dasharray=\"4,3\"/><line x1=\"164\" y1=\"82\" x2=\"212\" y2=\"262\" stroke=\"#1d4ed8\" stroke-width=\"2\"/><circle cx=\"212\" cy=\"262\" r=\"14\" fill=\"#93c5fd\" stroke=\"#0f172a\" stroke-width=\"1.6\"/><circle cx=\"212\" cy=\"262\" r=\"2.2\" fill=\"#0f172a\"/><text x=\"254\" y=\"266\" font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#1d4ed8\" text-anchor=\"middle\">CoM of bob</text><path d=\"M 164 134 A 52 52 0 0 0 177 132\" fill=\"none\" stroke=\"#0f766e\" stroke-width=\"1.5\"/><text x=\"190\" y=\"144\" font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#0f766e\" text-anchor=\"start\">θ &lt; 15°</text><line x1=\"108\" y1=\"82\" x2=\"108\" y2=\"262\" stroke=\"#0f172a\" stroke-width=\"1.3\" marker-start=\"url(#rp7-arr-sp-v3-al-prac-rp7-pend)\" marker-end=\"url(#rp7-arr-sp-v3-al-prac-rp7-pend)\"/><text x=\"92\" y=\"176\" font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#0f172a\" text-anchor=\"start\" font-style=\"italic\">L</text><polygon points=\"164,282 158,302 170,302\" fill=\"#dc2626\"/><text x=\"164\" y=\"320\" font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#dc2626\" text-anchor=\"middle\">Fiducial marker (equilibrium)</text><rect x=\"334\" y=\"46\" width=\"280\" height=\"292\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"1.2\"/><text x=\"474\" y=\"66\" font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\" text-anchor=\"middle\">T² vs Length L</text><line x1=\"382\" y1=\"78\" x2=\"382\" y2=\"276\" stroke=\"#0f172a\" stroke-width=\"1.6\"/><line x1=\"382\" y1=\"276\" x2=\"602\" y2=\"276\" stroke=\"#0f172a\" stroke-width=\"1.6\"/><line x1=\"382\" y1=\"258\" x2=\"586\" y2=\"100\" stroke=\"#1d4ed8\" stroke-width=\"2.2\"/><text x=\"478\" y=\"184\" font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"10.5\" font-weight=\"600\" fill=\"#1d4ed8\" text-anchor=\"start\">grad = 4π² / g</text><text x=\"492\" y=\"304\" font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#0f172a\" text-anchor=\"middle\">Length L / m</text><text x=\"356\" y=\"177\" font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#0f172a\" text-anchor=\"middle\" transform=\"rotate(-90 356 177)\">T² / s²</text><text x=\"474\" y=\"326\" font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#475569\" text-anchor=\"middle\">Small intercept reveals zero/CoM offset</text></svg>",
     "parts": [
       {
         "partId": "a",
-        "prompt": "Calculate the static resistance of the component at the highlighted operating point.",
+        "prompt": "Identify the anomalous reading and calculate the mean period $T$.",
         "marks": 2,
         "targetMode": "quantitative",
-        "targetQuantityKey": "staticResistanceOhm",
-        "expectedAnswer": "110 Ω",
+        "targetQuantityKey": "periodT",
+        "expectedAnswer": "1.60 s",
         "workingSteps": [
-          "Recall that static resistance at a point is R = V / I (not the inverse of the local tangent).",
-          "Substitute V = 2.200 V and I = 0.02000 A to obtain R = 110.0 Ω ≈ 110 Ω."
+          "Discard anomaly 36.8 s.",
+          "$T_{20} = (32.1 + 31.8 + 32.4)/3 = 32.1 s$, $T = 1.60 s$."
         ]
       },
       {
         "partId": "b",
-        "prompt": "Describe the circuit arrangement and experimental procedure used to obtain a complete I–V characteristic safely across positive and negative potential differences.",
+        "prompt": "Calculate the percentage uncertainty in $T$ due to the $\\pm 0.2$ s reaction-time uncertainty.",
         "marks": 2,
-        "targetMode": "qualitative",
-        "targetQuantityKey": "ledProcedureSummary",
-        "expectedAnswer": "To obtain the full characteristic safely, connect a potential divider with a series protective resistor an ammeter in series and a voltmeter in parallel across the component and reverse the supply connections for negative readings.",
+        "dependsOnPartIds": [
+          "a"
+        ],
+        "targetMode": "quantitative",
+        "targetQuantityKey": "pctUncT",
+        "expectedAnswer": "0.623%",
         "workingSteps": [
-          "Use a potential divider to vary potential difference smoothly from zero while limiting excessive current with a protective resistor.",
-          "Measure current with a series ammeter, potential difference with a parallel voltmeter, and reverse the supply leads for negative polarity."
+          "$\\%\\Delta T = (0.2 / 32.1) \\times 100\\% = 0.623\\%$."
         ]
       },
       {
         "partId": "c",
-        "prompt": "Explain the physical shape of the I–V characteristic in terms of charge carriers and resistance.",
+        "prompt": "Use the graph gradient to determine $g$.",
+        "marks": 2,
+        "targetMode": "quantitative",
+        "targetQuantityKey": "gOrK",
+        "expectedAnswer": "9.77 m s⁻²",
+        "workingSteps": [
+          "$g$ $= 4\\pi^2 / 4.04 = 9.77 m s⁻²$."
+        ]
+      },
+      {
+        "partId": "d",
+        "prompt": "Explain why a fiducial marker is placed at equilibrium and why timing 20 oscillations improves precision.",
         "marks": 2,
         "targetMode": "qualitative",
-        "targetQuantityKey": "behaviorSummary",
-        "expectedAnswer": "The curve shows that the component conducts sharply above the forward threshold voltage and has very high resistance in reverse bias.",
+        "targetQuantityKey": "fiducialAnchor",
+        "expectedAnswer": "place the fiducial marker at equilibrium where speed is maximum discard anomalous timings before averaging and time many oscillations to reduce reaction time uncertainty",
         "workingSteps": [
-          "Link the changing ratio of potential difference to current directly to the microscopic conduction mechanism."
+          "Maximum speed at equilibrium gives the sharpest transit instant and lowest timing error.",
+          "Dividing reaction-time uncertainty by 20 cuts percentage uncertainty in T twentyfold."
         ]
       }
     ]
@@ -982,6 +1014,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "totalMarks": 1,
     "conceptId": "emf-internal-resistance",
     "familyGroupKey": "emf-internal-resistance::two-point-vi-emf-internal-resistance",
+    "questionStyle": "calculation",
     "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"760\" height=\"500\" viewBox=\"0 0 760 500\" role=\"img\" aria-label=\"Circuit diagram with 3 components\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><rect width=\"760\" height=\"500\" fill=\"white\"/><defs><marker id=\"circuit-arrow-sp-v2-circuits-mcq-0090-figure\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\"><path d=\"M0 0L10 5L0 10Z\" fill=\"#171b1f\"/></marker></defs><path data-wire-id=\"sp-v2-circuits-mcq-0090-figure-main-wire-1\" d=\"M101.12 142.021818L101.12 250\" fill=\"none\" stroke=\"#171b1f\" stroke-width=\"2\"/><path data-wire-id=\"sp-v2-circuits-mcq-0090-figure-main-wire-2\" d=\"M101.12 250L101.12 357.978182\" fill=\"none\" stroke=\"#171b1f\" stroke-width=\"2\"/><path data-wire-id=\"sp-v2-circuits-mcq-0090-figure-main-wire-3\" d=\"M658.88 142.021818L658.88 250\" fill=\"none\" stroke=\"#171b1f\" stroke-width=\"2\"/><path data-wire-id=\"sp-v2-circuits-mcq-0090-figure-main-wire-4\" d=\"M658.88 250L658.88 357.978182\" fill=\"none\" stroke=\"#171b1f\" stroke-width=\"2\"/><path d=\"M101.12 142.021818L370 142.021818M390 142.021818L658.88 142.021818\" fill=\"none\" stroke=\"#171b1f\" stroke-width=\"2\"/><g transform=\"translate(380 142.021818) rotate(0)\"><g data-component-id=\"supply\" data-component-kind=\"cell\"><path d=\"M-6 -22V22M7 -13V13\" stroke=\"#171b1f\" stroke-width=\"2\"/></g></g><text x=\"380\" y=\"178.021818\" text-anchor=\"middle\" font-size=\"18\" font-family=\"Arial, sans-serif\">V</text><path d=\"M101.12 357.978182L200.56 357.978182M280.56 357.978182L380 357.978182\" fill=\"none\" stroke=\"#171b1f\" stroke-width=\"2\"/><g transform=\"translate(240.56 357.978182) rotate(0)\"><rect data-component-id=\"r1\" data-component-kind=\"resistor\" x=\"-38\" y=\"-14\" width=\"76\" height=\"28\" fill=\"white\" stroke=\"#171b1f\" stroke-width=\"2\"/></g><text x=\"240.56\" y=\"393.978182\" text-anchor=\"middle\" font-size=\"18\" font-family=\"Arial, sans-serif\">R</text><path d=\"M380 357.978182L479.44 357.978182M559.44 357.978182L658.88 357.978182\" fill=\"none\" stroke=\"#171b1f\" stroke-width=\"2\"/><g transform=\"translate(519.44 357.978182) rotate(0)\"><rect data-component-id=\"r2\" data-component-kind=\"resistor\" x=\"-38\" y=\"-14\" width=\"76\" height=\"28\" fill=\"white\" stroke=\"#171b1f\" stroke-width=\"2\"/></g><text x=\"519.44\" y=\"393.978182\" text-anchor=\"middle\" font-size=\"18\" font-family=\"Arial, sans-serif\">R</text></svg>",
     "options": [
       {
@@ -1078,6 +1111,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "totalMarks": 6,
     "conceptId": "electric-potential-equipotentials",
     "familyGroupKey": "electric-potential-equipotentials::coulomb-nuclear-potential-barrier",
+    "questionStyle": "calculation",
     "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"500\" viewBox=\"0 0 800 500\" role=\"img\" aria-label=\"Field diagram with 2 source or marker entities\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><rect width=\"800\" height=\"500\" fill=\"white\"/><defs><marker id=\"field-arrow-sp-fields-struct-0330-figure\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\"><path d=\"M0 0L10 5L0 10Z\" fill=\"#171b1f\"/></marker><marker id=\"field-reverse-arrow-sp-fields-struct-0330-figure\" viewBox=\"0 0 10 10\" refX=\"2\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\"><path d=\"M10 0L0 5L10 10Z\" fill=\"#59656c\"/></marker></defs><path data-path-id=\"baseline\" d=\"M107.68 233.84L706.24 233.84\" fill=\"none\" stroke=\"#59656c\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"8 6\"/><path data-path-id=\"total\" d=\"M177.28 363.12L622.72 363.12\" fill=\"none\" stroke=\"#59656c\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-start=\"url(#field-reverse-arrow-sp-fields-struct-0330-figure)\" marker-end=\"url(#field-arrow-sp-fields-struct-0330-figure)\"/><text x=\"400\" y=\"354.12\" text-anchor=\"middle\" font-size=\"15\" font-family=\"Arial, sans-serif\">d</text><path data-path-id=\"dimension-extension-1\" d=\"M177.28 245.96L177.28 375.24\" fill=\"none\" stroke=\"#59656c\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path data-path-id=\"dimension-extension-2\" d=\"M622.72 245.96L622.72 375.24\" fill=\"none\" stroke=\"#59656c\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g data-entity-id=\"left-charge\"><circle cx=\"177.28\" cy=\"233.84\" r=\"18\" fill=\"white\" stroke=\"#171b1f\" stroke-width=\"2\"/><text x=\"177.28\" y=\"239.84\" text-anchor=\"middle\" font-size=\"20\" font-family=\"Arial, sans-serif\">+</text><text x=\"177.28\" y=\"262.84\" text-anchor=\"middle\" font-size=\"17\" font-family=\"Arial, sans-serif\">q₁</text></g><g data-entity-id=\"right-charge\"><circle cx=\"622.72\" cy=\"233.84\" r=\"18\" fill=\"white\" stroke=\"#171b1f\" stroke-width=\"2\"/><text x=\"622.72\" y=\"239.84\" text-anchor=\"middle\" font-size=\"20\" font-family=\"Arial, sans-serif\">+</text><text x=\"622.72\" y=\"262.84\" text-anchor=\"middle\" font-size=\"17\" font-family=\"Arial, sans-serif\">q₂</text></g></svg>",
     "parts": [
       {
@@ -1156,6 +1190,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "totalMarks": 1,
     "conceptId": "linear-momentum-impulse",
     "familyGroupKey": "linear-momentum-impulse::coalescing-and-rebound-collision-energetics",
+    "questionStyle": "calculation",
     "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"620\" height=\"430\" viewBox=\"0 0 620 430\" role=\"img\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Mechanics diagram</title><desc>X, 1 kg; Y, 3.2 kg; 7 m s⁻¹</desc><defs><marker id=\"mechanics-arrow-sp-mech-mcq-0216-figure\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\"/></marker></defs><g font-family=\"Arial, sans-serif\" font-size=\"15\"><polyline points=\"158.8,262.6 461.2,262.6\" fill=\"none\" stroke=\"#202020\" stroke-width=\"2\"/><g transform=\"translate(230.8 241) rotate(0)\"><rect x=\"-19\" y=\"-13\" width=\"38\" height=\"26\" fill=\"white\" stroke=\"#202020\" stroke-width=\"2\"/><circle cx=\"-12\" cy=\"17\" r=\"4\"/><circle cx=\"12\" cy=\"17\" r=\"4\"/></g><text x=\"230.8\" y=\"216\" text-anchor=\"middle\">X, 1 kg</text><g transform=\"translate(392.8 241) rotate(0)\"><rect x=\"-19\" y=\"-13\" width=\"38\" height=\"26\" fill=\"white\" stroke=\"#202020\" stroke-width=\"2\"/><circle cx=\"-12\" cy=\"17\" r=\"4\"/><circle cx=\"12\" cy=\"17\" r=\"4\"/></g><text x=\"392.8\" y=\"216\" text-anchor=\"middle\">Y, 3.2 kg</text><line x1=\"230.8\" y1=\"241\" x2=\"313.6\" y2=\"241\" stroke=\"#202020\" stroke-width=\"2\" marker-end=\"url(#mechanics-arrow-sp-mech-mcq-0216-figure)\"/><text x=\"313.6\" y=\"229\" text-anchor=\"middle\">7 m s⁻¹</text><text x=\"310\" y=\"418\" text-anchor=\"middle\" font-size=\"12\">Diagrams not to scale</text></g></svg>",
     "options": [
       {
@@ -1185,106 +1220,86 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "correctOptionIndex": 1
   },
   {
-    "id": "waves-malus-polarization-structured-305",
+    "id": "sp-v3-al-as-df-struct-grating-400",
     "syllabi": [
       {
         "syllabus": "alevel",
         "level": "Y12",
         "topicId": "alevel-sec3-waves",
-        "subtopicId": "alevel-3-3-1-progressive-stationary-waves"
+        "subtopicId": "alevel-3-3-2-refraction-diffraction-interference"
       },
       {
-        "syllabus": "ncuk",
-        "level": "IFY",
-        "topicId": "ncuk-ac6",
-        "subtopicId": "ncuk-ac6-2"
+        "syllabus": "ib",
+        "level": "HL",
+        "topicId": "ib-theme-c",
+        "subtopicId": "ib-c3-wave-phenomena"
       }
     ],
     "format": "structured",
     "difficulty": "standard",
     "visualFamily": "waves",
-    "stem": "On a photographic filter-transmission test bench with high-extinction linear polarizers, a vertically plane-polarized beam of intensity 240 W m⁻² is incident normally on an ideal linear analyzer whose transmission axis makes an angle θ = 30° with the vertical (for plane-polarized light, Malus's law gives transmitted intensity I = I₀ cos²θ).",
-    "workedSolution": "(a) E / E₀ = cos(30°) = 0.866. (b) I = I₀ cos²(30°) = 180 W m⁻². (c) Absorbed intensity = 240 − 180 = 60.0 W m⁻².",
+    "stem": "A white-light beam containing wavelengths $400\\text{ nm}$ to $700\\text{ nm}$ illuminates a grating ruled with $400\\text{ lines mm}^{-1}$ at normal incidence.",
+    "workedSolution": "(a) central white maximum flanked by continuous spectra with violet closest to the centre and red furthest. (b) $d = 2.50 × 10⁻⁶ m$, giving $\\theta_{\\text{violet}} = 18.7 °$, $\\theta_{\\text{red}} = 34.1 °$, spread $= 15.4 °$.",
     "markScheme": [
       {
-        "code": "M1",
-        "partId": "a",
-        "criterion": "Projects electric-field vector via E / E₀ = cos θ.",
-        "marks": 1
+        "code": "B1",
+        "criterion": "Central maximum ($n=0$) is white because path difference is zero for all wavelengths.",
+        "marks": 1,
+        "partId": "a"
       },
       {
-        "code": "A1",
-        "partId": "a",
-        "criterion": "Obtains 0.866.",
-        "marks": 1
-      },
-      {
-        "code": "M1",
-        "partId": "b",
-        "criterion": "Applies I = I₀ cos²θ.",
-        "marks": 1
-      },
-      {
-        "code": "A1",
-        "partId": "b",
-        "criterion": "Obtains I = 180 W m⁻².",
-        "marks": 1
+        "code": "B1",
+        "criterion": "Side orders are continuous spectra with violet closest to centre and red furthest (reject 'different colour fringes').",
+        "marks": 1,
+        "partId": "a"
       },
       {
         "code": "M1",
-        "partId": "c",
-        "criterion": "Subtracts transmitted intensity from incident intensity.",
-        "marks": 1
+        "criterion": "Calculate $d = 2.50 × 10⁻⁶ m$ and apply $d\\sin\\theta = n\\lambda$ for $400\\text{ nm}$ and $700\\text{ nm}$.",
+        "marks": 1,
+        "partId": "b"
       },
       {
         "code": "A1",
-        "partId": "c",
-        "criterion": "Obtains 60.0 W m⁻².",
-        "marks": 1
+        "criterion": "Correct individual angles (18.7 ° and 34.1 °).",
+        "marks": 1,
+        "partId": "b"
+      },
+      {
+        "code": "A1",
+        "criterion": "Angular spread $= 15.4 °$.",
+        "marks": 1,
+        "partId": "b"
       }
     ],
-    "totalMarks": 6,
-    "conceptId": "progressive-waves-polarization",
-    "familyGroupKey": "progressive-waves-polarization::malus-polarized-analyzer-transmission",
-    "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"680\" height=\"420\" viewBox=\"0 0 680 420\" role=\"img\" aria-label=\"Malus&apos;s law polarization diagram\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Malus&apos;s law polarization diagram</title><desc>I₀ = 240 W m⁻²; I; θ</desc><defs><marker id=\"waves-arrow-waves-malus-polarization-structu\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M 0 0.5 L 10 5 L 0 9.5 z\" fill=\"#1f2937\"/></marker></defs><rect x=\"0\" y=\"0\" width=\"680\" height=\"420\" fill=\"#ffffff\"/><g font-family=\"Arial, Helvetica, sans-serif\" font-size=\"13\"><line x1=\"42\" y1=\"227\" x2=\"360\" y2=\"227\" stroke=\"#6b7280\" stroke-width=\"1.5\" stroke-dasharray=\"5 4\" marker-end=\"url(#waves-arrow-waves-malus-polarization-structu)\"/><line x1=\"82\" y1=\"189\" x2=\"82\" y2=\"265\" stroke=\"#2563eb\" stroke-width=\"2\" marker-start=\"url(#waves-arrow-waves-malus-polarization-structu)\" marker-end=\"url(#waves-arrow-waves-malus-polarization-structu)\"/><line x1=\"122\" y1=\"189\" x2=\"122\" y2=\"265\" stroke=\"#2563eb\" stroke-width=\"2\" marker-start=\"url(#waves-arrow-waves-malus-polarization-structu)\" marker-end=\"url(#waves-arrow-waves-malus-polarization-structu)\"/><text x=\"90\" y=\"171\" text-anchor=\"middle\" font-size=\"12.5\" font-weight=\"600\" fill=\"#1d4ed8\">I₀ = 240 W m⁻²</text><ellipse cx=\"196\" cy=\"227\" rx=\"16\" ry=\"54\" fill=\"#fef2f2\" stroke=\"#991b1b\" stroke-width=\"2\"/><line x1=\"191\" y1=\"263.3731\" x2=\"201\" y2=\"190.6269\" stroke=\"#b91c1c\" stroke-width=\"2\"/><text x=\"196\" y=\"299\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"600\" fill=\"#991b1b\">Analyzer A</text><line x1=\"278\" y1=\"194.091\" x2=\"278\" y2=\"259.909\" stroke=\"#059669\" stroke-width=\"2.2\" marker-start=\"url(#waves-arrow-waves-malus-polarization-structu)\" marker-end=\"url(#waves-arrow-waves-malus-polarization-structu)\"/><text x=\"278\" y=\"171\" text-anchor=\"middle\" font-size=\"12.5\" font-weight=\"600\" fill=\"#065f46\">I</text><circle cx=\"532\" cy=\"227\" r=\"92\" fill=\"#f9fafb\" stroke=\"#d1d5db\" stroke-width=\"1.4\"/><text x=\"532\" y=\"119\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"600\" fill=\"#374151\">Front view (along beam)</text><line x1=\"532\" y1=\"227\" x2=\"532\" y2=\"135\" stroke=\"#2563eb\" stroke-width=\"2.2\" marker-end=\"url(#waves-arrow-waves-malus-polarization-structu)\"/><text x=\"522\" y=\"147\" text-anchor=\"end\" font-size=\"12\" font-weight=\"600\" fill=\"#1d4ed8\">E₀</text><line x1=\"486\" y1=\"306.6743\" x2=\"578\" y2=\"147.3257\" stroke=\"#b91c1c\" stroke-width=\"1.6\" stroke-dasharray=\"5 3\"/><line x1=\"532\" y1=\"135\" x2=\"571.8372\" y2=\"158\" stroke=\"#6b7280\" stroke-width=\"1.2\" stroke-dasharray=\"3 3\"/><line x1=\"532\" y1=\"227\" x2=\"571.8372\" y2=\"158\" stroke=\"#059669\" stroke-width=\"2.6\" marker-end=\"url(#waves-arrow-waves-malus-polarization-structu)\"/><text x=\"581.8372\" y=\"162\" text-anchor=\"start\" font-size=\"12\" font-weight=\"700\" fill=\"#065f46\">E</text><path d=\"M 532 189 A 38 38 0 0 1 551 194.091\" fill=\"none\" stroke=\"#991b1b\" stroke-width=\"1.5\"/><text x=\"549.4586\" y=\"176.7719\" text-anchor=\"start\" font-size=\"12\" font-weight=\"600\" fill=\"#991b1b\">θ</text><text x=\"664\" y=\"408\" text-anchor=\"end\" font-size=\"11\" fill=\"#6b7280\">Diagram not to scale</text></g></svg>",
+    "totalMarks": 5,
+    "conceptId": "single-slit-diffraction-gratings",
+    "familyGroupKey": "single-slit-diffraction-gratings::al-as-white-light-diffraction",
+    "questionStyle": "mixed-exam",
+    "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"360\" viewBox=\"0 0 640 360\" role=\"img\" aria-label=\"White light passing through a diffraction grating forming a central maximum and symmetric first-order spectra\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>White-light diffraction grating diagram</title><defs><marker id=\"arr-df\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#0f172a\"/></marker></defs><rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/><g font-family=\"'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif\"><text x=\"320\" y=\"34\" text-anchor=\"middle\" font-size=\"16\" font-weight=\"700\" fill=\"#0f172a\">White-Light Diffraction Grating Spectrum</text><line x1=\"56\" y1=\"184\" x2=\"196\" y2=\"184\" stroke=\"#475569\" stroke-width=\"4\"/><text x=\"122\" y=\"166\" text-anchor=\"middle\" font-size=\"12.5\" font-weight=\"600\" fill=\"#0f172a\">White light</text><rect x=\"196\" y=\"114\" width=\"12\" height=\"140\" fill=\"#0f172a\"/><text x=\"202\" y=\"274\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"600\" fill=\"#0f172a\">Grating</text><rect x=\"496\" y=\"64\" width=\"14\" height=\"240\" fill=\"#e2e8f0\" stroke=\"#475569\" stroke-width=\"1.6\"/><line x1=\"208\" y1=\"184\" x2=\"496\" y2=\"184\" stroke=\"#64748b\" stroke-width=\"2.6\"/><circle cx=\"503\" cy=\"184\" r=\"5.5\" fill=\"#ffffff\" stroke=\"#0f172a\" stroke-width=\"1.8\"/><text x=\"524\" y=\"189\" font-size=\"12.5\" font-weight=\"700\" fill=\"#0f172a\">n = 0</text><line x1=\"208\" y1=\"184\" x2=\"496\" y2=\"128\" stroke=\"#7c3aed\" stroke-width=\"2.2\"/><line x1=\"208\" y1=\"184\" x2=\"496\" y2=\"86\" stroke=\"#dc2626\" stroke-width=\"2.2\"/><polygon points=\"208,184 496,128 496,86\" fill=\"#f59e0b\" opacity=\"0.16\"/><text x=\"524\" y=\"92\" font-size=\"12\" font-weight=\"700\" fill=\"#dc2626\">Edge P</text><text x=\"524\" y=\"132\" font-size=\"12\" font-weight=\"700\" fill=\"#7c3aed\">Edge Q</text><line x1=\"208\" y1=\"184\" x2=\"496\" y2=\"240\" stroke=\"#7c3aed\" stroke-width=\"2.2\"/><line x1=\"208\" y1=\"184\" x2=\"496\" y2=\"282\" stroke=\"#dc2626\" stroke-width=\"2.2\"/><polygon points=\"208,184 496,240 496,282\" fill=\"#f59e0b\" opacity=\"0.16\"/><text x=\"524\" y=\"244\" font-size=\"12\" font-weight=\"700\" fill=\"#7c3aed\">Edge Q</text><text x=\"524\" y=\"286\" font-size=\"12\" font-weight=\"700\" fill=\"#dc2626\">Edge P</text></g></svg>",
     "parts": [
       {
         "partId": "a",
-        "prompt": "Calculate the ratio E / E₀ of the transmitted electric-field amplitude to the incident electric-field amplitude.",
+        "prompt": "Describe the appearance of the central maximum and the first-order side fringes produced by white light.",
         "marks": 2,
-        "targetQuantityKey": "amplitudeTransmissionFactor",
-        "expectedAnswer": "0.866",
+        "targetMode": "qualitative",
+        "targetQuantityKey": "whiteLightPatternRule",
+        "expectedAnswer": "The grating produces a central white maximum flanked by continuous spectra with violet closest to the centre and red furthest.",
         "workingSteps": [
-          "Only the electric-field component parallel to the analyzer axis is transmitted: E / E₀ = cos θ.",
-          "cos(30°) = 0.866."
+          "Specify central white maximum and continuous side spectra with violet inner and red outer (reject vague 'different colour fringes')."
         ]
       },
       {
         "partId": "b",
-        "prompt": "Calculate the intensity I of the beam emerging from the analyzer.",
-        "marks": 2,
-        "dependsOnPartIds": [
-          "a"
-        ],
-        "targetQuantityKey": "transmittedIntensityWm2",
-        "expectedAnswer": "180 W m⁻²",
+        "prompt": "Calculate the angular width ($\\theta_{\\text{red}} - \\theta_{\\text{violet}}$) of the order $n = 2$ spectrum.",
+        "marks": 3,
+        "targetMode": "quantitative",
+        "targetQuantityKey": "angularSpreadDeg",
+        "expectedAnswer": "15.4 °",
         "workingSteps": [
-          "Use I = I₀ cos²θ.",
-          "I = 240 × cos²(30°) = 180 W m⁻²."
-        ]
-      },
-      {
-        "partId": "c",
-        "prompt": "Determine the intensity removed (absorbed or rejected) from the beam by the analyzer.",
-        "marks": 2,
-        "dependsOnPartIds": [
-          "b"
-        ],
-        "targetQuantityKey": "absorbedIntensityAtAnalyzerWm2",
-        "expectedAnswer": "60.0 W m⁻²",
-        "workingSteps": [
-          "I_abs = I₀ − I.",
-          "I_abs = 240 − 180 = 60.0 W m⁻²."
+          "Grating spacing $d = 10^{-3} / 400 = 2.50 × 10⁻⁶ m$.",
+          "Violet angle $= 18.7 °$, red angle $= 34.1 °$.",
+          "Angular spread $= 15.4 °$."
         ]
       }
     ]
@@ -1326,6 +1341,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "totalMarks": 1,
     "conceptId": "simple-harmonic-motion",
     "familyGroupKey": "simple-harmonic-motion::shm-velocity-displacement-phase-ellipse",
+    "questionStyle": "calculation",
     "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"680\" height=\"400\" viewBox=\"0 0 680 400\" role=\"img\" aria-label=\"Simple harmonic motion graph\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Simple harmonic motion graph</title><desc>Simple harmonic motion kinematic and energy curves</desc><rect width=\"680\" height=\"400\" fill=\"#ffffff\"/><g font-family=\"Arial, Helvetica, sans-serif\"><rect x=\"80\" y=\"46\" width=\"550\" height=\"296\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"1.2\"/><line x1=\"88\" y1=\"194\" x2=\"622\" y2=\"194\" stroke=\"#64748b\" stroke-width=\"1.3\"/><line x1=\"355\" y1=\"54\" x2=\"355\" y2=\"334\" stroke=\"#64748b\" stroke-width=\"1.3\"/><text x=\"575\" y=\"210\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#475569\">+0.1</text><text x=\"135\" y=\"210\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#475569\">−0.1</text><text x=\"620\" y=\"188\" text-anchor=\"end\" font-size=\"11.5\" font-weight=\"600\" fill=\"#1e293b\">x / m</text><ellipse cx=\"355\" cy=\"194\" rx=\"220\" ry=\"115.44\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"2.3\"/><polygon points=\"360,78.56 351,74.56 351,82.56\" fill=\"#0f172a\"/><polygon points=\"350,309.44 359,305.44 359,313.44\" fill=\"#0f172a\"/><text x=\"363\" y=\"72.56\" font-size=\"10.5\" fill=\"#475569\">+v_max</text><text x=\"363\" y=\"323.44\" font-size=\"10.5\" fill=\"#475569\">−v_max</text><text x=\"363\" y=\"64\" font-size=\"11.5\" font-weight=\"600\" fill=\"#0f172a\">v</text></g></svg>",
     "options": [
       {
@@ -1422,6 +1438,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "totalMarks": 6,
     "conceptId": "specific-heat-latent-heat",
     "familyGroupKey": "specific-heat-latent-heat::calorimetry-solid-liquid-equilibrium",
+    "questionStyle": "calculation",
     "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"720\" height=\"500\" viewBox=\"0 0 720 500\" role=\"img\" aria-label=\"Insulated calorimeter thermal equilibrium diagram\" data-sp-source=\"https://sixthphysics.github.io\" data-sp-license=\"CC-BY-NC-SA-4.0\"><title>Insulated calorimeter thermal equilibrium diagram</title><desc>Insulated calorimeter thermal equilibrium diagram</desc><rect width=\"720\" height=\"500\" fill=\"white\"/><rect x=\"104\" y=\"92\" width=\"210\" height=\"290\" rx=\"6\" fill=\"#eceff2\" stroke=\"#202429\" stroke-width=\"2\"/><rect x=\"96\" y=\"78\" width=\"226\" height=\"14\" rx=\"3\" fill=\"#d9dfe5\" stroke=\"#202429\" stroke-width=\"1.8\"/><rect x=\"118\" y=\"106\" width=\"182\" height=\"262\" fill=\"white\" stroke=\"#202429\" stroke-width=\"1.6\"/><rect x=\"119\" y=\"174\" width=\"180\" height=\"193\" fill=\"#e3eef8\"/><line x1=\"119\" y1=\"174\" x2=\"299\" y2=\"174\" stroke=\"#3b5b78\" stroke-width=\"1.6\" stroke-dasharray=\"6 3\"/><rect x=\"169\" y=\"42\" width=\"8\" height=\"250\" rx=\"3\" fill=\"white\" stroke=\"#202429\" stroke-width=\"1.6\"/><circle cx=\"173\" cy=\"296\" r=\"7.5\" fill=\"#4f5962\" stroke=\"#202429\" stroke-width=\"1.6\"/><line x1=\"173\" y1=\"98\" x2=\"173\" y2=\"292\" stroke=\"#4f5962\" stroke-width=\"2.4\"/><line x1=\"253\" y1=\"48\" x2=\"253\" y2=\"309\" stroke=\"#202429\" stroke-width=\"2\"/><ellipse cx=\"253\" cy=\"312\" rx=\"14\" ry=\"4.5\" fill=\"none\" stroke=\"#202429\" stroke-width=\"2\"/><rect x=\"169\" y=\"304\" width=\"56\" height=\"42\" rx=\"4\" fill=\"#cfd6dd\" stroke=\"#202429\" stroke-width=\"1.8\"/><line x1=\"197\" y1=\"300\" x2=\"197\" y2=\"272\" stroke=\"#202429\" stroke-width=\"1.6\"/><polygon points=\"197,267 200.4,276.25 193.6,276.25\" fill=\"#202429\"/><text x=\"209\" y=\"408\" text-anchor=\"middle\" font-size=\"14\" font-family=\"Arial, sans-serif\" fill=\"#343c44\">insulated calorimeter</text><rect x=\"389\" y=\"66\" width=\"299\" height=\"64\" rx=\"6\" fill=\"#f8fafc\" stroke=\"#c5cdd5\" stroke-width=\"1.3\"/><text x=\"403\" y=\"90\" font-size=\"14.5\" font-weight=\"bold\" font-family=\"Arial, sans-serif\" fill=\"#15191d\">Iron specimen</text><text x=\"403\" y=\"113\" font-size=\"13\" font-family=\"Arial, sans-serif\" fill=\"#343c44\">m = 0.28 kg  |  T_i = 440 K  |  c = 450 J kg⁻¹ K⁻¹</text><rect x=\"389\" y=\"144\" width=\"299\" height=\"64\" rx=\"6\" fill=\"#f8fafc\" stroke=\"#c5cdd5\" stroke-width=\"1.3\"/><text x=\"403\" y=\"168\" font-size=\"14.5\" font-weight=\"bold\" font-family=\"Arial, sans-serif\" fill=\"#15191d\">Water bath</text><text x=\"403\" y=\"191\" font-size=\"13\" font-family=\"Arial, sans-serif\" fill=\"#343c44\">m = 0.55 kg  |  T_i = 294 K  |  c = 4180 J kg⁻¹ K⁻¹</text><rect x=\"389\" y=\"222\" width=\"299\" height=\"64\" rx=\"6\" fill=\"#f8fafc\" stroke=\"#c5cdd5\" stroke-width=\"1.3\"/><text x=\"403\" y=\"246\" font-size=\"14.5\" font-weight=\"bold\" font-family=\"Arial, sans-serif\" fill=\"#15191d\">Copper vessel</text><text x=\"403\" y=\"269\" font-size=\"13\" font-family=\"Arial, sans-serif\" fill=\"#343c44\">m = 0.16 kg  |  T_i = 294 K  |  c = 385 J kg⁻¹ K⁻¹</text><rect x=\"389\" y=\"306\" width=\"299\" height=\"48\" rx=\"6\" fill=\"#eef3f8\" stroke=\"#8a99a8\" stroke-width=\"1.4\"/><text x=\"403\" y=\"335\" font-size=\"14\" font-weight=\"bold\" font-family=\"Arial, sans-serif\" fill=\"#15191d\">Thermal equilibrium: T_eq</text></svg>",
     "parts": [
       {
@@ -1500,6 +1517,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "totalMarks": 1,
     "conceptId": "si-units-dimensional-analysis",
     "familyGroupKey": "si-units-dimensional-analysis::si-cubed-prefix-bulk-density",
+    "questionStyle": "calculation",
     "options": [
       {
         "label": "A",
@@ -1530,7 +1548,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
 ];
 
 export const SEED_FALLBACK_CHUNK_BY_ID: Readonly<Record<string, PhysicsDomainId>> = {
-  "sp-v2-graphs-mcq-0081": "graphs",
+  "sp-v3-ncuk-ac4-ivcurve-04": "graphs",
   "sp-circuits-11-structured-235": "circuits",
   "sp-fields-mcq-0071": "fields",
   "sp-mech-structured-0057": "mechanics",
@@ -1540,11 +1558,11 @@ export const SEED_FALLBACK_CHUNK_BY_ID: Readonly<Record<string, PhysicsDomainId>
   "ga-circular-orbit-energy-str-104": "grav-astro",
   "sp-v2-em-induction-mcq-0095": "em-induction",
   "sp-qn-structured-251": "quantum-nuclear",
-  "sp-v3-ncuk-ac4-ivcurve-09": "graphs",
+  "sp-v3-al-prac-rp7-pend-1-p3a-8m-1": "graphs",
   "sp-v2-circuits-mcq-0090": "circuits",
   "sp-fields-struct-0330": "fields",
   "sp-mech-mcq-0216": "mechanics",
-  "waves-malus-polarization-structured-305": "waves",
+  "sp-v3-al-as-df-struct-grating-400": "waves",
   "sp-optics-shm-mcq-0223": "optics-shm",
   "sp-thermal-struct-0205": "thermal",
   "sp-pure-calc-0002": "pure-calculation"
@@ -1566,12 +1584,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
         "HL"
       ],
       "gravityConvention": "g = 9.8 m s⁻²",
-      "questionCount": 16,
+      "questionCount": 17,
       "mcqCount": 9,
-      "structuredCount": 7,
+      "structuredCount": 8,
       "countsByLevel": {
         "SL": 6,
-        "HL": 10
+        "HL": 17
       },
       "topics": [
         {
@@ -1619,12 +1637,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
             "SL",
             "HL"
           ],
-          "questionCount": 3,
-          "mcqCount": 2,
+          "questionCount": 2,
+          "mcqCount": 1,
           "structuredCount": 1,
           "countsByLevel": {
             "SL": 2,
-            "HL": 1
+            "HL": 2
           },
           "subtopics": [
             {
@@ -1653,12 +1671,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "SL",
                 "HL"
               ],
-              "questionCount": 3,
-              "mcqCount": 2,
+              "questionCount": 2,
+              "mcqCount": 1,
               "structuredCount": 1,
               "countsByLevel": {
                 "SL": 2,
-                "HL": 1
+                "HL": 2
               }
             },
             {
@@ -1721,12 +1739,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
             "SL",
             "HL"
           ],
-          "questionCount": 4,
-          "mcqCount": 2,
+          "questionCount": 5,
+          "mcqCount": 3,
           "structuredCount": 2,
           "countsByLevel": {
-            "SL": 2,
-            "HL": 2
+            "SL": 3,
+            "HL": 5
           },
           "subtopics": [
             {
@@ -1743,7 +1761,7 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
               "structuredCount": 1,
               "countsByLevel": {
                 "SL": 2,
-                "HL": 0
+                "HL": 2
               }
             },
             {
@@ -1805,12 +1823,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "SL",
                 "HL"
               ],
-              "questionCount": 2,
-              "mcqCount": 1,
+              "questionCount": 3,
+              "mcqCount": 2,
               "structuredCount": 1,
               "countsByLevel": {
-                "SL": 0,
-                "HL": 2
+                "SL": 1,
+                "HL": 3
               }
             }
           ]
@@ -1824,12 +1842,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
             "SL",
             "HL"
           ],
-          "questionCount": 3,
+          "questionCount": 4,
           "mcqCount": 2,
-          "structuredCount": 1,
+          "structuredCount": 2,
           "countsByLevel": {
             "SL": 0,
-            "HL": 3
+            "HL": 4
           },
           "subtopics": [
             {
@@ -1875,12 +1893,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "SL",
                 "HL"
               ],
-              "questionCount": 1,
+              "questionCount": 2,
               "mcqCount": 1,
-              "structuredCount": 0,
+              "structuredCount": 1,
               "countsByLevel": {
                 "SL": 0,
-                "HL": 1
+                "HL": 2
               }
             },
             {
@@ -1932,8 +1950,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
           "mcqCount": 2,
           "structuredCount": 2,
           "countsByLevel": {
-            "SL": 1,
-            "HL": 3
+            "SL": 0,
+            "HL": 4
           },
           "subtopics": [
             {
@@ -1949,8 +1967,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
               "mcqCount": 0,
               "structuredCount": 1,
               "countsByLevel": {
-                "SL": 1,
-                "HL": 0
+                "SL": 0,
+                "HL": 1
               }
             },
             {
@@ -2019,7 +2037,7 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
           "structuredCount": 1,
           "countsByLevel": {
             "SL": 1,
-            "HL": 0
+            "HL": 1
           },
           "subtopics": [
             {
@@ -2081,11 +2099,11 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "SL",
                 "HL"
               ],
-              "questionCount": 1,
+              "questionCount": 0,
               "mcqCount": 0,
-              "structuredCount": 1,
+              "structuredCount": 0,
               "countsByLevel": {
-                "SL": 1,
+                "SL": 0,
                 "HL": 0
               }
             },
@@ -2098,12 +2116,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "SL",
                 "HL"
               ],
-              "questionCount": 0,
+              "questionCount": 1,
               "mcqCount": 0,
-              "structuredCount": 0,
+              "structuredCount": 1,
               "countsByLevel": {
-                "SL": 0,
-                "HL": 0
+                "SL": 1,
+                "HL": 1
               }
             }
           ]
@@ -2124,7 +2142,7 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "mcqCount": 9,
       "structuredCount": 9,
       "countsByLevel": {
-        "Y12": 8,
+        "Y12": 7,
         "Y13": 18
       },
       "topics": [
@@ -2243,12 +2261,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "Y12",
                 "Y13"
               ],
-              "questionCount": 1,
+              "questionCount": 0,
               "mcqCount": 0,
-              "structuredCount": 1,
+              "structuredCount": 0,
               "countsByLevel": {
-                "Y12": 1,
-                "Y13": 1
+                "Y12": 0,
+                "Y13": 0
               }
             },
             {
@@ -2260,12 +2278,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "Y12",
                 "Y13"
               ],
-              "questionCount": 1,
+              "questionCount": 2,
               "mcqCount": 1,
-              "structuredCount": 0,
+              "structuredCount": 1,
               "countsByLevel": {
-                "Y12": 1,
-                "Y13": 1
+                "Y12": 2,
+                "Y13": 2
               }
             }
           ]
@@ -2279,12 +2297,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
             "Y12",
             "Y13"
           ],
-          "questionCount": 3,
-          "mcqCount": 2,
+          "questionCount": 2,
+          "mcqCount": 1,
           "structuredCount": 1,
           "countsByLevel": {
-            "Y12": 3,
-            "Y13": 3
+            "Y12": 2,
+            "Y13": 2
           },
           "subtopics": [
             {
@@ -2296,12 +2314,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "Y12",
                 "Y13"
               ],
-              "questionCount": 3,
-              "mcqCount": 2,
+              "questionCount": 2,
+              "mcqCount": 1,
               "structuredCount": 1,
               "countsByLevel": {
-                "Y12": 3,
-                "Y13": 3
+                "Y12": 2,
+                "Y13": 2
               }
             },
             {
@@ -2333,8 +2351,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
             "Y13"
           ],
           "questionCount": 3,
-          "mcqCount": 1,
-          "structuredCount": 2,
+          "mcqCount": 2,
+          "structuredCount": 1,
           "countsByLevel": {
             "Y12": 3,
             "Y13": 3
@@ -2350,8 +2368,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "Y13"
               ],
               "questionCount": 3,
-              "mcqCount": 1,
-              "structuredCount": 2,
+              "mcqCount": 2,
+              "structuredCount": 1,
               "countsByLevel": {
                 "Y12": 3,
                 "Y13": 3
@@ -2367,12 +2385,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
           "levelsCovered": [
             "Y13"
           ],
-          "questionCount": 4,
+          "questionCount": 5,
           "mcqCount": 2,
-          "structuredCount": 2,
+          "structuredCount": 3,
           "countsByLevel": {
             "Y12": 0,
-            "Y13": 4
+            "Y13": 5
           },
           "subtopics": [
             {
@@ -2383,12 +2401,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
               "levelsCovered": [
                 "Y13"
               ],
-              "questionCount": 2,
+              "questionCount": 3,
               "mcqCount": 1,
-              "structuredCount": 1,
+              "structuredCount": 2,
               "countsByLevel": {
                 "Y12": 0,
-                "Y13": 2
+                "Y13": 3
               }
             },
             {
@@ -2642,12 +2660,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
         "IFY-S2"
       ],
       "gravityConvention": "g = 9.81 m s⁻²",
-      "questionCount": 18,
+      "questionCount": 17,
       "mcqCount": 9,
-      "structuredCount": 9,
+      "structuredCount": 8,
       "countsByLevel": {
-        "IFY": 18,
-        "IFY-S1": 9,
+        "IFY": 17,
+        "IFY-S1": 8,
         "IFY-S2": 9
       },
       "topics": [
@@ -2734,12 +2752,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
             "IFY-S1",
             "IFY"
           ],
-          "questionCount": 3,
-          "mcqCount": 2,
+          "questionCount": 2,
+          "mcqCount": 1,
           "structuredCount": 1,
           "countsByLevel": {
-            "IFY": 3,
-            "IFY-S1": 3,
+            "IFY": 2,
+            "IFY-S1": 2,
             "IFY-S2": 0
           },
           "subtopics": [
@@ -2842,12 +2860,12 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "IFY-S1",
                 "IFY"
               ],
-              "questionCount": 3,
-              "mcqCount": 2,
+              "questionCount": 2,
+              "mcqCount": 1,
               "structuredCount": 1,
               "countsByLevel": {
-                "IFY": 3,
-                "IFY-S1": 3,
+                "IFY": 2,
+                "IFY-S1": 2,
                 "IFY-S2": 0
               }
             }
@@ -2956,8 +2974,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
             "IFY"
           ],
           "questionCount": 6,
-          "mcqCount": 3,
-          "structuredCount": 3,
+          "mcqCount": 4,
+          "structuredCount": 2,
           "countsByLevel": {
             "IFY": 6,
             "IFY-S1": 3,
@@ -2992,8 +3010,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "IFY"
               ],
               "questionCount": 2,
-              "mcqCount": 0,
-              "structuredCount": 2,
+              "mcqCount": 1,
+              "structuredCount": 1,
               "countsByLevel": {
                 "IFY": 2,
                 "IFY-S1": 2,
@@ -3175,13 +3193,13 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "IFY-S2",
                 "IFY"
               ],
-              "questionCount": 2,
+              "questionCount": 3,
               "mcqCount": 1,
-              "structuredCount": 1,
+              "structuredCount": 2,
               "countsByLevel": {
-                "IFY": 2,
+                "IFY": 3,
                 "IFY-S1": 0,
-                "IFY-S2": 2
+                "IFY-S2": 3
               }
             },
             {
@@ -3193,13 +3211,13 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
                 "IFY-S2",
                 "IFY"
               ],
-              "questionCount": 1,
+              "questionCount": 0,
               "mcqCount": 0,
-              "structuredCount": 1,
+              "structuredCount": 0,
               "countsByLevel": {
-                "IFY": 1,
+                "IFY": 0,
                 "IFY-S1": 0,
-                "IFY-S2": 1
+                "IFY-S2": 0
               }
             },
             {
@@ -3411,35 +3429,36 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
   },
   "items": [
     {
-      "id": "sp-v2-graphs-mcq-0081",
+      "id": "sp-v3-ncuk-ac4-ivcurve-04",
       "syllabi": [
         {
-          "syllabus": "ib",
-          "level": "HL",
-          "topicId": "ib-theme-a",
-          "subtopicId": "ib-a2-forces-momentum"
+          "syllabus": "ncuk",
+          "level": "IFY-S1",
+          "topicId": "ncuk-ac4",
+          "subtopicId": "ncuk-ac4-2"
         },
         {
           "syllabus": "alevel",
-          "level": "Y13",
-          "topicId": "alevel-sec4-mechanics-materials",
-          "subtopicId": "alevel-3-4-1-force-energy-momentum"
+          "level": "Y12",
+          "topicId": "alevel-sec5-electricity",
+          "subtopicId": "alevel-3-5-1-current-electricity"
         },
         {
-          "syllabus": "ncuk",
-          "level": "IFY",
-          "topicId": "ncuk-ac2",
-          "subtopicId": "ncuk-ac2-6"
+          "syllabus": "ib",
+          "level": "SL",
+          "topicId": "ib-theme-b",
+          "subtopicId": "ib-b5-current-circuits"
         }
       ],
       "format": "mcq",
-      "difficulty": "standard",
-      "visualFamily": "cartesian_plot",
+      "difficulty": "foundation",
+      "visualFamily": "graphs",
       "totalMarks": 1,
       "hasSvg": true,
       "chunkKey": "graphs",
-      "conceptId": "linear-momentum-impulse",
-      "familyGroupKey": "linear-momentum-impulse::pt-momentum-gradient-kinetic-work"
+      "conceptId": "ohms-law-iv-characteristics",
+      "familyGroupKey": "ohms-law-iv-characteristics::ncuk-component-iv-curve-characteristic",
+      "questionStyle": "calculation"
     },
     {
       "id": "sp-circuits-11-structured-235",
@@ -3532,7 +3551,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "hasSvg": true,
       "chunkKey": "mechanics",
       "conceptId": "linear-momentum-impulse",
-      "familyGroupKey": "linear-momentum-impulse::head-on-signed-momentum-conservation"
+      "familyGroupKey": "linear-momentum-impulse::head-on-signed-momentum-conservation",
+      "questionStyle": "calculation"
     },
     {
       "id": "sp-v2-waves-mcq-0127",
@@ -3563,7 +3583,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "hasSvg": true,
       "chunkKey": "waves",
       "conceptId": "single-slit-diffraction-gratings",
-      "familyGroupKey": "single-slit-diffraction-gratings::grating-lines-per-mm-diffraction-angle"
+      "familyGroupKey": "single-slit-diffraction-gratings::grating-lines-per-mm-diffraction-angle",
+      "questionStyle": "calculation"
     },
     {
       "id": "sp-optics-shm-struct-0110",
@@ -3594,7 +3615,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "hasSvg": true,
       "chunkKey": "optics-shm",
       "conceptId": "simple-harmonic-motion",
-      "familyGroupKey": "simple-harmonic-motion::shm-defining-acceleration-phase-portrait"
+      "familyGroupKey": "simple-harmonic-motion::shm-defining-acceleration-phase-portrait",
+      "questionStyle": "calculation"
     },
     {
       "id": "sp-thermal-mcq-0030",
@@ -3632,7 +3654,7 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "syllabi": [
         {
           "syllabus": "ib",
-          "level": "SL",
+          "level": "HL",
           "topicId": "ib-theme-d",
           "subtopicId": "ib-d1-gravitational-fields"
         },
@@ -3687,7 +3709,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "hasSvg": true,
       "chunkKey": "em-induction",
       "conceptId": "electromagnetic-induction-faraday-lenz",
-      "familyGroupKey": "electromagnetic-induction-faraday-lenz::faraday-field-reversal-induced-charge"
+      "familyGroupKey": "electromagnetic-induction-faraday-lenz::faraday-field-reversal-induced-charge",
+      "questionStyle": "calculation"
     },
     {
       "id": "sp-qn-structured-251",
@@ -3696,7 +3719,7 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
           "syllabus": "ib",
           "level": "SL",
           "topicId": "ib-theme-e",
-          "subtopicId": "ib-e4-fission"
+          "subtopicId": "ib-e5-fusion-stars"
         },
         {
           "syllabus": "alevel",
@@ -3718,32 +3741,33 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "hasSvg": true,
       "chunkKey": "quantum-nuclear",
       "conceptId": "nuclear-fission-fusion",
-      "familyGroupKey": "nuclear-fission-fusion::fission-fusion-reaction-q-value"
+      "familyGroupKey": "nuclear-fission-fusion::fission-fusion-reaction-q-value",
+      "questionStyle": "calculation"
     },
     {
-      "id": "sp-v3-ncuk-ac4-ivcurve-09",
+      "id": "sp-v3-al-prac-rp7-pend-1-p3a-8m-1",
       "syllabi": [
         {
-          "syllabus": "ncuk",
-          "level": "IFY-S1",
-          "topicId": "ncuk-ac4",
-          "subtopicId": "ncuk-ac4-2"
+          "syllabus": "alevel",
+          "level": "Y13",
+          "topicId": "alevel-sec6-further-mechanics-thermal",
+          "subtopicId": "alevel-3-6-1-periodic-motion-shm"
         },
         {
-          "syllabus": "alevel",
-          "level": "Y12",
-          "topicId": "alevel-sec5-electricity",
-          "subtopicId": "alevel-3-5-1-current-electricity"
+          "syllabus": "ncuk",
+          "level": "IFY-S2",
+          "topicId": "ncuk-ac6",
+          "subtopicId": "ncuk-ac6-1"
         }
       ],
       "format": "structured",
-      "difficulty": "higher",
-      "visualFamily": "graphs",
-      "totalMarks": 6,
+      "difficulty": "standard",
+      "visualFamily": "al-prac-rp7-shm-pendulum-spring",
+      "totalMarks": 8,
       "hasSvg": true,
       "chunkKey": "graphs",
-      "conceptId": "ohms-law-iv-characteristics",
-      "familyGroupKey": "ohms-law-iv-characteristics::ncuk-component-iv-curve-characteristic",
+      "conceptId": "rp7-shm-pendulum",
+      "familyGroupKey": "rp7-shm-pendulum::al-prac-rp7-pendulum",
       "questionStyle": "mixed-exam"
     },
     {
@@ -3775,7 +3799,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "hasSvg": true,
       "chunkKey": "circuits",
       "conceptId": "emf-internal-resistance",
-      "familyGroupKey": "emf-internal-resistance::two-point-vi-emf-internal-resistance"
+      "familyGroupKey": "emf-internal-resistance::two-point-vi-emf-internal-resistance",
+      "questionStyle": "calculation"
     },
     {
       "id": "sp-fields-struct-0330",
@@ -3806,7 +3831,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "hasSvg": true,
       "chunkKey": "fields",
       "conceptId": "electric-potential-equipotentials",
-      "familyGroupKey": "electric-potential-equipotentials::coulomb-nuclear-potential-barrier"
+      "familyGroupKey": "electric-potential-equipotentials::coulomb-nuclear-potential-barrier",
+      "questionStyle": "calculation"
     },
     {
       "id": "sp-mech-mcq-0216",
@@ -3837,32 +3863,34 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "hasSvg": true,
       "chunkKey": "mechanics",
       "conceptId": "linear-momentum-impulse",
-      "familyGroupKey": "linear-momentum-impulse::coalescing-and-rebound-collision-energetics"
+      "familyGroupKey": "linear-momentum-impulse::coalescing-and-rebound-collision-energetics",
+      "questionStyle": "calculation"
     },
     {
-      "id": "waves-malus-polarization-structured-305",
+      "id": "sp-v3-al-as-df-struct-grating-400",
       "syllabi": [
         {
           "syllabus": "alevel",
           "level": "Y12",
           "topicId": "alevel-sec3-waves",
-          "subtopicId": "alevel-3-3-1-progressive-stationary-waves"
+          "subtopicId": "alevel-3-3-2-refraction-diffraction-interference"
         },
         {
-          "syllabus": "ncuk",
-          "level": "IFY",
-          "topicId": "ncuk-ac6",
-          "subtopicId": "ncuk-ac6-2"
+          "syllabus": "ib",
+          "level": "HL",
+          "topicId": "ib-theme-c",
+          "subtopicId": "ib-c3-wave-phenomena"
         }
       ],
       "format": "structured",
       "difficulty": "standard",
       "visualFamily": "waves",
-      "totalMarks": 6,
+      "totalMarks": 5,
       "hasSvg": true,
       "chunkKey": "waves",
-      "conceptId": "progressive-waves-polarization",
-      "familyGroupKey": "progressive-waves-polarization::malus-polarized-analyzer-transmission"
+      "conceptId": "single-slit-diffraction-gratings",
+      "familyGroupKey": "single-slit-diffraction-gratings::al-as-white-light-diffraction",
+      "questionStyle": "mixed-exam"
     },
     {
       "id": "sp-optics-shm-mcq-0223",
@@ -3893,7 +3921,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "hasSvg": true,
       "chunkKey": "optics-shm",
       "conceptId": "simple-harmonic-motion",
-      "familyGroupKey": "simple-harmonic-motion::shm-velocity-displacement-phase-ellipse"
+      "familyGroupKey": "simple-harmonic-motion::shm-velocity-displacement-phase-ellipse",
+      "questionStyle": "calculation"
     },
     {
       "id": "sp-thermal-struct-0205",
@@ -3924,7 +3953,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "hasSvg": true,
       "chunkKey": "thermal",
       "conceptId": "specific-heat-latent-heat",
-      "familyGroupKey": "specific-heat-latent-heat::calorimetry-solid-liquid-equilibrium"
+      "familyGroupKey": "specific-heat-latent-heat::calorimetry-solid-liquid-equilibrium",
+      "questionStyle": "calculation"
     },
     {
       "id": "sp-pure-calc-0002",
@@ -3955,7 +3985,8 @@ export const SEED_FALLBACK_MANIFEST: PublicBankManifest = {
       "hasSvg": false,
       "chunkKey": "pure-calculation",
       "conceptId": "si-units-dimensional-analysis",
-      "familyGroupKey": "si-units-dimensional-analysis::si-cubed-prefix-bulk-density"
+      "familyGroupKey": "si-units-dimensional-analysis::si-cubed-prefix-bulk-density",
+      "questionStyle": "calculation"
     }
   ],
   "chunks": {

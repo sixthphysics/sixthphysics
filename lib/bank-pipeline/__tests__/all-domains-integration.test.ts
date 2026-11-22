@@ -791,11 +791,11 @@ describe("Wave 1 unified 10-domain + 3-syllabus harness integration", () => {
     expect(fullManifest.totalSlices).toBe(
       getGeneratableSlices({ includeOptionTopics: true }).length,
     );
-    expect(fullManifest.totalSlices).toBe(539);
+    expect(fullManifest.totalSlices).toBe(537);
     expect(coreManifest.totalSlices).toBe(
       getGeneratableSlices({ includeOptionTopics: false }).length,
     );
-    expect(coreManifest.totalSlices).toBe(532);
+    expect(coreManifest.totalSlices).toBe(530);
 
     // Every one of the 10 visual domains is planned
     const plannedDomains = new Set(fullManifest.slices.map((s) => s.domain));

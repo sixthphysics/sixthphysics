@@ -20,6 +20,10 @@ import {
 } from "../../lib/constants/syllabi";
 import { sanitizePublicItemText } from "../../lib/sixthphysics-web/public-item-sanitizer";
 import { resolveEffectiveAlevelLevels } from "../../lib/sixthphysics-web/alevel-levels";
+import {
+  isExcludedFromIbPublicBank,
+  resolveEffectiveIbLevels,
+} from "../../lib/sixthphysics-web/ib-levels";
 import { resolveEffectiveNcukLevels } from "../../lib/sixthphysics-web/ncuk-levels";
 import {
   PUBLIC_BANK_CHUNK_SCHEMA_VERSION,
@@ -275,21 +279,55 @@ function inferParticleChargeAndMass(
   return { chargeC, massKg };
 }
 
+export function normalizeCompiledSyllabiForPublicWeb(
+  raw: RawPublicBankInput,
+): SyllabusTag[] {
+  const excludedFromIb = isExcludedFromIbPublicBank(raw);
+  const next: SyllabusTag[] = [];
+  for (const tag of raw.syllabi) {
+    if (tag.syllabus === "ib") {
+      if (excludedFromIb) {
+        continue;
+      }
+      const effectiveLevels = resolveEffectiveIbLevels(tag, raw);
+      if (effectiveLevels.size === 0) {
+        continue;
+      }
+      if (!effectiveLevels.has("SL") && effectiveLevels.has("HL")) {
+        next.push({ ...tag, level: "HL" });
+      } else {
+        next.push({ ...tag });
+      }
+    } else {
+      next.push({ ...tag });
+    }
+  }
+  return next;
+}
+
 function createNumericDefectSanitizer(
   raw: RawPublicBankInput,
+  effectiveSyllabi: readonly SyllabusTag[],
 ): (text: string) => string {
   const vq = raw.verifiedQuantities ?? {};
-  const isAlevel = raw.syllabi.some((t) => t.syllabus === "alevel");
-  const isNcuk = raw.syllabi.some((t) => t.syllabus === "ncuk");
-  const isStandingWaves331 = raw.syllabi.some(
+  const isIb = effectiveSyllabi.some((t) => t.syllabus === "ib");
+  const isAlevel = effectiveSyllabi.some((t) => t.syllabus === "alevel");
+  const isNcuk = effectiveSyllabi.some((t) => t.syllabus === "ncuk");
+  const isStandingWaves331 = effectiveSyllabi.some(
     (t) =>
       t.syllabus === "alevel" &&
       t.subtopicId === "alevel-3-3-1-progressive-stationary-waves",
   );
+  const isIbStandingWavesC4 = effectiveSyllabi.some(
+    (t) =>
+      t.syllabus === "ib" &&
+      t.subtopicId === "ib-c4-standing-waves-resonance",
+  );
   const needsZeroClampRepair =
     raw.familyGroupKey.includes("parallel-plate-ion-acceleration-speed") ||
     raw.familyGroupKey.includes("accelerated-ion-beam-magnetic-deflection") ||
-    /\bq\s*=\s*\+0\s*C\b|charge\s*\+0\s*C|carrying\s*\+0\s*C|\bmass\s+0\s*kg|\bm\s*=\s*0\s*kg|×\s*0\s*×|= 0\.00 (?:J|N s)|\/\s*0\.00\b|= 0\.00 \//i.test(
+    raw.familyGroupKey.includes("cyclotron-circular-orbit-radius-period") ||
+    /\bq\s*=\s*\+0\s*C\b|charge\s*\+0\s*C|carrying\s*\+0\s*C|\bmass\s+0\s*kg|\bm\s*=\s*0\s*kg|×\s*0\s*×|\(\s*0\s*×|= 0\.00 (?:J|N s)|\/\s*0\.00\b|= 0\.00 \//i.test(
       `${raw.stem}\n${raw.workedSolution}\n${(raw.parts ?? []).map((p) => `${p.expectedAnswer} ${p.workingSteps.join(" ")}`).join("\n")}`,
     );
 
@@ -303,8 +341,9 @@ function createNumericDefectSanitizer(
     return (input: string): string =>
       sanitizeStudentText(
         sanitizePublicItemText(input, {
+          isIb,
           isAlevel,
-          isNcuk: isStandingWaves331 ? false : isNcuk,
+          isNcuk: isStandingWaves331 || isIbStandingWavesC4 ? false : isNcuk,
           ...(mergedSpec ? { scenarioSpec: mergedSpec } : {}),
           verifiedQuantities: vq,
         }),
@@ -449,11 +488,12 @@ function stampPublicSvgAttribution(svgMarkup: string): string {
 }
 
 export function toPublicBankItem(raw: RawPublicBankInput): PublicBankItem {
-  const sanitize = createNumericDefectSanitizer(raw);
+  const effectiveSyllabi = normalizeCompiledSyllabiForPublicWeb(raw);
+  const sanitize = createNumericDefectSanitizer(raw, effectiveSyllabi);
 
   const item: PublicBankItem = {
     id: raw.id,
-    syllabi: raw.syllabi,
+    syllabi: effectiveSyllabi,
     format: raw.format,
     difficulty: raw.difficulty,
     visualFamily: raw.visualFamily,
@@ -523,6 +563,7 @@ export function toPublicIndexRow(
 function collectEffectiveLevelsForRow(
   tags: readonly SyllabusTag[],
   syllabusId: SyllabusId,
+  row?: PublicQuestionIndexRow,
 ): Set<string> {
   const levels = new Set<string>();
   for (const tag of tags) {
@@ -532,6 +573,10 @@ function collectEffectiveLevelsForRow(
       }
     } else if (syllabusId === "alevel") {
       for (const lvl of resolveEffectiveAlevelLevels(tag)) {
+        levels.add(lvl);
+      }
+    } else if (syllabusId === "ib") {
+      for (const lvl of resolveEffectiveIbLevels(tag, row)) {
         levels.add(lvl);
       }
     } else if (tag.level) {
@@ -545,8 +590,9 @@ function incrementLevelCountsForTags(
   counts: Record<string, number>,
   tags: readonly SyllabusTag[],
   syllabusId: SyllabusId,
+  row?: PublicQuestionIndexRow,
 ): void {
-  for (const level of collectEffectiveLevelsForRow(tags, syllabusId)) {
+  for (const level of collectEffectiveLevelsForRow(tags, syllabusId, row)) {
     counts[level] = (counts[level] ?? 0) + 1;
   }
 }
@@ -567,8 +613,10 @@ export function buildPublicBankManifest(
     const catalogue = SYLLABUS_CATALOGUES[syllabusId];
     const meta = SYLLABUS_META[syllabusId];
 
-    const syllabusRows = rows.filter((row) =>
-      row.syllabi.some((tag) => tag.syllabus === syllabusId),
+    const syllabusRows = rows.filter(
+      (row) =>
+        (syllabusId !== "ib" || !isExcludedFromIbPublicBank(row)) &&
+        row.syllabi.some((tag) => tag.syllabus === syllabusId),
     );
 
     const syllabusLevelCounts: Record<string, number> = {};
@@ -586,7 +634,12 @@ export function buildPublicBankManifest(
         syllabusStructuredCount += 1;
       }
       const matchingTags = row.syllabi.filter((t) => t.syllabus === syllabusId);
-      incrementLevelCountsForTags(syllabusLevelCounts, matchingTags, syllabusId);
+      incrementLevelCountsForTags(
+        syllabusLevelCounts,
+        matchingTags,
+        syllabusId,
+        row,
+      );
     }
 
     const topics: PublicTopicSummary[] = catalogue.topics.map((topicSpec) => {
@@ -612,7 +665,12 @@ export function buildPublicBankManifest(
         const matchingTags = row.syllabi.filter(
           (t) => t.syllabus === syllabusId && t.topicId === topicSpec.id,
         );
-        incrementLevelCountsForTags(topicLevelCounts, matchingTags, syllabusId);
+        incrementLevelCountsForTags(
+          topicLevelCounts,
+          matchingTags,
+          syllabusId,
+          row,
+        );
       }
 
       const subtopics: PublicSubtopicSummary[] = topicSpec.subtopics.map(
@@ -649,6 +707,7 @@ export function buildPublicBankManifest(
               subLevelCounts,
               matchingTags,
               syllabusId,
+              row,
             );
           }
 
@@ -815,12 +874,190 @@ function interleaveFamilyFormats(
   return result;
 }
 
+function selectFamilyItemsPerSyllabusCap(
+  group: readonly CompiledPublicRecord[],
+  effectiveCap: number,
+): CompiledPublicRecord[] {
+  const presentSyllabi = SYLLABUS_IDS.filter((s) =>
+    group.some((r) => r.item.syllabi.some((t) => t.syllabus === s)),
+  );
+
+  // Fast path: every item in this family shares the same full syllabus coverage
+  // (or unlimited cap). Keep existing 7/12 MCQ + 5/12 Structured cap behavior.
+  const allUniformCoverage =
+    presentSyllabi.length <= 1 ||
+    group.every((r) =>
+      presentSyllabi.every((s) =>
+        r.item.syllabi.some((t) => t.syllabus === s),
+      ),
+    );
+
+  if (effectiveCap <= 0 || allUniformCoverage) {
+    const mcqOrdered = orderByDifficultyRoundRobin(
+      group.filter((r) => r.item.format === "mcq"),
+    );
+    const structuredOrdered = orderByDifficultyRoundRobin(
+      group.filter((r) => r.item.format === "structured"),
+    );
+
+    if (effectiveCap <= 0 || group.length <= effectiveCap) {
+      return [...mcqOrdered, ...structuredOrdered];
+    }
+
+    const targetMcq = Math.round((effectiveCap * 7) / 12);
+    const targetStructured = effectiveCap - targetMcq;
+    const primaryMcqCount = Math.min(mcqOrdered.length, targetMcq);
+    const primaryStructuredCount = Math.min(
+      structuredOrdered.length,
+      targetStructured,
+    );
+    let remaining = effectiveCap - primaryMcqCount - primaryStructuredCount;
+    const extraMcq = Math.min(remaining, mcqOrdered.length - primaryMcqCount);
+    remaining -= extraMcq;
+    const extraStructured = Math.min(
+      remaining,
+      structuredOrdered.length - primaryStructuredCount,
+    );
+
+    return [
+      ...mcqOrdered.slice(0, primaryMcqCount + extraMcq),
+      ...structuredOrdered.slice(0, primaryStructuredCount + extraStructured),
+    ];
+  }
+
+  // Split-syllabus family (e.g. g=9.8 IB vs g=9.81 A-Level/NCUK sharing a
+  // familyGroupKey): guarantee up to `effectiveCap` items per (syllabus, family)
+  // while never pushing any syllabus over `effectiveCap` and preferring shared
+  // multi-syllabus items first to avoid redundant slots.
+  const selectedIds = new Set<string>();
+  const selected: CompiledPublicRecord[] = [];
+  const countsBySyllabus: Record<
+    SyllabusId,
+    { total: number; mcq: number; structured: number }
+  > = {
+    ib: { total: 0, mcq: 0, structured: 0 },
+    alevel: { total: 0, mcq: 0, structured: 0 },
+    ncuk: { total: 0, mcq: 0, structured: 0 },
+  };
+
+  const getUniqueSyllabi = (rec: CompiledPublicRecord): SyllabusId[] => {
+    const set = new Set<SyllabusId>();
+    for (const tag of rec.item.syllabi) {
+      set.add(tag.syllabus);
+    }
+    return [...set];
+  };
+
+  const canSelectRecord = (rec: CompiledPublicRecord): boolean => {
+    if (selectedIds.has(rec.item.id)) return false;
+    for (const s of getUniqueSyllabi(rec)) {
+      if (countsBySyllabus[s].total >= effectiveCap) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const commitRecord = (rec: CompiledPublicRecord): void => {
+    selectedIds.add(rec.item.id);
+    selected.push(rec);
+    for (const s of getUniqueSyllabi(rec)) {
+      countsBySyllabus[s].total += 1;
+      if (rec.item.format === "mcq") {
+        countsBySyllabus[s].mcq += 1;
+      } else {
+        countsBySyllabus[s].structured += 1;
+      }
+    }
+  };
+
+  const orderPreferShared = (
+    pool: readonly CompiledPublicRecord[],
+  ): CompiledPublicRecord[] => {
+    const byCoverageDesc = new Map<number, CompiledPublicRecord[]>();
+    for (const rec of pool) {
+      const cov = getUniqueSyllabi(rec).length;
+      const bucket = byCoverageDesc.get(cov);
+      if (bucket) bucket.push(rec);
+      else byCoverageDesc.set(cov, [rec]);
+    }
+    const tiers = [...byCoverageDesc.keys()].sort((a, b) => b - a);
+    const out: CompiledPublicRecord[] = [];
+    for (const tier of tiers) {
+      out.push(...orderByDifficultyRoundRobin(byCoverageDesc.get(tier) ?? []));
+    }
+    return out;
+  };
+
+  const targetMcq = Math.round((effectiveCap * 7) / 12);
+  const targetStructured = effectiveCap - targetMcq;
+
+  for (const s of presentSyllabi) {
+    const needTotal = effectiveCap - countsBySyllabus[s].total;
+    if (needTotal <= 0) continue;
+
+    const syllabusPool = group.filter(
+      (r) =>
+        !selectedIds.has(r.item.id) &&
+        r.item.syllabi.some((t) => t.syllabus === s),
+    );
+    const mcqCandidates = orderPreferShared(
+      syllabusPool.filter((r) => r.item.format === "mcq"),
+    );
+    const structuredCandidates = orderPreferShared(
+      syllabusPool.filter((r) => r.item.format === "structured"),
+    );
+
+    const needMcq = Math.max(0, targetMcq - countsBySyllabus[s].mcq);
+    const needStructured = Math.max(
+      0,
+      targetStructured - countsBySyllabus[s].structured,
+    );
+
+    let addedMcq = 0;
+    for (const cand of mcqCandidates) {
+      if (addedMcq >= needMcq || countsBySyllabus[s].total >= effectiveCap) {
+        break;
+      }
+      if (!canSelectRecord(cand)) continue;
+      commitRecord(cand);
+      addedMcq += 1;
+    }
+
+    let addedStructured = 0;
+    for (const cand of structuredCandidates) {
+      if (
+        addedStructured >= needStructured ||
+        countsBySyllabus[s].total >= effectiveCap
+      ) {
+        break;
+      }
+      if (!canSelectRecord(cand)) continue;
+      commitRecord(cand);
+      addedStructured += 1;
+    }
+
+    // Backfill remaining slots for syllabus `s` from either format
+    if (countsBySyllabus[s].total < effectiveCap) {
+      for (const cand of [...mcqCandidates, ...structuredCandidates]) {
+        if (countsBySyllabus[s].total >= effectiveCap) break;
+        if (!canSelectRecord(cand)) continue;
+        commitRecord(cand);
+      }
+    }
+  }
+
+  return selected;
+}
+
 /**
- * Deterministically caps each `familyGroupKey` to at most `maxItemsPerFamily`
- * items (default `12`, targeting `7` MCQ + `5` Structured with format backfill
- * and balanced `foundation`/`standard`/`higher` difficulties), then interleaves
- * records round-robin across families in deterministic hash order so no two
- * adjacent items in any topic/syllabus filter share the same template.
+ * Deterministically caps each `(syllabus, familyGroupKey)` slice to at most
+ * `maxItemsPerFamily` items (default `12`, targeting `7` MCQ + `5` Structured
+ * with format backfill and balanced `foundation`/`standard`/`higher`
+ * difficulties) so split `g=9.8` (IB) vs `g=9.81` (A-Level/NCUK) families
+ * never starve each other, then interleaves records round-robin across families
+ * in deterministic hash order so no two adjacent items in any topic/syllabus
+ * filter share the same template.
  */
 export function capAndInterleaveRecords(
   records: readonly CompiledPublicRecord[],
@@ -849,43 +1086,11 @@ export function capAndInterleaveRecords(
   }> = [];
 
   for (const [familyGroupKey, group] of byFamily.entries()) {
-    const mcqOrdered = orderByDifficultyRoundRobin(
-      group.filter((r) => r.item.format === "mcq"),
+    const selected = selectFamilyItemsPerSyllabusCap(group, effectiveCap);
+    const chosenMcq = selected.filter((r) => r.item.format === "mcq");
+    const chosenStructured = selected.filter(
+      (r) => r.item.format === "structured",
     );
-    const structuredOrdered = orderByDifficultyRoundRobin(
-      group.filter((r) => r.item.format === "structured"),
-    );
-
-    let chosenMcq = mcqOrdered;
-    let chosenStructured = structuredOrdered;
-
-    if (effectiveCap > 0 && group.length > effectiveCap) {
-      const targetMcq = Math.round((effectiveCap * 7) / 12);
-      const targetStructured = effectiveCap - targetMcq;
-
-      const primaryMcqCount = Math.min(mcqOrdered.length, targetMcq);
-      const primaryStructuredCount = Math.min(
-        structuredOrdered.length,
-        targetStructured,
-      );
-      let remaining = effectiveCap - primaryMcqCount - primaryStructuredCount;
-
-      const extraMcq = Math.min(
-        remaining,
-        mcqOrdered.length - primaryMcqCount,
-      );
-      remaining -= extraMcq;
-      const extraStructured = Math.min(
-        remaining,
-        structuredOrdered.length - primaryStructuredCount,
-      );
-
-      chosenMcq = mcqOrdered.slice(0, primaryMcqCount + extraMcq);
-      chosenStructured = structuredOrdered.slice(
-        0,
-        primaryStructuredCount + extraStructured,
-      );
-    }
 
     const interleavedFamilyItems = interleaveFamilyFormats(
       chosenMcq,
@@ -1131,9 +1336,13 @@ export async function compilePublicBank(
         continue;
       }
       seenIds.add(raw.id);
+      const compiledItem = toPublicBankItem(raw);
+      if (compiledItem.syllabi.length === 0) {
+        continue;
+      }
       const chunkKey = raw.provenance.domain;
       records.push({
-        item: toPublicBankItem(raw),
+        item: compiledItem,
         chunkKey,
       });
     }

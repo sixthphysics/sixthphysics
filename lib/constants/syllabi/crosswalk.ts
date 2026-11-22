@@ -630,7 +630,7 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
         questionFormats: ['mcq', 'structured'],
         equationsUsed: ['p = mv', 'J = FΔt = Δp', 'F_net = Δp / Δt', 'E_k = p^2 / (2m)'],
         assumptionAndSignNotes:
-          'Covers both 1D and 2D glancing collisions at SL+HL, plus E_k = p^2/(2m) in Data Booklet.',
+          'LEVEL SPLIT: 1D collisions/explosions are SL+HL; quantitative 2D glancing collisions/explosions are strictly HL-only (IB Physics 2025 Guide p. 35), alongside E_k = p^2/(2m) in A.3.',
         calculusOrExponentialRequired: false,
         relativisticRequired: false,
       },
@@ -880,7 +880,7 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
         questionFormats: ['mcq', 'structured'],
         equationsUsed: ['v = 2πr / T = ωr', 'a = v^2 / r = ω^2 r = 4π^2 r / T^2', 'F_c = mv^2 / r'],
         assumptionAndSignNotes:
-          'Compulsory SL+HL in IB A.2 (g = 9.8 m s^-2), including banked tracks and vertical circles.',
+          'Compulsory SL+HL in IB A.2 (g = 9.8 m s^-2), covering horizontal circular motion and vertical circles (top/bottom only); quantitative banked surfaces are explicitly excluded (IB Physics 2025 Guide p. 35).',
         calculusOrExponentialRequired: false,
         relativisticRequired: false,
       },
@@ -936,7 +936,7 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
         questionFormats: ['mcq', 'structured'],
         equationsUsed: ['F = G m_1 m_2 / r^2', 'g = F / m = GM / r^2'],
         assumptionAndSignNotes:
-          'Assessed at both SL and HL in D.1 (including uniform-density sphere interior g(r) ∝ r curves).',
+          'Assessed at both SL and HL in D.1 for exterior point/spherical mass fields only (uniform-density interior g(r) ∝ r is not required in IB 2025).',
         calculusOrExponentialRequired: false,
         relativisticRequired: false,
       },
@@ -991,12 +991,13 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
         equationsUsed: [
           'V_g = -GM / r',
           'E_p = mV_g = -GMm / r',
+          'W = mΔV_g',
           'g = -ΔV_g / Δr',
           'v_orb = sqrt(GM / r)',
           'v_esc = sqrt(2GM / r)',
         ],
         assumptionAndSignNotes:
-          'IMPORTANT: While circular v_orb = sqrt(GM/r) and T^2 ∝ r^3 appear at SL, negative gravitational potential V_g = -GM/r, escape speed, and total orbital energy E_tot = -GMm/(2r) are strictly HL-only in IB D.1.',
+          'IMPORTANT: Circular orbital speed v_orb = sqrt(GM/r), negative gravitational potential V_g = -GM/r, work W = mΔV_g, escape speed v_esc = sqrt(2GM/r), and total orbital energy E_tot = -GMm/(2r) are strictly HL-only (AHL) in IB Physics 2025 D.1.',
         calculusOrExponentialRequired: false,
         relativisticRequired: false,
       },
@@ -1067,7 +1068,7 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
           'd(parsec) = 1 / p(arcsec)',
         ],
         assumptionAndSignNotes:
-          'Compulsory SL+HL in IB 2025 (Wien/Stefan in B.1; stellar parallax, HR diagram, and life cycles in E.5; HL adds Jeans criterion and s/r-process nucleosynthesis).',
+          'Compulsory SL+HL in IB 2025 (Wien/Stefan in B.1; stellar parallax, HR diagram with instability strip and lines of constant radius, and stellar evolution in E.5, which has 0 AHL extensions).',
         calculusOrExponentialRequired: false,
         relativisticRequired: false,
       },
@@ -1119,19 +1120,10 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
     supportingVisualFamilies: ['waves', 'graphs'],
     questionFormats: ['mcq', 'structured'],
     mappings: {
-      ib: {
-        syllabus: 'ib',
-        included: true,
-        levels: ['HL'],
-        topicIds: ['ib-theme-e'],
-        subtopicIds: ['ib-e5-fusion-stars'],
-        questionFormats: ['mcq', 'structured'],
-        equationsUsed: ['z = Δλ / λ_0 ≈ v / c', 'z = R / R_0 - 1', 'v = H_0 d', 't ≈ 1 / H_0'],
-        assumptionAndSignNotes:
-          'In IB 2025 E.5, cosmic scale factor z = R/R_0 - 1 and quantitative Hubble law v = H_0 d are AHL (HL-only) extensions.',
-        calculusOrExponentialRequired: false,
-        relativisticRequired: false,
-      },
+      ib: excludedMapping(
+        'ib',
+        'REMOVED FROM IB 2025: Quantitative cosmology (Hubble law v = H_0 d, cosmic scale factor z = R/R_0 - 1, CMBR, Type Ia supernovae) from legacy 2016 Option D is NOT in IB Physics (First Assessment 2025).',
+      ),
       alevel: {
         syllabus: 'alevel',
         included: true,
@@ -1160,9 +1152,9 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
       },
     },
     sharedCoreSummary:
-      'Low-redshift v/c ≈ Δλ/λ, Hubble’s law v = H_0 d, Hubble age 1/H_0, and CMBR evidence are shared across IB HL, A-Level (3.9 / OCR / CIE), and NCUK IFY-S2/IFY.',
+      'Low-redshift v/c ≈ Δλ/λ, Hubble’s law v = H_0 d, Hubble age 1/H_0, and CMBR evidence link UK A-Level (3.9 / OCR / CIE) and NCUK IFY-S2/IFY.',
     divergenceNotes: [
-      'Cosmological scale-factor ratio z = R/R_0 - 1 is tested in IB HL (and OCR), whereas NCUK focuses on Δλ/λ ≈ v/c and v = H_0 d.',
+      'Quantitative cosmology (Hubble law v = H_0 d, scale factor z = R/R_0 - 1, CMBR, Type Ia supernovae) is excluded from IB Physics 2025 (retired from legacy 2016 Option D); IB C.5 covers only electromagnetic Doppler shift Δf/f = Δλ/λ ≈ v/c.',
     ],
   },
 
@@ -2526,9 +2518,9 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
         topicIds: ['ib-theme-c'],
         subtopicIds: ['ib-c2-wave-model'],
         questionFormats: ['mcq', 'structured'],
-        equationsUsed: ['v = fλ', 'I ∝ A^2', 'I ∝ x^-2'],
+        equationsUsed: ['v = fλ = λ / T'],
         assumptionAndSignNotes:
-          'IB 2025 C.2 covers v = fλ, phase, I ∝ A^2 ∝ x^-2, and qualitative polarisation, but streamlined quantitative Malus’s law I = I_0 cos^2 θ out of the 2025 Data Booklet.',
+          'IB 2025 C.2 covers v = fλ = λ/T, transverse vs longitudinal wave profiles, and EM spectrum wavelength orders; polarization, Malus law (I = I_0 cos^2 θ), and I ∝ A^2 are excluded from IB Physics 2025.',
         calculusOrExponentialRequired: false,
         relativisticRequired: false,
       },
@@ -2565,9 +2557,9 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
       },
     },
     sharedCoreSummary:
-      'v = fλ, y(x)/y(t) profile reading, phase difference, I ∝ A^2, and transverse-only polarisation apply across all three syllabi.',
+      'v = fλ, y(x)/y(t) profile reading, and phase difference apply across all three syllabi; polarisation (qualitative/Malus law) and I ∝ A^2 apply to UK A-Level and NCUK IFY only.',
     divergenceNotes: [
-      'Quantitative Malus’s law I = I_0 cos^2 θ is printed in NCUK (AC6.2) and CIE 9702, whereas IB 2025 and AQA 7408 omit the equation from their booklets (supply I = I_0 cos^2 θ in stem if cross-tagging).',
+      'Polarisation (both qualitative and Malus law I = I_0 cos^2 θ) and I ∝ A^2 are excluded from IB Physics 2025 C.2; Malus law is printed in NCUK (AC6.2) and CIE 9702, while AQA 7408 assesses polarisation qualitatively.',
     ],
   },
   {
@@ -3060,13 +3052,9 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
         topicIds: ['ib-theme-e'],
         subtopicIds: ['ib-e2-quantum-physics'],
         questionFormats: ['mcq', 'structured'],
-        equationsUsed: [
-          'Δλ = (h / (m_e c))(1 - cos θ)',
-          'Δx Δp >= h / (4π)',
-          'ΔE Δt >= h / (4π)',
-        ],
+        equationsUsed: ['Δλ = (h / (m_e c))(1 - cos θ)'],
         assumptionAndSignNotes:
-          'IB 2025 HL E.2 covers Compton shift Δλ quantitatively in the Data Booklet alongside quantum uncertainty.',
+          'SCOPE RESTRICTION: IB Physics 2025 HL E.2 covers Compton wavelength shift Δλ = (h / m_e c)(1 - cos θ) ONLY; Heisenberg uncertainty inequalities (Δx Δp >= h/(4π), ΔE Δt >= h/(4π)) are excluded from IB Physics 2025.',
         calculusOrExponentialRequired: false,
         relativisticRequired: false,
       },
@@ -3089,9 +3077,9 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
       },
     },
     sharedCoreSummary:
-      'Position-momentum Heisenberg uncertainty Δx Δp >= h/(4π) links IB HL and NCUK IFY-S2/IFY.',
+      'Non-overlapping modern-quantum extensions: Compton photon scattering belongs to IB HL E.2 while Heisenberg position-momentum uncertainty belongs to NCUK IFY AC8.2.',
     divergenceNotes: [
-      'Compton wavelength shift Δλ = (h/m_e c)(1 - cos θ) is strictly IB HL-only; Heisenberg Δx Δp >= h/(4π) is IB HL + NCUK IFY-S2/IFY (excluded from A-Level).',
+      'Compton wavelength shift Δλ = (h/m_e c)(1 - cos θ) is strictly IB HL-only; Heisenberg Δx Δp >= h/(4π) is strictly NCUK IFY-S2/IFY (excluded from both IB 2025 and UK A-Level).',
     ],
   },
   {

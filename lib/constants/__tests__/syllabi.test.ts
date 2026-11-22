@@ -520,7 +520,7 @@ describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
 
     it('enumerates deduplicated, valid generation slices via getGeneratableSlices', () => {
       const defaultSlices = getGeneratableSlices();
-      expect(defaultSlices).toHaveLength(539);
+      expect(defaultSlices).toHaveLength(537);
 
       const seenTuples = new Set<string>();
       for (const slice of defaultSlices) {
@@ -540,7 +540,7 @@ describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
       }
 
       const coreOnlySlices = getGeneratableSlices({ includeOptionTopics: false });
-      expect(coreOnlySlices).toHaveLength(532);
+      expect(coreOnlySlices).toHaveLength(530);
       expect(
         coreOnlySlices.every((sl) => !getSubtopicById(sl.subtopicId)?.isOption),
       ).toBe(true);

@@ -110,29 +110,17 @@ describe("grav-astro question bank & Qwen3.5-9B distillation generator", () => {
         }
       }
 
-      // Gravitational potential/orbits & cosmology are strictly HL in IB (never SL)
-      if (
-        cand.conceptId === "gravitational-potential-orbits" ||
-        cand.conceptId === "cosmology-hubble-law"
-      ) {
+      // Gravitational potential/orbits is strictly HL in IB (never SL);
+      // cosmology-hubble-law is retired from IB Physics 2025 (Option D removed)
+      if (cand.conceptId === "gravitational-potential-orbits") {
         for (const tag of cand.syllabi) {
           if (tag.syllabus === "ib") {
             expect(tag.level).toBe("HL");
           }
         }
       }
-
-      // Cosmic scale factor R/R_0 = 1/(1+z) is strictly IB HL only
-      const targetsScaleFactor =
-        cand.targetQuantityKey === "scaleFactorRatioEmissionToNow" ||
-        (cand.parts?.some(
-          (p) => p.targetQuantityKey === "scaleFactorRatioEmissionToNow",
-        ) ??
-          false);
-      if (targetsScaleFactor) {
-        expect(cand.syllabi).toHaveLength(1);
-        expect(cand.syllabi[0].syllabus).toBe("ib");
-        expect(cand.syllabi[0].level).toBe("HL");
+      if (cand.conceptId === "cosmology-hubble-law") {
+        expect(cand.syllabi.some((t) => t.syllabus === "ib")).toBe(false);
       }
 
       // Interior planetary field g(r) excludes NCUK

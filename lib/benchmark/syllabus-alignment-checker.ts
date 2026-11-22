@@ -18,9 +18,11 @@ const RETIRED_IB_2016_CONCEPTS = new Set<string>([
   "capacitor-rc-decay",
   "thin-lenses-geometric-optics",
   "fundamental-particles-quarks-leptons",
+  "cosmology-hubble-law",
 ]);
 
 const RETIRED_IB_2016_SPEC_KINDS = new Set<string>([
+  "parallel-plate-capacitor",
   "capacitor-network",
   "capacitor-series-parallel",
   "rc-charging",
@@ -30,6 +32,10 @@ const RETIRED_IB_2016_SPEC_KINDS = new Set<string>([
   "converging-lens",
   "diverging-lens",
   "lens-ray-diagram",
+  "optical-fiber",
+  "malus-polarization",
+  "transformer",
+  "cosmological-redshift",
   "quark-decay",
   "feynman-diagram",
 ]);
@@ -46,6 +52,26 @@ const RETIRED_IB_2016_SPEC_KEYS = new Set<string>([
   "focalLengthMm",
   "objectDistanceCm",
   "imageDistanceCm",
+  "hubbleConstantKmSMpc",
+  "hubbleConstantSI",
+  "hubbleTimeGyr",
+  "redshiftZ",
+  "scaleFactorRatio",
+  "analyzerAngleDegrees",
+  "incidentPolarization",
+  "primaryTurns",
+  "secondaryTurns",
+  "primaryVoltageRmsV",
+  "secondaryVoltageRmsV",
+  "youngModulusPa",
+  "youngModulusGPa",
+  "tensileStressPa",
+  "tensileStrain",
+  "nCore",
+  "nCladding",
+  "numericalAperture",
+  "acceptanceAngleDeg",
+  "modalDispersionDelayS",
 ]);
 
 const RETIRED_IB_2016_PROSE_PATTERNS: ReadonlyArray<{
@@ -58,37 +84,170 @@ const RETIRED_IB_2016_PROSE_PATTERNS: ReadonlyArray<{
     label: "quantitative capacitance in farads (retired IB 2016 Topic 11.3)",
   },
   {
+    pattern:
+      /\b(?:capacitors?|capacitance|RC\s+(?:circuit|time\s+constant|decay|charging|discharging))\b/i,
+    label: "capacitors / RC circuits (retired IB 2016 Topic 11.3)",
+  },
+  {
+    pattern:
+      /\b(?:polari[sz]ation|polari[sz]ed|polari[sz]er|unpolari[sz]ed|malus'?s?\s+law|brewster'?s?\s+angle)\b|\bI\s*=\s*I_?0\s*\\?cos\^?2/i,
+    label: "polarization / Malus's law (retired IB 2016 Topic 4.3)",
+  },
+  {
+    pattern:
+      /\b(?:rayleigh\s+criterion|resolvance)\b|1\.22\s*(?:\\?lambda|λ)\s*(?:\/|\\over)\s*[bDd]\b/i,
+    label: "Rayleigh criterion 1.22 λ/b / resolvance (retired IB 2016 Topic 9.4)",
+  },
+  {
+    pattern: /\b(?:thin[- ]film|soap[- ]film)\s+interference\b/i,
+    label: "thin-film interference (retired IB 2016 Topic 9.3)",
+  },
+  {
+    pattern:
+      /\b(?:heisenberg|uncertainty\s+principle)\b|(?:Δ|Delta|\\Delta)\s*[xE]\s*(?:Δ|Delta|\\Delta)\s*[pt]\s*(?:>=|≥|\\ge|\\geq)|\bh\s*\/\s*\(?4\s*(?:π|pi|\\pi)\)?/i,
+    label: "Heisenberg uncertainty h/(4π) (retired IB 2016 Topic 12.1)",
+  },
+  {
+    pattern:
+      /\b(?:hubble'?s?\s+(?:law|constant|time|parameter)|cosmological\s+(?:redshift|principle|constant)|cosmic\s+microwave\s+background|\bCMB\b|cepheid\s+variables?|jeans\s+(?:mass|criterion|instability)|friedmann|scale\s+factor\s+of\s+the\s+universe)\b|\bv\s*=\s*H_?0\s*d\b/i,
+    label:
+      "Hubble law / cosmology / Cepheids / Jeans mass (retired IB 2016 Option D; not in IB 2025 E.5)",
+  },
+  {
+    pattern:
+      /\b(?:transformers?|(?:half-wave|full-wave|bridge)\s+rectifi(?:er|cation)|diode\s+bridge|(?:root[- ]mean[- ]square|r\.?m\.?s\.?)\s+(?:voltage|current|emf|potential\s+difference|power)|(?:V|I)_?rms)\b/i,
+    label: "transformers / AC RMS / rectification (retired IB 2016 Topic 11.2)",
+  },
+  {
+    pattern:
+      /\b(?:weak\s+(?:nuclear\s+)?(?:force|interaction)|quarks?|antiquarks?|hadrons?|baryons?|mesons?|gluons?|strangeness|baryon\s+number|lepton\s+number|feynman\s+diagrams?|exchange\s+particles?)\b/i,
+    label:
+      "weak nuclear force / quarks / hadrons / Feynman diagrams (retired IB 2016 Topic 7.3; excluded in 2025 E.3)",
+  },
+  {
+    pattern:
+      /\b(?:young'?s?\s+modulus|tensile\s+stress|tensile\s+strain|ultimate\s+tensile\s+strength|breaking\s+stress|stress[- ]strain\s+(?:graph|curve))\b/i,
+    label: "Young's modulus / bulk stress-strain (absent from IB Physics 2025)",
+  },
+  {
+    pattern: /\bbanked\s+(?:curve|road|track|turn|surface|corner|highway|bend)s?\b/i,
+    label: "quantitative banked curves (excluded in IB Physics 2025 A.2, p. 35)",
+  },
+  {
     pattern: /\b1\s*\/\s*f\s*=\s*1\s*\/\s*[uvd]/i,
     label: "thin-lens equation 1/f = 1/u + 1/v (retired IB 2016 Option C)",
   },
   {
-    pattern: /\b(?:converging|diverging|biconvex|biconcave)\s+lens\b/i,
-    label: "thin-lens geometric optics (retired IB 2016 Option C)",
+    pattern:
+      /\b(?:converging|diverging|biconvex|biconcave|thin)\s+lens(?:es)?\b|\b(?:concave|convex|spherical)\s+mirrors?\b/i,
+    label: "thin-lens / spherical-mirror geometric optics (retired IB 2016 Option C)",
   },
   {
     pattern:
-      /\b(?:quark|antiquark|hadron|baryon|meson|strangeness|feynman\s+diagram|lepton\s+number)\b/i,
-    label: "particle physics quarks/hadrons/Feynman diagrams (retired IB 2016 Topic 7.3)",
+      /\b(?:optical\s+fib(?:re|er)s?|step[- ]index\s+fib(?:re|er)s?|graded[- ]index\s+fib(?:re|er)s?|modal\s+dispersion|waveguide\s+dispersion|numerical\s+aperture|acceptance\s+angle)\b/i,
+    label: "optical fibres / modal dispersion / acceptance angle (retired IB 2016 Option C)",
   },
   {
-    pattern: /\bpaper\s*3\s+option\s+[a-d]\b/i,
+    pattern: /\bend\s+corrections?\b/i,
+    label: "open-pipe end corrections (excluded in IB Physics 2025 C.4, p. 49)",
+  },
+  {
+    pattern: /\bovertones?\b/i,
+    label:
+      'standing-wave "overtone" terminology (banned in IB Physics 2025 C.4, p. 49 — use "nth harmonic")',
+  },
+  {
+    pattern:
+      /\bfundamental\s+(?:frequency|frequencies|mode|modes|harmonic|harmonics|wavelength|wavelengths|vibration|vibrations|tone|tones|note|notes|resonance|standing\s+wave|stationary\s+wave)\b|\b(?:standing\s+wave|stationary\s+wave|pipe|string|harmonic|antinode|node)[^.?!\n]{0,80}\bfundamental\b(?!\s+(?:forces?|particles?|constants?|units?|si\s+units?|charge|laws?|principles?|quantities|quantity|interactions?|properties|property|nature|understanding|concepts?))\b/i,
+    label:
+      'standing-wave "fundamental" terminology (banned in IB Physics 2025 C.4, p. 49 — use "first harmonic")',
+  },
+  {
+    pattern: /\bpaper\s*3\s+option\s+[a-e]\b/i,
     label: "legacy IB Paper 3 Option reference (eliminated in IB 2025)",
   },
 ];
 
+const SHM_SPEC_KINDS = new Set<string>([
+  "mass-spring-shm",
+  "simple-pendulum-shm",
+  "kinematic-shm",
+]);
+
 const IB_HL_ONLY_SPEC_KEYS = new Set<string>([
+  // A.4 Rigid body mechanics (HL only)
   "momentOfInertiaKgM2",
   "angularImpulseNs",
+  // A.5 Galilean & special relativity (HL only)
   "lorentzFactor",
   "properTimeS",
   "properLengthM",
+  // B.4 Thermodynamics (HL only)
   "entropyChangeJK",
   "carnotEfficiency",
+  // C.1 Simple harmonic motion (AHL: phase angle φ & quantitative energy)
+  "phaseAngleRad",
+  "shmPhaseAngleRad",
+  "phiRad",
+  "phi",
+  "shmTotalEnergyJ",
+  "shmPotentialEnergyJ",
+  // C.3 Wave phenomena (AHL: single-slit diffraction & diffraction gratings)
+  "slitWidthM",
+  "linesPerMm",
+  "linesPerMeter",
+  "slitSpacingM",
+  "gratingSpacingM",
+  "firstMinimumAngleRad",
+  // C.5 Doppler effect (AHL: moving source / observer sound equations)
+  "sourceSpeedMs",
+  "observerSpeedMs",
+  "sourceMotion",
+  "observerMotion",
+  // D.1 Gravitational fields (AHL: V_g, escape speed, orbital speed/energy)
+  "gravitationalPotentialJkg",
+  "Vg",
+  "v_g",
+  "escapeSpeedMs",
+  "v_esc",
+  "orbitalSpeedMs",
+  "v_orb",
+  "targetOrbitRadiusM",
+  // D.2 Electric & magnetic fields (AHL: V_e & equipotentials)
+  "electricPotentialV",
+  "Ve",
+  "v_e",
+  "equipotentialSpacingM",
+  // D.4 Induction (HL only)
   "fluxLinkageWb",
   "inducedEmfV",
+  // E.1 Structure of the atom (AHL: Bohr n, Fermi nuclear radius R_0, closest approach)
+  "bohrPrincipalN",
+  "bohrN",
+  "maxPrincipalN",
+  "bohrGroundStateEv",
+  "fermiRadiusConstantM",
+  "r0M",
+  "r0Fm",
+  "R_0",
+  "closestApproachM",
+  "closestApproachFm",
+  "nuclearRadiusM",
+  "nuclearRadiusFm",
+  // E.2 Quantum physics (HL only: photoelectric, de Broglie, Compton)
   "comptonShiftM",
+  "comptonShiftPm",
+  "comptonAngleDeg",
+  "comptonAngleRad",
+  "comptonScatterAngleDeg",
+  "workFunctionEv",
+  "workFunctionJ",
+  "stoppingPotentialV",
+  "deBroglieWavelengthM",
+  "deBroglieWavelengthNm",
+  // E.3 Radioactive decay (AHL: exponential decay constant)
   "decayConstantPerS",
-  "hubbleConstantKmSMpc",
+  "decayConstant",
 ]);
 
 function buildAllowedFormatsByLevel(
@@ -440,10 +599,30 @@ export function checkSyllabusAlignment(
               code: "retired-ib-2016-exclusion",
               syllabus: "ib",
               level,
-              message: `scenarioSpec parameter "${key}" assesses retired IB 2016 capacitance/thin-lens content`,
+              message: `scenarioSpec parameter "${key}" assesses retired IB 2016 content excluded from IB Physics 2025`,
             });
           }
-          if (level === "SL" && IB_HL_ONLY_SPEC_KEYS.has(key)) {
+          if (
+            key === "endCorrectionM" &&
+            typeof input.scenarioSpec.endCorrectionM === "number" &&
+            input.scenarioSpec.endCorrectionM > 0
+          ) {
+            issues.push({
+              code: "retired-ib-2016-exclusion",
+              syllabus: "ib",
+              level,
+              message:
+                'scenarioSpec parameter "endCorrectionM" > 0 uses open-pipe end corrections excluded from IB Physics 2025 C.4',
+            });
+          }
+          if (
+            level === "SL" &&
+            (IB_HL_ONLY_SPEC_KEYS.has(key) ||
+              (key === "initialPhaseRad" &&
+                SHM_SPEC_KINDS.has(specKind) &&
+                typeof input.scenarioSpec.initialPhaseRad === "number" &&
+                Math.abs(input.scenarioSpec.initialPhaseRad) > 1e-12))
+          ) {
             issues.push({
               code: "level-leakage",
               syllabus: "ib",

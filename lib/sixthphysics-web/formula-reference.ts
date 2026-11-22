@@ -49,6 +49,12 @@ export const IB_DATA_BOOKLET_CONSTANTS: readonly BookletConstantRow[] = [
     siUnit: 'C',
   },
   {
+    symbolLatex: '1\\,\\text{eV}',
+    name: 'Electronvolt',
+    valueText: '1.60 × 10⁻¹⁹',
+    siUnit: 'J',
+  },
+  {
     symbolLatex: 'N_{\\text{A}}',
     name: 'Avogadro constant',
     valueText: '6.02 × 10²³',
@@ -73,6 +79,18 @@ export const IB_DATA_BOOKLET_CONSTANTS: readonly BookletConstantRow[] = [
     siUnit: 'W m⁻² K⁻⁴',
   },
   {
+    symbolLatex: 'S',
+    name: 'Solar constant',
+    valueText: '1.36 × 10³',
+    siUnit: 'W m⁻²',
+  },
+  {
+    symbolLatex: '\\lambda_{\\max}T',
+    name: 'Wien displacement constant',
+    valueText: '2.9 × 10⁻³',
+    siUnit: 'm K',
+  },
+  {
     symbolLatex: 'k',
     name: 'Coulomb constant',
     valueText: '8.99 × 10⁹',
@@ -91,28 +109,52 @@ export const IB_DATA_BOOKLET_CONSTANTS: readonly BookletConstantRow[] = [
     siUnit: 'T m A⁻¹',
   },
   {
+    symbolLatex: 'R_0',
+    name: 'Fermi nuclear radius constant',
+    valueText: '1.20 × 10⁻¹⁵',
+    siUnit: 'm',
+  },
+  {
     symbolLatex: 'm_{\\text{e}}',
-    name: 'Electron rest mass',
+    name: 'Electron rest mass (0.000549 u · 0.511 MeV c⁻²)',
     valueText: '9.110 × 10⁻³¹',
     siUnit: 'kg',
   },
   {
     symbolLatex: 'm_{\\text{p}}',
-    name: 'Proton rest mass',
+    name: 'Proton rest mass (1.007276 u · 938 MeV c⁻²)',
     valueText: '1.673 × 10⁻²⁷',
     siUnit: 'kg',
   },
   {
     symbolLatex: 'm_{\\text{n}}',
-    name: 'Neutron rest mass',
+    name: 'Neutron rest mass (1.008665 u · 939 MeV c⁻²)',
     valueText: '1.675 × 10⁻²⁷',
     siUnit: 'kg',
   },
   {
     symbolLatex: 'u',
-    name: 'Unified atomic mass unit',
+    name: 'Unified atomic mass unit (931.5 MeV c⁻²)',
     valueText: '1.661 × 10⁻²⁷',
     siUnit: 'kg',
+  },
+  {
+    symbolLatex: '1\\,\\text{AU}',
+    name: 'Astronomical unit',
+    valueText: '1.50 × 10¹¹',
+    siUnit: 'm',
+  },
+  {
+    symbolLatex: '1\\,\\text{ly}',
+    name: 'Light year',
+    valueText: '9.46 × 10¹⁵',
+    siUnit: 'm',
+  },
+  {
+    symbolLatex: '1\\,\\text{pc}',
+    name: 'Parsec (3.26 ly)',
+    valueText: '3.09 × 10¹⁶',
+    siUnit: 'm',
   },
 ];
 
@@ -265,6 +307,39 @@ export interface BookletReferenceNote {
 }
 
 /**
+ * Official IB Physics 2025 Data Booklet reference notes: SI metric multipliers,
+ * electromagnetic spectrum wavelength orders of magnitude, unit conversions,
+ * and geometry/trigonometry identities.
+ */
+export const IB_DATA_BOOKLET_REFERENCE_NOTES: readonly BookletReferenceNote[] =
+  [
+    {
+      id: 'ib-2025-si-prefixes',
+      title: 'Metric (SI) Multipliers (2025 Booklet)',
+      summary:
+        'T (10¹²), G (10⁹), M (10⁶), k (10³), c (10⁻²), m (10⁻³), μ (10⁻⁶), n (10⁻⁹), p (10⁻¹²), f (10⁻¹⁵).',
+    },
+    {
+      id: 'ib-2025-em-spectrum',
+      title: 'EM Spectrum Wavelength Orders of Magnitude',
+      summary:
+        'Radio (> 10⁻¹ m), Microwave (10⁻¹–10⁻³ m), Infrared (10⁻³–7 × 10⁻⁷ m), Visible (7 × 10⁻⁷–4 × 10⁻⁷ m), Ultraviolet (4 × 10⁻⁷–10⁻⁸ m), X-rays (10⁻⁸–10⁻¹² m), Gamma rays (< 10⁻¹² m).',
+    },
+    {
+      id: 'ib-2025-units-conversions',
+      title: 'Unit Conversions & Astronomical Scales',
+      summary:
+        '1 eV = 1.60 × 10⁻¹⁹ J; 1 u = 1.661 × 10⁻²⁷ kg = 931.5 MeV c⁻²; 1 kW h = 3.60 × 10⁶ J; 1 year = 3.16 × 10⁷ s; 1 AU = 1.50 × 10¹¹ m; 1 ly = 9.46 × 10¹⁵ m; 1 pc = 3.26 ly = 3.09 × 10¹⁶ m; T(K) = t(°C) + 273.',
+    },
+    {
+      id: 'ib-2025-geometry',
+      title: 'Geometry & Trigonometry',
+      summary:
+        'Circumference of circle = 2πr; area of circle = πr²; surface area of sphere = 4πr²; volume of sphere = 4/3 πr³; volume of cylinder = πr²h; 2π rad = 360°.',
+    },
+  ];
+
+/**
  * Concise AQA Data and Formulae Sheet v1.7 (pp. 1–2) geometry, astronomical
  * body data, particle rest energies, and quark/lepton property notes.
  */
@@ -374,11 +449,14 @@ export function selectBookletEquationsForPaper(
   syllabus: SyllabusId,
   level: string | undefined,
   topicIds: readonly string[],
-  maxPerTopic = 6,
+  maxPerTopic?: number,
   subtopicIds?: readonly string[]
 ): PaperFormulaGroup[] {
   const catalogue = SYLLABUS_CATALOGUES[syllabus];
   if (!catalogue) return [];
+
+  const defaultCap = syllabus === 'ib' ? 24 : 6;
+  const requestedCap = maxPerTopic ?? defaultCap;
 
   const subtopicToParentTopic = new Map<string, string>();
   for (const topic of catalogue.topics) {
@@ -420,25 +498,54 @@ export function selectBookletEquationsForPaper(
     );
     const subtopicsToScan =
       matchedSubtopics.length > 0 ? matchedSubtopics : topic.subtopics;
+
+    const subtopicBuckets = subtopicsToScan.map((subtopic, subIdx) =>
+      subtopic.equations
+        .filter(
+          (eq) =>
+            eq.inDataBooklet && equationMatchesPaperLevel(syllabus, level, eq)
+        )
+        .map((eq, eqIdx) => ({ eq, subIdx, eqIdx }))
+    );
+
     const effectiveCap =
       topic.isOption && matchedSubtopics.length === 1
-        ? Math.max(maxPerTopic, 6)
-        : maxPerTopic;
+        ? Math.max(requestedCap, 6)
+        : requestedCap;
 
+    // Allocate equations round-robin across matched subtopics so multi-subtopic
+    // IB themes (A.1-A.5, B.1-B.5, C.1-C.5, D.1-D.4, E.1-E.5) never starve
+    // later subtopics, then restore canonical subtopic order.
     const seenLatex = new Set<string>();
-    const collected: EquationSpec[] = [];
+    const collectedEntries: Array<{
+      eq: EquationSpec;
+      subIdx: number;
+      eqIdx: number;
+    }> = [];
+    const cursors = subtopicBuckets.map(() => 0);
 
-    for (const subtopic of subtopicsToScan) {
-      for (const eq of subtopic.equations) {
-        if (!eq.inDataBooklet) continue;
-        if (!equationMatchesPaperLevel(syllabus, level, eq)) continue;
-        if (seenLatex.has(eq.latex)) continue;
-        seenLatex.add(eq.latex);
-        collected.push(eq);
-        if (collected.length >= effectiveCap) break;
+    while (collectedEntries.length < effectiveCap) {
+      let addedInRound = false;
+      for (let bucketIdx = 0; bucketIdx < subtopicBuckets.length; bucketIdx += 1) {
+        if (collectedEntries.length >= effectiveCap) break;
+        const bucket = subtopicBuckets[bucketIdx];
+        while (cursors[bucketIdx] < bucket.length) {
+          const entry = bucket[cursors[bucketIdx]];
+          cursors[bucketIdx] += 1;
+          if (seenLatex.has(entry.eq.latex)) {
+            continue;
+          }
+          seenLatex.add(entry.eq.latex);
+          collectedEntries.push(entry);
+          addedInRound = true;
+          break;
+        }
       }
-      if (collected.length >= effectiveCap) break;
+      if (!addedInRound) break;
     }
+
+    collectedEntries.sort((a, b) => a.subIdx - b.subIdx || a.eqIdx - b.eqIdx);
+    const collected = collectedEntries.map((entry) => entry.eq);
 
     if (collected.length > 0) {
       const singleSelectedOption =

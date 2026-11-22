@@ -75,18 +75,20 @@ export const SYLLABUS_SEO_CONFIGS: Record<SyllabusId, SyllabusSeoConfig> = {
     navLabel: 'IB Physics (2025)',
     title: 'IB Physics 2025 Practice Questions (SL & HL)',
     metaTitle:
-      'IB Physics 2025 Practice Questions (SL & HL) · Paper 1 MCQ & Paper 2',
+      'IB Physics 2025 Practice Questions (SL & HL) · Paper 1A, 1B & Paper 2',
     description:
-      'Free IB Physics (First Assessment 2025) SL and HL practice bank with 6,400+ solver-verified Paper 1A multiple-choice and Paper 2 structured questions, deterministic SVG diagrams, worked solutions, examiner mark schemes, and PDF mock papers.',
+      'Free IB Physics (First Assessment 2025) SL and HL practice bank with solver-verified Paper 1A multiple-choice, Paper 1B data-based & experimental, and Paper 2 structured questions (55 marks SL / 90 marks HL), deterministic SVG diagrams, worked solutions, examiner mark schemes, and printable PDF mock papers.',
     heroSummary:
-      'Aligned to the IB Diploma Programme Physics First Assessment 2025 syllabus (Tools and Themes A–E, excluding retired 2016 options) using g = 9.8 m s⁻². Filter by SL or HL, Paper 1A MCQ or Paper 2 structured, and build printable mock exams with zero sign-up.',
+      'Aligned to the IB Diploma Programme Physics First Assessment 2025 syllabus (Tools and Themes A–E, excluding retired 2016 options) using g = 9.8 m s⁻². Filter by SL or cumulative HL (all SL core + AHL), practice Paper 1A MCQs, Paper 1B data-based & experimental questions (sat together with Paper 1A), and Paper 2 structured papers (55 marks SL / 90 marks HL), and build printable mock exams with zero sign-up.',
     examBoardBadge: 'IB DP Physics · First Assessment 2025',
     gravityBadge: 'g = 9.8 m s⁻²',
     keywords: [
       'IB Physics 2025 practice questions',
       'IB Physics SL HL question bank',
       'IB Physics Paper 1A MCQ',
+      'IB Physics Paper 1B data-based questions',
       'IB Physics Paper 2 structured questions',
+      'IB Physics 2025 Data Booklet',
       'IB Physics Themes A to E',
       'IB Physics mock exam generator',
       'IB Physics mark schemes',
@@ -97,18 +99,18 @@ export const SYLLABUS_SEO_CONFIGS: Record<SyllabusId, SyllabusSeoConfig> = {
         question:
           'Are these IB Physics questions aligned to the First Assessment 2025 syllabus?',
         answer:
-          'Yes. Every IB Physics question is tagged to the 2025 IB specification structure (Tools for Physics and Themes A–E across SL and HL), uses g = 9.8 m s⁻², and excludes retired IB 2016 optional topics.',
+          'Yes. Every IB Physics question is tagged to the 2025 IB specification structure (Tools for Physics and Themes A–E across SL and cumulative HL), uses g = 9.8 m s⁻², and excludes retired IB 2016 optional topics and non-syllabus items.',
       },
       {
         question:
           'What question formats are included for IB Physics SL and HL?',
         answer:
-          'The bank includes both Paper 1A four-option multiple-choice questions with distractor trap explanations and Paper 2 multi-part structured questions with interactive M1/A1 examiner mark-scheme points.',
+          'The bank covers all external 2025 IB exam components: Paper 1A four-option multiple-choice questions (25 SL / 40 HL), Paper 1B data-based & experimental questions (20 marks, completed together with Paper 1A in one combined sitting), and Paper 2 multi-part structured questions (55 marks SL / 90 marks HL) with interactive M1/A1 examiner mark-scheme points.',
       },
       {
         question: 'Can I generate printable IB Physics mock papers?',
         answer:
-          'Yes. Use the built-in Timed Mock Exam mode or PDF Paper Maker to assemble custom SL or HL topic sets with official-style diagrams, formula reference sheet, and separate mark schemes—completely free with no account required.',
+          'Yes. Use the built-in Timed Mock Exam mode or PDF Paper Maker to assemble official 2025 IB Paper 1 (1A + 1B combined), standalone Paper 1B data-based, Paper 2 SL (55 marks) / HL (90 marks), or custom topic papers with official-style diagrams, IB 2025 Data Booklet reference sheet, and separate mark schemes—completely free with no account required.',
       },
     ],
     catalogue: IB_PHYSICS_SYLLABUS,
@@ -116,7 +118,7 @@ export const SYLLABUS_SEO_CONFIGS: Record<SyllabusId, SyllabusSeoConfig> = {
       questionCount: 6448,
       mcqCount: 4072,
       structuredCount: 2376,
-      countsByLevel: { SL: 2746, HL: 3702 },
+      countsByLevel: { SL: 2746, HL: 6448 },
       topicCounts: {
         'ib-tools': 206,
         'ib-theme-a': 1328,

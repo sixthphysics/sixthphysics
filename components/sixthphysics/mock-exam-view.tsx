@@ -661,7 +661,8 @@ export function MockExamView({
     (preset: MockPaperPreset) => {
       const config = createConfigFromPreset(preset, {
         level:
-          activeLevel && activeLevel !== 'all' ? activeLevel : preset.level,
+          preset.level ??
+          (activeLevel && activeLevel !== 'all' ? activeLevel : 'all'),
       });
       void startPaperWithConfig(config);
     },

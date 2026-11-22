@@ -140,6 +140,27 @@ import {
   GenerateAlevelPracticalsOptions,
 } from "./alevel-practicals";
 import {
+  generateIbCoreAbToolsCandidates,
+  GenerateIbCoreAbToolsOptions,
+  IB_CORE_AB_TOOLS_DEFAULT_BASE_SEED,
+  IB_CORE_AB_TOOLS_DEFAULT_MODEL,
+  IB_CORE_AB_TOOLS_ID_PREFIX,
+} from "./ib-core-ab-tools";
+import {
+  generateIbCoreCdeCandidates,
+  GenerateIbCoreCdeOptions,
+  IB_CORE_CDE_DEFAULT_BASE_SEED,
+  IB_CORE_CDE_DEFAULT_MODEL,
+  IB_CORE_CDE_ID_PREFIX,
+} from "./ib-core-cde";
+import {
+  generateIbPartialCompleteCandidates,
+  GenerateIbPartialCompleteOptions,
+  IB_PARTIAL_COMPLETE_DEFAULT_BASE_SEED,
+  IB_PARTIAL_COMPLETE_DEFAULT_MODEL,
+  IB_PARTIAL_COMPLETE_ID_PREFIX,
+} from "./ib-partial-complete";
+import {
   DEFAULT_NCUK_AC4_BASE_SEED,
   generateNcukAc4Candidates,
   GenerateNcukAc4Options,
@@ -231,6 +252,9 @@ export {
   generateFieldsCandidates,
   generateGraphsCandidates,
   generateGravAstroCandidates,
+  generateIbCoreAbToolsCandidates,
+  generateIbCoreCdeCandidates,
+  generateIbPartialCompleteCandidates,
   generateMechanicsCandidates,
   generateNcukAc4Candidates,
   generateNcukQualitativeExamCandidates,
@@ -242,6 +266,15 @@ export {
   generateWavesCandidates,
   GRAPHS_ARCHETYPE_CATALOGUE,
   GRAV_ASTRO_ARCHETYPES,
+  IB_CORE_AB_TOOLS_DEFAULT_BASE_SEED,
+  IB_CORE_AB_TOOLS_DEFAULT_MODEL,
+  IB_CORE_AB_TOOLS_ID_PREFIX,
+  IB_CORE_CDE_DEFAULT_BASE_SEED,
+  IB_CORE_CDE_DEFAULT_MODEL,
+  IB_CORE_CDE_ID_PREFIX,
+  IB_PARTIAL_COMPLETE_DEFAULT_BASE_SEED,
+  IB_PARTIAL_COMPLETE_DEFAULT_MODEL,
+  IB_PARTIAL_COMPLETE_ID_PREFIX,
   MECHANICS_ARCHETYPE_CATALOGUE,
   MECHANICS_GENERATOR_ARCHETYPES,
   NCUK_AC4_ARCHETYPES,
@@ -282,6 +315,9 @@ export type {
   GenerateEmInductionCandidatesOptions,
   GenerateFieldsCandidatesOptions,
   GenerateGravAstroCandidatesOptions,
+  GenerateIbCoreAbToolsOptions,
+  GenerateIbCoreCdeOptions,
+  GenerateIbPartialCompleteOptions,
   GenerateMechanicsOptions,
   GenerateNcukAc4Options,
   GenerateNcukQualitativeExamOptions,

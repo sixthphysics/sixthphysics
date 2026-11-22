@@ -9,8 +9,9 @@
  *   Astrophysics, Particle Physics) were eliminated for first assessment 2025;
  *   selected concepts were folded into core/HL themes (A.4, A.5, B.4, E.5).
  * - Five subtopics are strictly HL-only: A.4, A.5, B.4, D.4, and E.2.
- * - Several shared subtopics (C.1, C.3, C.5, D.1, D.2, E.1, E.3, E.5) contain
- *   explicit Additional Higher Level (AHL) extensions and equations.
+ * - Seven shared subtopics (C.1, C.3, C.5, D.1, D.2, E.1, E.3 — plus A.2 2D
+ *   collisions and Tools logarithmic linearization) contain explicit Additional
+ *   Higher Level (AHL) extensions and equations; E.5 has zero AHL content.
  */
 
 import {
@@ -32,7 +33,7 @@ export const IB_PHYSICS_PAPERS: AssessmentPaperSpec[] = [
     calculatorAllowed: true,
     dataBookletProvided: true,
     notes:
-      'Sat together with Paper 1B in a single 90-minute sitting (45 marks total, 36% combined weighting). Calculator and 2025 IB Physics Data Booklet allowed; 4 options (A-D), no negative marking.',
+      'Paper 1A and Paper 1B are completed together in one combined 90-minute sitting without interruption (45 marks total, 36% combined weighting). Calculator and 2025 IB Physics Data Booklet allowed; 4 options (A-D), no marks deducted for incorrect answers.',
   },
   {
     paperId: 'ib-sl-paper-1b',
@@ -45,7 +46,7 @@ export const IB_PHYSICS_PAPERS: AssessmentPaperSpec[] = [
     calculatorAllowed: true,
     dataBookletProvided: true,
     notes:
-      'Assesses experimental techniques, uncertainty propagation, error bars, linearization, and graphical analysis in a single 90-minute sitting with Paper 1A.',
+      'Sat together with Paper 1A in one combined 90-minute sitting without interruption (45 marks total). Assesses experimental techniques, uncertainty propagation, error bars, max/min gradients, and graphical data analysis.',
   },
   {
     paperId: 'ib-sl-paper-2',
@@ -53,12 +54,12 @@ export const IB_PHYSICS_PAPERS: AssessmentPaperSpec[] = [
     levels: ['SL'],
     formats: ['structured'],
     durationMinutes: 90,
-    maxMarks: 50,
+    maxMarks: 55,
     weightingPercent: 44,
     calculatorAllowed: true,
     dataBookletProvided: true,
     notes:
-      'Compulsory multipart structured and synoptic extended-response questions spanning SL core content across Themes A-E.',
+      'Compulsory short-answer and extended-response questions on SL core material only across Themes A-E (55 marks total, 90 minutes).',
   },
   {
     paperId: 'ib-hl-paper-1a',
@@ -71,7 +72,7 @@ export const IB_PHYSICS_PAPERS: AssessmentPaperSpec[] = [
     calculatorAllowed: true,
     dataBookletProvided: true,
     notes:
-      'Sat together with Paper 1B in a single 120-minute sitting (60 marks total, 36% combined weighting). Covers both SL core and HL-only/AHL content; calculator and Data Booklet allowed.',
+      'Paper 1A and Paper 1B are completed together in one combined 120-minute sitting without interruption (60 marks total, 36% combined weighting). Covers both SL core and HL/AHL content; calculator and 2025 Data Booklet allowed; no marks deducted for incorrect answers.',
   },
   {
     paperId: 'ib-hl-paper-1b',
@@ -84,7 +85,7 @@ export const IB_PHYSICS_PAPERS: AssessmentPaperSpec[] = [
     calculatorAllowed: true,
     dataBookletProvided: true,
     notes:
-      'Data-analysis, uncertainty propagation, power-law/logarithmic linearization, and experimental evaluation sat with Paper 1A.',
+      'Sat together with Paper 1A in one combined 120-minute sitting without interruption (60 marks total). Assesses data analysis, uncertainty propagation, power-law/logarithmic linearization, and experimental evaluation.',
   },
   {
     paperId: 'ib-hl-paper-2',
@@ -97,7 +98,7 @@ export const IB_PHYSICS_PAPERS: AssessmentPaperSpec[] = [
     calculatorAllowed: true,
     dataBookletProvided: true,
     notes:
-      'Compulsory multipart structured and extended-response questions integrating SL core, HL-only subtopics (A.4, A.5, B.4, D.4, E.2), and AHL extensions.',
+      'Compulsory short-answer and extended-response questions integrating SL core, HL-only subtopics (A.4, A.5, B.4, D.4, E.2), and AHL extensions (90 marks total, 150 minutes).',
   },
 ];
 
@@ -286,6 +287,15 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         equations: [
           {
+            id: 'ib-a2-weight',
+            label: 'Gravitational force (weight) near Earth surface',
+            latex: 'F_{\\text{g}} = mg',
+            plainText: 'F_g = m * g',
+            siUnitsSummary: 'F_g in N, m in kg, g = 9.8 m s^-2',
+            inDataBooklet: true,
+            level: 'SL',
+          },
+          {
             id: 'ib-a2-static-friction',
             label: 'Static friction bound',
             latex: 'F_{\\text{f}} \\le \\mu_{\\text{s}} F_{\\text{N}}',
@@ -370,9 +380,9 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['N', 'kg', 'N s', 'kg m s^-1', 'Pa s', 'N m^-1', 'rad s^-1'],
         quantitativeSkills: [
-          'Construct free-body diagrams on inclined planes, coupled pulley/Atwood systems, lifts, and banked/vertical circular paths.',
-          'Apply conservation of linear momentum in 1D and 2D (glancing) collisions and explosions, testing elasticity via kinetic energy.',
-          'Compute impulse from force-time graphs and terminal speed using buoyancy plus Stokes viscous drag.',
+          'Construct 1D and 2D free-body diagrams on inclined planes, coupled pulley/Atwood systems, lifts, and horizontal or vertical circular paths (top/bottom only; quantitative banked surfaces are not required).',
+          'Apply conservation of linear momentum in 1D collisions/explosions (SL+HL) and 2D glancing collisions (HL only), testing elasticity via kinetic energy.',
+          'Compute impulse from force-time graphs, variable-mass forces via F = Δp/Δt, and terminal speed using buoyancy plus Stokes viscous drag.',
         ],
         qualitativeSkills: [
           'Identify Newton third-law action-reaction pairs acting on distinct bodies.',
@@ -381,7 +391,7 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         visualFamilies: ['mechanics', 'graphs', 'grav-astro'],
         questionFormats: ['mcq', 'structured'],
         boardNotes:
-          'Unlike AQA 3.4.2, IB 2025 does not assess Young modulus stress/strain curves, though it includes Stokes drag and buoyancy at SL. Moments/torques for rotational equilibrium are reserved for HL A.4.',
+          'IB 2025 A.2 excludes quantitative banked curves and bulk Young modulus stress/strain curves; quantitative 2D collisions/explosions are HL only, and torques/rotational equilibrium sit in HL A.4.',
       },
       {
         id: 'ib-a3-work-energy-power',
@@ -422,7 +432,7 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
           {
             id: 'ib-a3-ep-elastic',
             label: 'Elastic potential energy',
-            latex: 'E_{\\text{H}} = \\frac{1}{2}k\\Delta x^2',
+            latex: 'E_{\\text{H}} = \\frac{1}{2}k(\\Delta x)^2',
             plainText: 'E_H = 0.5 * k * (Δx)^2',
             siUnitsSummary: 'E_H in J, k in N m^-1, Δx in m',
             inDataBooklet: true,
@@ -432,22 +442,22 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             id: 'ib-a3-power-eff',
             label: 'Mechanical power and efficiency',
             latex:
-              'P = \\frac{\\Delta W}{\\Delta t} = Fv, \\quad \\eta = \\frac{E_{\\text{useful}}}{E_{\\text{total}}} = \\frac{P_{\\text{useful}}}{P_{\\text{total}}}',
-            plainText: 'P = ΔW / Δt = F * v; η = P_useful / P_total',
+              'P = \\frac{\\Delta W}{\\Delta t} = Fv, \\quad \\eta = \\frac{E_{\\text{output}}}{E_{\\text{input}}} = \\frac{P_{\\text{output}}}{P_{\\text{input}}}',
+            plainText: 'P = ΔW / Δt = F * v; η = E_output / E_input = P_output / P_input',
             siUnitsSummary: 'P in W (J s^-1), η dimensionless',
             inDataBooklet: true,
             level: 'SL',
           },
         ],
-        siUnits: ['J', 'W', 'N m'],
+        siUnits: ['J', 'W', 'N m', 'J m^-3', 'J kg^-1'],
         quantitativeSkills: [
-          'Calculate work done from variable force-displacement graphs and angled forces.',
-          'Apply work-energy theorem and energy conservation with frictional dissipation on ramps, springs, and loops.',
-          'Relate motive force, resistive drag, constant velocity, and engine output power via P = Fv.',
+          'Calculate work done from variable force-displacement graphs and angled forces W = Fs cos θ.',
+          'Apply work-energy theorem, non-conservative work losses, and fuel energy density comparisons across energy sources.',
+          'Relate motive force, resistive drag, constant velocity, and engine output power via P = Fv and efficiency η.',
         ],
         qualitativeSkills: [
           'Account for energy transfers and thermal dissipation in open vs closed mechanical systems.',
-          'Interpret Sankey energy-flow diagrams and efficiency cascades.',
+          'Interpret Sankey energy-flow diagrams, fuel energy density trade-offs, and efficiency cascades.',
         ],
         visualFamilies: ['mechanics', 'graphs'],
         questionFormats: ['mcq', 'structured'],
@@ -470,6 +480,15 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             latex: '\\tau = Fr\\sin\\theta',
             plainText: 'τ = F * r * sin(θ)',
             siUnitsSummary: 'τ in N m, F in N, r in m',
+            inDataBooklet: true,
+            level: 'HL',
+          },
+          {
+            id: 'ib-a4-rot-suvat-avg',
+            label: 'Angular displacement from average angular speed',
+            latex: '\\Delta\\theta = \\frac{\\omega_{\\text{f}} + \\omega_{\\text{i}}}{2}t',
+            plainText: 'Δθ = ((ω_f + ω_i) / 2) * t',
+            siUnitsSummary: 'Δθ in rad, ω in rad s^-1, t in s',
             inDataBooklet: true,
             level: 'HL',
           },
@@ -605,6 +624,15 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         equations: [
           {
+            id: 'ib-b1-kelvin',
+            label: 'Kelvin-Celsius temperature conversion',
+            latex: 'T(\\text{K}) = t({}^{\\circ}\\text{C}) + 273',
+            plainText: 'T(K) = t(°C) + 273',
+            siUnitsSummary: 'T in K, t in °C',
+            inDataBooklet: true,
+            level: 'SL',
+          },
+          {
             id: 'ib-b1-density-ek',
             label: 'Density and mean translational kinetic energy',
             latex:
@@ -645,12 +673,12 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['K', 'J', 'J kg^-1 K^-1', 'J kg^-1', 'W m^-1 K^-1', 'W m^-2'],
         quantitativeSkills: [
-          'Perform calorimetry and phase-change energy balances including electrical heater power inputs.',
+          'Perform calorimetry and phase-change energy balances including electrical heater power inputs and Kelvin conversions T(K) = t(°C) + 273.',
           'Calculate steady-state thermal conduction rates through single and composite slabs.',
           'Apply Stefan-Boltzmann and Wien laws to blackbody spectra and apparent brightness.',
         ],
         qualitativeSkills: [
-          'Explain why temperature remains constant during a phase transition in terms of intermolecular potential energy.',
+          'Explain why temperature remains constant during a phase transition in terms of intermolecular potential energy, and distinguish evaporation from boiling microscopically.',
           'Compare conduction, convection, and thermal radiation mechanisms microscopically.',
         ],
         visualFamilies: ['thermal', 'graphs'],
@@ -667,21 +695,23 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'ib-b2-albedo-emissivity',
-            label: 'Planetary albedo, solar constant and emissivity',
+            label: 'Planetary albedo, emissivity and solar constant',
             latex:
               '\\alpha = \\frac{P_{\\text{scattered}}}{P_{\\text{incident}}}, \\quad e = \\frac{P / A}{\\sigma T^4}',
-            plainText: 'α = P_scattered / P_incident; e = (P / A) / (σ * T^4)',
-            siUnitsSummary: 'α, e dimensionless (0 to 1); S ≈ 1.36 x 10^3 W m^-2',
+            plainText:
+              'α = total scattered power / total incident power; e = (P / A) / (σ * T^4)',
+            siUnitsSummary:
+              'α, e dimensionless (0 to 1); S = 1.36 x 10^3 W m^-2 (mean planetary intensity S/4)',
             inDataBooklet: true,
             level: 'SL',
           },
         ],
         siUnits: ['W m^-2', 'K'],
         quantitativeSkills: [
-          'Compute mean incident solar intensity (S/4) over a spherical planet and solve zero-dimensional radiative equilibrium temperature models using albedo and emissivity.',
+          'Compute mean incident solar intensity (S/4 = 340 W m^-2) over a spherical planet using cross-sectional area πR^2 vs surface area 4πR^2, and solve zero-dimensional radiative equilibrium temperature models with albedo α and emissivity e.',
         ],
         qualitativeSkills: [
-          'Explain infrared resonance absorption and isotropic re-emission by greenhouse gases (H2O, CO2, CH4, N2O).',
+          'Explain infrared resonance absorption and isotropic re-emission by greenhouse gases (H2O, CO2, CH4, N2O) and the enhanced greenhouse effect.',
           'Analyse ice-albedo and water-vapour climate feedback loops.',
         ],
         visualFamilies: ['thermal', 'graphs'],
@@ -707,6 +737,15 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             level: 'SL',
           },
           {
+            id: 'ib-b3-combined-gas',
+            label: 'Combined ideal gas law',
+            latex: '\\frac{PV}{T} = \\text{constant}',
+            plainText: 'P * V / T = constant',
+            siUnitsSummary: 'P in Pa, V in m^3, T in K (for fixed amount of ideal gas)',
+            inDataBooklet: true,
+            level: 'SL',
+          },
+          {
             id: 'ib-b3-kinetic-pressure-u',
             label: 'Kinetic model gas pressure and monatomic internal energy',
             latex:
@@ -719,7 +758,7 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['Pa', 'm^3', 'mol', 'K', 'J'],
         quantitativeSkills: [
-          'Apply Boyle, Charles, Gay-Lussac, and combined ideal gas equations in Kelvin and SI units.',
+          'Apply Boyle, Charles, Gay-Lussac, and combined ideal gas equations (PV/T = constant) in Kelvin and SI units.',
           'Relate microscopic rms molecular speed and gas density to macroscopic pressure and internal energy.',
         ],
         qualitativeSkills: [
@@ -748,7 +787,17 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             siUnitsSummary: 'Q, ΔU, W in J; P in Pa, ΔV in m^3',
             inDataBooklet: true,
             level: 'HL',
-            notes: 'W > 0 when the gas expands (work done BY the gas).',
+            notes: 'Clausius sign convention: W > 0 when the gas expands (work done BY the gas).',
+          },
+          {
+            id: 'ib-b4-delta-u',
+            label: 'Change in internal energy of a monatomic ideal gas',
+            latex:
+              '\\Delta U = \\frac{3}{2}Nk_{\\text{B}}\\Delta T = \\frac{3}{2}nR\\Delta T',
+            plainText: 'ΔU = (3/2) * N * k_B * ΔT = (3/2) * n * R * ΔT',
+            siUnitsSummary: 'ΔU in J, N molecules, n in mol, ΔT in K',
+            inDataBooklet: true,
+            level: 'HL',
           },
           {
             id: 'ib-b4-adiabatic',
@@ -781,11 +830,11 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['J', 'Pa', 'm^3', 'J K^-1', 'K'],
         quantitativeSkills: [
-          'Analyse cyclic P-V diagrams (isobaric, isovolumetric, isothermal, adiabatic) to compute net cycle work, heat inflows/outflows, and thermal efficiency.',
+          'Analyse cyclic P-V diagrams (isobaric, isovolumetric, isothermal, adiabatic) using Q = ΔU + W (work done by gas) and ΔU = (3/2)nRΔT to compute net cycle work, heat inflows/outflows, and thermal efficiency.',
           'Calculate entropy changes in isothermal heat transfers and statistical microstate multiplicities.',
         ],
         qualitativeSkills: [
-          'Compare adiabatic vs isothermal curves on P-V axes (steeper adiabatic slope) and state Clausius/Kelvin-Planck/entropy forms of the second law.',
+          'Distinguish open, closed, and isolated thermodynamic systems, compare adiabatic vs isothermal curves on P-V axes, and state Clausius, Kelvin-Planck, and entropy formulations of the second law.',
         ],
         visualFamilies: ['thermal', 'graphs'],
         questionFormats: ['mcq', 'structured'],
@@ -820,35 +869,56 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             id: 'ib-b5-power-networks',
             label: 'Electrical power and resistor networks',
             latex:
-              'P = IV = I^2R = \\frac{V^2}{R}, \\quad R_{\\text{s}} = \\sum R_i, \\quad \\frac{1}{R_{\\text{p}}} = \\sum \\frac{1}{R_i}',
-            plainText: 'P = I*V = I^2*R = V^2/R; R_s = R1 + R2; 1/R_p = 1/R1 + 1/R2',
+              'P = IV = I^2R = \\frac{V^2}{R}, \\quad R_{\\text{s}} = R_1 + R_2 + \\dots, \\quad \\frac{1}{R_{\\text{p}}} = \\frac{1}{R_1} + \\frac{1}{R_2} + \\dots',
+            plainText: 'P = I*V = I^2*R = V^2/R; R_s = R1 + R2 + ...; 1/R_p = 1/R1 + 1/R2 + ...',
             siUnitsSummary: 'P in W, R in Ω',
             inDataBooklet: true,
             level: 'SL',
           },
           {
-            id: 'ib-b5-emf-divider',
-            label: 'Cell emf, internal resistance and potential divider',
+            id: 'ib-b5-series-parallel-iv',
+            label: 'Series and parallel current and potential difference laws',
             latex:
-              '\\varepsilon = I(R + r), \\quad V_{\\text{out}} = \\frac{R_2}{R_1 + R_2}V_{\\text{in}}',
-            plainText: 'ε = I * (R + r); V_out = (R_2 / (R_1 + R_2)) * V_in',
-            siUnitsSummary: 'ε, V in V; R, r in Ω; I in A',
+              'I = I_1 = I_2 = \\dots, \\; V = V_1 + V_2 + \\dots \\; (\\text{series}); \\quad I = I_1 + I_2 + \\dots, \\; V = V_1 = V_2 = \\dots \\; (\\text{parallel})',
+            plainText:
+              'Series: I = I1 = I2 = ..., V = V1 + V2 + ...; Parallel: I = I1 + I2 + ..., V = V1 = V2 = ...',
+            siUnitsSummary: 'I in A, V in V',
             inDataBooklet: true,
             level: 'SL',
+          },
+          {
+            id: 'ib-b5-cell-emf',
+            label: 'Cell electromotive force and internal resistance',
+            latex: '\\varepsilon = I(R + r)',
+            plainText: 'ε = I * (R + r)',
+            siUnitsSummary: 'ε in V; R, r in Ω; I in A',
+            inDataBooklet: true,
+            level: 'SL',
+          },
+          {
+            id: 'ib-b5-emf-divider',
+            label: 'Potential divider ratio (derived from series Ohm law)',
+            latex: 'V_{\\text{out}} = \\frac{R_2}{R_1 + R_2}V_{\\text{in}}',
+            plainText: 'V_out = (R_2 / (R_1 + R_2)) * V_in',
+            siUnitsSummary: 'V in V; R_1, R_2 in Ω',
+            inDataBooklet: false,
+            level: 'SL',
+            notes:
+              'Derived directly from series current/voltage laws and R = V/I; not printed separately in the IB 2025 Data Booklet.',
           },
         ],
         siUnits: ['A', 'C', 'V', 'Ω', 'Ω m', 'W'],
         quantitativeSkills: [
-          'Solve series-parallel DC resistor networks, Kirchhoff current/loop equations, ammeter/voltmeter loading, and potential-divider sensor circuits (LDR, thermistor).',
-          'Extract cell emf (intercept) and internal resistance (-gradient) from terminal V-I graphs.',
+          'Solve series-parallel DC resistor networks, Kirchhoff current/loop equations, ammeter/voltmeter loading, and potential-divider sensor circuits (LDR, thermistor, potentiometer).',
+          'Extract cell emf (intercept) and internal resistance (-gradient) from terminal V-I graphs for chemical cells and solar cells.',
         ],
         qualitativeSkills: [
-          'Interpret non-ohmic I-V characteristics (metallic filament lamp, semiconductor diode, NTC thermistor) in terms of charge-carrier density and lattice vibrations.',
+          'Interpret ohmic vs non-ohmic I-V characteristics (metallic filament lamp, NTC thermistor, LDR) in terms of charge-carrier density, mobility, and lattice vibrations.',
         ],
         visualFamilies: ['circuits', 'graphs'],
         questionFormats: ['mcq', 'structured'],
         boardNotes:
-          'Capacitors and RC circuits (old 2016 Topic 11.3) were removed from IB Physics 2025; do not assign capacitor questions to IB.',
+          'Capacitors, RC circuits (old 2016 Topic 11.3), and semiconductor p-n diodes are NOT in IB Physics 2025 B.5; do not assign capacitor or diode questions to IB.',
       },
     ],
   },
@@ -886,9 +956,9 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             id: 'ib-c1-hl-kinematics-energy',
             label: 'SHM phase kinematics and mechanical energy (HL only)',
             latex:
-              'x = x_0\\sin(\\omega t + \\phi), \\; v = \\pm\\omega\\sqrt{x_0^2 - x^2}, \\; E_{\\text{T}} = \\frac{1}{2}m\\omega^2 x_0^2, \\; E_{\\text{p}} = \\frac{1}{2}m\\omega^2 x^2',
+              'x = x_0\\sin(\\omega t + \\phi), \\; v = \\omega x_0\\cos(\\omega t + \\phi), \\; v = \\pm\\omega\\sqrt{x_0^2 - x^2}, \\; E_{\\text{T}} = \\frac{1}{2}m\\omega^2 x_0^2, \\; E_{\\text{p}} = \\frac{1}{2}m\\omega^2 x^2',
             plainText:
-              'x = x_0 sin(ωt + φ); v = ±ω sqrt(x_0^2 - x^2); E_T = 0.5 m ω^2 x_0^2; E_p = 0.5 m ω^2 x^2',
+              'x = x_0 sin(ωt + φ); v = ω x_0 cos(ωt + φ); v = ±ω sqrt(x_0^2 - x^2); E_T = 0.5 m ω^2 x_0^2; E_p = 0.5 m ω^2 x^2',
             siUnitsSummary: 'x, x_0 in m, v in m s^-1, φ in rad, E in J',
             inDataBooklet: true,
             level: 'HL',
@@ -928,16 +998,18 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             level: 'SL',
           },
         ],
-        siUnits: ['m s^-1', 'Hz', 'm', 'W m^-2'],
+        siUnits: ['m s^-1', 'Hz', 'm', 's'],
         quantitativeSkills: [
           'Extract amplitude, wavelength, period, frequency, wave speed, and phase difference from coupled y(x) and y(t) wave profiles.',
-          'Apply inverse-square intensity scaling (I ∝ x^-2) and amplitude-intensity proportionality (I ∝ A^2).',
+          'Identify approximate wavelength orders of magnitude across the electromagnetic spectrum (radio to gamma rays).',
         ],
         qualitativeSkills: [
-          'Compare particle motion in transverse (electromagnetic, string) versus longitudinal (sound, ultrasound) progressive waves.',
+          'Compare particle motion in transverse (electromagnetic, string) versus longitudinal (sound, ultrasound) progressive waves, noting that mechanical waves require a medium while electromagnetic waves propagate in vacuum.',
         ],
         visualFamilies: ['waves', 'graphs'],
         questionFormats: ['mcq', 'structured'],
+        boardNotes:
+          'Polarization, Malus law (I = I_0 cos^2 θ), and quantitative intensity-amplitude scaling (I ∝ A^2) were retired from IB Physics 2025 C.2.',
       },
       {
         id: 'ib-c3-wave-phenomena',
@@ -983,20 +1055,20 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['m', 'rad'],
         quantitativeSkills: [
-          'Apply Snell law, critical angle (sin θ_c = n_2/n_1), and Young double-slit fringe spacing equations.',
-          'HL: Compute single-slit central maximum angular width (2λ/b), double-slit missing/modulated orders, and maximum observable diffraction-grating order floor(d/λ).',
+          'Apply Snell law, critical angle (sin θ_c = n_2/n_1), pulse superposition, and Young double-slit fringe spacing equations.',
+          'HL: Compute single-slit central maximum angular width (2λ/b), double-slit missing/modulated orders, multi-slit N = 2..5 interference patterns, and maximum observable diffraction-grating order floor(d/λ).',
         ],
         qualitativeSkills: [
-          'Describe wavefront refraction, diffraction around apertures comparable to λ, and coherence conditions for stable interference.',
+          'Relate wavefronts and rays during reflection, refraction, and diffraction around apertures/obstacles comparable to λ, and explain coherence conditions for stable interference.',
         ],
         visualFamilies: ['waves', 'optics-shm', 'graphs'],
         questionFormats: ['mcq', 'structured'],
         hlExtensions: [
           'Single-slit diffraction intensity envelope and first minimum angle θ = λ / b.',
-          'Multi-slit interference and diffraction gratings (nλ = d sin θ).',
+          'Multi-slit interference (N = 2..5 primary/secondary maxima) and diffraction gratings (nλ = d sin θ).',
         ],
         boardNotes:
-          'Thin-lens equations (1/f = 1/u + 1/v) from legacy Option C Imaging are NOT in IB Physics 2025; C.3 optics covers planar/boundary refraction, critical angle, TIR, interference, and diffraction.',
+          'Thin-lens equations (1/f = 1/u + 1/v), step-index optical fibre dispersion/acceptance angle, Rayleigh resolution criterion, and thin-film interference are NOT in IB Physics 2025 C.3.',
       },
       {
         id: 'ib-c4-standing-waves-resonance',
@@ -1014,9 +1086,9 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             id: 'ib-c4-harmonics',
             label: 'Standing wave harmonic wavelengths on strings and pipes',
             latex:
-              'f_n = \\frac{nv}{2L}\\;(\\text{both ends fixed/open}), \\quad f_n = \\frac{nv}{4L}\\;(n=1,3,5,\\dots\\;\\text{one end closed})',
+              'f_n = \\frac{nv}{2L}\\;(\\text{symmetric ends}), \\quad f_n = \\frac{nv}{4L}\\;(n=1,3,5,\\dots\\;\\text{asymmetric ends})',
             plainText:
-              'f_n = n*v / (2L) (fixed-fixed or open-open); f_n = n*v / (4L) for odd n (closed-open)',
+              'f_n = n*v / (2L) (fixed-fixed, free-free, open-open, closed-closed); f_n = n*v / (4L) for odd n (fixed-free or closed-open)',
             siUnitsSummary: 'f_n in Hz, v in m s^-1, L in m',
             inDataBooklet: false,
             level: 'SL',
@@ -1026,14 +1098,16 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['Hz', 'm', 'm s^-1'],
         quantitativeSkills: [
-          'Determine harmonic frequencies, wavelengths, and node-antinode spacings on stretched strings, open pipes, and pipes closed at one end (odd harmonics only).',
+          'Determine harmonic frequencies, wavelengths, and node-antinode spacings across all six boundary conditions (fixed-fixed, free-free, fixed-free strings; open-open, closed-closed, closed-open pipes) using IB harmonic numbering (first harmonic, second harmonic, etc.).',
         ],
         qualitativeSkills: [
           'Contrast energy propagation, amplitude profile, and phase relationships (0 or π between adjacent loops) of standing waves vs progressive waves.',
-          'Explain light, critical, and heavy damping and how damping shifts and flattens driven resonance amplitude-frequency curves.',
+          'Explain light, critical, and heavy damping qualitatively and how damping shifts and flattens driven resonance amplitude-frequency curves.',
         ],
         visualFamilies: ['waves', 'optics-shm', 'graphs'],
         questionFormats: ['mcq', 'structured'],
+        boardNotes:
+          'IB Physics 2025 C.4 explicitly excludes open-pipe end corrections and string tension-linear-density f = (1/2L)sqrt(T/μ), and avoids the terms "fundamental" and "overtone" in favour of "first harmonic", "second harmonic", etc.',
       },
       {
         id: 'ib-c5-doppler-effect',
@@ -1047,8 +1121,8 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
           {
             id: 'ib-c5-em-approx',
             label: 'Low-speed electromagnetic Doppler approximation',
-            latex: '\\frac{\\Delta f}{f} \\approx \\frac{\\Delta\\lambda}{\\lambda} \\approx \\frac{v}{c}',
-            plainText: 'Δf / f ≈ Δλ / λ ≈ v / c',
+            latex: '\\frac{\\Delta f}{f} = \\frac{\\Delta\\lambda}{\\lambda} \\approx \\frac{v}{c}',
+            plainText: 'Δf / f = Δλ / λ ≈ v / c',
             siUnitsSummary: 'f in Hz, λ in m, v and c in m s^-1 (for v << c)',
             inDataBooklet: true,
             level: 'SL',
@@ -1066,17 +1140,19 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['Hz', 'm', 'm s^-1'],
         quantitativeSkills: [
-          'Calculate radial velocities of galaxies/stars or radar targets using Δλ/λ ≈ v/c.',
-          'HL: Compute observed acoustic frequencies and wavelengths for moving sources and moving observers.',
+          'Calculate radial velocities of stars/galaxies, radar speed measurements, and medical blood-flow ultrasound shifts using Δf/f = Δλ/λ ≈ v/c.',
+          'HL: Compute observed acoustic frequencies and wavelengths for either a moving source OR a moving observer (never both moving simultaneously).',
         ],
         qualitativeSkills: [
-          'Interpret compressed and stretched circular wavefront diagrams to distinguish moving source (shifted wavelength) from moving observer (unchanged wavelength, changed relative wave speed).',
+          'Interpret compressed and stretched circular wavefront diagrams to distinguish a moving source (shifted wavelength) from a moving observer (unchanged wavelength, changed relative wave speed), including radar and medical ultrasound contexts.',
         ],
         visualFamilies: ['waves', 'grav-astro'],
         questionFormats: ['mcq', 'structured'],
         hlExtensions: [
-          'Exact acoustic Doppler equations for moving source and moving observer.',
+          'Exact acoustic Doppler equations for a moving source or a moving observer (single mover only; Guide p. 50 excludes situations where both source and observer move simultaneously).',
         ],
+        boardNotes:
+          'IB Physics 2025 C.5 explicitly excludes problems where both source and observer are moving simultaneously.',
       },
     ],
   },
@@ -1113,20 +1189,20 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
           },
           {
             id: 'ib-d1-hl-potential-orbits',
-            label: 'Gravitational potential, potential energy, orbital and escape speed (HL only)',
+            label: 'Gravitational potential, work, orbital and escape speed (HL only)',
             latex:
-              'V_{\\text{g}} = -\\frac{GM}{r}, \\; E_{\\text{p}} = mV_{\\text{g}} = -\\frac{GMm}{r}, \\; g = -\\frac{\\Delta V_{\\text{g}}}{\\Delta r}, \\; v_{\\text{orb}} = \\sqrt{\\frac{GM}{r}}, \\; v_{\\text{esc}} = \\sqrt{\\frac{2GM}{r}}',
+              'V_{\\text{g}} = -\\frac{GM}{r}, \\; E_{\\text{p}} = mV_{\\text{g}} = -\\frac{GMm}{r}, \\; W = m\\Delta V_{\\text{g}}, \\; g = -\\frac{\\Delta V_{\\text{g}}}{\\Delta r}, \\; v_{\\text{orb}} = \\sqrt{\\frac{GM}{r}}, \\; v_{\\text{esc}} = \\sqrt{\\frac{2GM}{r}}',
             plainText:
-              'V_g = -GM/r; E_p = -GMm/r; g = -ΔV_g/Δr; v_orb = sqrt(GM/r); v_esc = sqrt(2GM/r)',
-            siUnitsSummary: 'V_g in J kg^-1, E_p in J, v in m s^-1',
+              'V_g = -GM/r; E_p = -GMm/r; W = m * ΔV_g; g = -ΔV_g/Δr; v_orb = sqrt(GM/r); v_esc = sqrt(2GM/r)',
+            siUnitsSummary: 'V_g in J kg^-1, E_p and W in J, v in m s^-1',
             inDataBooklet: true,
             level: 'HL',
           },
         ],
         siUnits: ['N', 'N kg^-1', 'J kg^-1', 'J', 'm s^-1'],
         quantitativeSkills: [
-          'Calculate resultant gravitational field strength, circular orbital speed, and Kepler third-law orbital periods (T^2 = 4π^2 r^3 / GM).',
-          'HL: Compute work done moving masses between gravitational equipotentials, escape velocity, and total circular orbit mechanical energy E_tot = -GMm/(2r).',
+          'Calculate resultant exterior gravitational field strength around point/spherical masses and Kepler third-law orbital periods (T^2 = 4π^2 r^3 / GM).',
+          'HL: Compute circular orbital speed v_orb = sqrt(GM/r), work done moving masses between gravitational equipotentials W = mΔV_g, escape velocity v_esc = sqrt(2GM/r), and total circular orbit mechanical energy E_tot = -GMm/(2r).',
         ],
         qualitativeSkills: [
           'Sketch radial and two-body gravitational field lines and perpendicular equipotential surfaces.',
@@ -1135,8 +1211,10 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         visualFamilies: ['grav-astro', 'fields', 'graphs'],
         questionFormats: ['mcq', 'structured'],
         hlExtensions: [
-          'Gravitational potential V_g = -GM/r, potential gradient g = -ΔV_g/Δr, escape speed, and satellite orbital energy graphs.',
+          'Gravitational potential V_g = -GM/r, work W = mΔV_g, potential gradient g = -ΔV_g/Δr, circular orbital speed v_orb = sqrt(GM/r), escape speed, and satellite orbital energy graphs.',
         ],
+        boardNotes:
+          'IB Physics 2025 D.1 treats exterior spherical/point masses only (uniform-sphere interior g(r) ∝ r is not required) and places v_orb = sqrt(GM/r), V_g, W = mΔV_g, and v_esc strictly in AHL.',
       },
       {
         id: 'ib-d2-electric-magnetic-fields',
@@ -1162,27 +1240,27 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
           },
           {
             id: 'ib-d2-hl-potential',
-            label: 'Electric potential, potential energy and potential gradient (HL only)',
+            label: 'Electric potential, work, potential energy and gradient (HL only)',
             latex:
-              'V_{\\text{e}} = \\frac{kQ}{r}, \\quad E_{\\text{p}} = qV_{\\text{e}} = \\frac{kQq}{r}, \\quad E = -\\frac{\\Delta V_{\\text{e}}}{\\Delta r}',
-            plainText: 'V_e = k * Q / r; E_p = k * Q * q / r; E = -ΔV_e / Δr',
-            siUnitsSummary: 'V_e in V (J C^-1), E_p in J, E in V m^-1',
+              'V_{\\text{e}} = \\frac{kQ}{r}, \\quad E_{\\text{p}} = qV_{\\text{e}} = \\frac{kQq}{r}, \\quad W = q\\Delta V_{\\text{e}}, \\quad E = -\\frac{\\Delta V_{\\text{e}}}{\\Delta r}',
+            plainText: 'V_e = k * Q / r; E_p = k * Q * q / r; W = q * ΔV_e; E = -ΔV_e / Δr',
+            siUnitsSummary: 'V_e in V (J C^-1), E_p and W in J, E in V m^-1',
             inDataBooklet: true,
             level: 'HL',
           },
         ],
         siUnits: ['C', 'N C^-1', 'V m^-1', 'V', 'T'],
         quantitativeSkills: [
-          'Superpose 1D and 2D Coulomb forces and electric field vectors for point charges and parallel plates.',
-          'HL: Compute scalar electric potential sums, work done on test charges, and electric field from potential-position gradients.',
+          'Superpose 1D and 2D Coulomb forces and electric field vectors for point charges, dielectric media with permittivity ε (F = q_1 q_2 / (4πε r^2)), parallel plates, and Millikan oil-drop charge quantization.',
+          'HL: Compute scalar electric potential sums, work done on test charges W = qΔV_e, and electric field from potential-position gradients.',
         ],
         qualitativeSkills: [
-          'Map electric field lines and equipotentials for monopoles, dipoles, like-charge pairs, and parallel plates; map magnetic field lines around straight wires, flat loops, and solenoids.',
+          'Explain charging by friction, contact, induction, and grounding; map electric field lines and equipotentials for up to four point charges, charged conducting spheres (zero interior field), and parallel plates including edge effects; map magnetic field patterns around bar magnets, straight wires, flat coils, and solenoids.',
         ],
         visualFamilies: ['fields', 'graphs'],
         questionFormats: ['mcq', 'structured'],
         hlExtensions: [
-          'Radial electric potential V_e = kQ/r, electrostatic potential energy E_p = kQq/r, and E = -ΔV_e/Δr.',
+          'Radial electric potential V_e = kQ/r, work W = qΔV_e, electrostatic potential energy E_p = kQq/r, E = -ΔV_e/Δr, and equipotentials for up to four point charges.',
         ],
       },
       {
@@ -1242,15 +1320,15 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['Wb', 'T', 'V', 'A'],
         quantitativeSkills: [
-          'Calculate magnetic flux linkage NΦ, average and instantaneous induced emf in moving rods and rotating coils (ε = BANω sin ωt), induced currents, and resistive power dissipation.',
+          'Calculate magnetic flux linkage NΦ, average and instantaneous induced emf in moving rods, coils entering/exiting uniform magnetic fields, and rotating AC generator coils (including the effect of doubling rotation frequency 2f on both peak emf and output frequency).',
         ],
         qualitativeSkills: [
-          'Apply Lenz law and energy conservation to deduce induced current direction, magnetic braking forces, and phase relationship between Φ(t) and ε(t).',
+          'Apply Lenz law and energy conservation to deduce induced current direction, magnetic braking forces, qualitative self-induction, oscillating magnets in coils, and phase relationships between Φ(t) and ε(t).',
         ],
         visualFamilies: ['em-induction', 'graphs'],
         questionFormats: ['mcq', 'structured'],
         boardNotes:
-          'IB 2025 D.4 focuses on flux, Faraday-Lenz law, motional emf, and AC generators; transformer turns-ratio/RMS rectification were streamlined compared to legacy 2016 Topic 11.2, whereas A-Level assesses transformers and RMS explicitly.',
+          'IB Physics 2025 D.4 covers flux, Faraday-Lenz law, motional emf, rotating AC generator waveforms, and qualitative self-induction; transformers (V_p/V_s = N_p/N_s), RMS 1/√2 power equations, diode rectification, inductance L, and RL circuits are excluded.',
       },
     ],
   },
@@ -1262,9 +1340,9 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
     levelsCovered: ['SL', 'HL'],
     teachingHours: { sl: 23, hl: 39 },
     summary:
-      'Atomic spectra & nuclear structure, HL quantum mechanics (photoelectric, de Broglie, Compton, uncertainty), radioactive decay, nuclear fission, and stellar fusion & cosmology.',
+      'Atomic spectra & nuclear structure, HL quantum physics (photoelectric effect, de Broglie matter waves, Compton scattering), radioactive decay, nuclear fission, and stellar fusion & evolution.',
     boardOverlapNotes:
-      'Crucial level divergence vs UK A-Level: Photoelectric effect and de Broglie wavelength sit in HL-only E.2 in IB 2025, whereas they sit in Year 12 / AS core (AQA 3.2.2) in UK A-Level. Subatomic quark/lepton classification (AQA 3.2.1) is NOT in IB 2025.',
+      'Crucial level divergence vs UK A-Level: Photoelectric effect and de Broglie wavelength sit in HL-only E.2 in IB 2025, whereas they sit in Year 12 / AS core (AQA 3.2.2) in UK A-Level. Subatomic quark/lepton classification (AQA 3.2.1), Heisenberg uncertainty, and Hubble cosmology are NOT in IB 2025.',
     subtopics: [
       {
         id: 'ib-e1-structure-atom',
@@ -1353,30 +1431,20 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             inDataBooklet: true,
             level: 'HL',
           },
-          {
-            id: 'ib-e2-heisenberg',
-            label: 'Heisenberg uncertainty relations (optional/contextual extension)',
-            latex:
-              '\\Delta x\\,\\Delta p \\ge \\frac{h}{4\\pi}, \\quad \\Delta E\\,\\Delta t \\ge \\frac{h}{4\\pi}',
-            plainText: 'Δx * Δp >= h / (4π); ΔE * Δt >= h / (4π)',
-            siUnitsSummary: 'Δx in m, Δp in N s, ΔE in J, Δt in s',
-            inDataBooklet: false,
-            level: 'HL',
-            notes:
-              'Check exact question stem provision: IB 2025 E.2 Data Booklet prints E_max = hf - Φ, λ = h/p, and Compton shift Δλ = (h / m_e c)(1 - cos θ).',
-          },
         ],
         siUnits: ['J', 'eV', 'V', 'Hz', 'm'],
         quantitativeSkills: [
           'Extract Planck constant h (gradient) and work function Φ / threshold frequency f_0 (intercepts) from E_max-f and stopping-potential V_s-f graphs.',
-          'Compute de Broglie wavelengths of accelerated electrons (p = sqrt(2 m_e e V)) and photon wavelength shifts in Compton scattering.',
+          'Compute de Broglie wavelengths of accelerated electrons (p = sqrt(2 m_e e V)), diffraction minimum angles (sin θ ≈ λ/d), and photon wavelength shifts in Compton scattering.',
         ],
         qualitativeSkills: [
           'Explain why classical wave theory fails to account for instantaneous emission and intensity-independent threshold frequency in the photoelectric effect.',
-          'Interpret electron diffraction rings as evidence for matter waves.',
+          'Interpret electron diffraction rings and single-particle interference as evidence for matter waves.',
         ],
         visualFamilies: ['quantum-nuclear', 'graphs'],
         questionFormats: ['mcq', 'structured'],
+        boardNotes:
+          'IB Physics 2025 E.2 covers the photoelectric effect, de Broglie matter waves/diffraction, and Compton scattering; Heisenberg uncertainty inequalities (ΔxΔp >= h/4π, ΔEΔt >= h/4π) and quantum tunnelling were removed.',
       },
       {
         id: 'ib-e3-radioactive-decay',
@@ -1412,17 +1480,21 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['Bq', 's^-1', 'u', 'MeV', 'J'],
         quantitativeSkills: [
-          'Balance nuclear decay equations (α, β^-, β^+, γ), calculate discrete half-life fractions corrected for background count rate, and compute binding energy per nucleon from atomic/nuclear masses.',
-          'HL: Solve continuous exponential decay and activity problems for arbitrary elapsed times and very long/short half-lives.',
+          'Balance nuclear decay equations (α, β^-, β^+, γ with ν and anti-ν), calculate discrete half-life fractions corrected for background count rate, and compute binding energy per nucleon from nuclear/atomic masses.',
+          'HL: Solve continuous exponential decay and activity problems for arbitrary elapsed times and apply small-λt approximations for very long half-lives.',
         ],
         qualitativeSkills: [
-          'Predict decay modes relative to the N-Z nuclear stability band and explain why continuous β energy spectra implied the existence of the neutrino/antineutrino.',
+          'Interpret discrete α and γ energies as evidence for discrete nuclear energy levels.',
+          'HL: Predict decay modes relative to the N-Z nuclear stability band and explain why continuous β energy spectra implied the existence of the neutrino and antineutrino.',
         ],
         visualFamilies: ['quantum-nuclear', 'graphs'],
         questionFormats: ['mcq', 'structured'],
         hlExtensions: [
-          'Continuous exponential decay equations N = N_0 e^(-λt), A = λN, and T_1/2 = ln 2 / λ.',
+          'Continuous exponential decay equations N = N_0 e^(-λt), A = λN, T_1/2 = ln 2 / λ, and small-λt decay rate approximations.',
+          'N-Z nuclear stability curve decay predictions and continuous β energy spectra as evidence for neutrinos/antineutrinos.',
         ],
+        boardNotes:
+          'IB Physics 2025 E.3 covers nucleon-level α/β^-/β^+/γ decays with ν/anti-ν; weak nuclear force exchange bosons and quark-level beta decay (d -> u) are NOT required.',
       },
       {
         id: 'ib-e4-fission',
@@ -1446,10 +1518,10 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['MeV', 'J', 'W', 'kg'],
         quantitativeSkills: [
-          'Calculate energy released per induced fission event from mass defects or binding energy per nucleon graphs, and relate reactor fuel consumption rate to thermal/electrical power output.',
+          'Calculate energy released per spontaneous or induced fission event from mass defects or binding energy per nucleon graphs, and relate reactor fuel consumption rate to thermal/electrical power output.',
         ],
         qualitativeSkills: [
-          'Explain the distinct roles of moderator (slowing fast neutrons to thermal energies), control rods (neutron absorption for criticality), coolant, and shielding, plus radioactive waste management.',
+          'Explain spontaneous vs induced fission and the distinct roles of moderator (slowing fast neutrons to thermal energies), control rods (neutron absorption for criticality), coolant, heat exchangers, shielding, and radioactive waste management.',
         ],
         visualFamilies: ['quantum-nuclear', 'graphs'],
         questionFormats: ['mcq', 'structured'],
@@ -1464,7 +1536,6 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         canonicalConcepts: [
           'nuclear-fission-fusion',
           'stellar-radiation-hr-diagram',
-          'cosmology-hubble-law',
         ],
         equations: [
           {
@@ -1477,31 +1548,19 @@ export const IB_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             inDataBooklet: true,
             level: 'SL',
           },
-          {
-            id: 'ib-e5-hl-cosmology',
-            label: 'Cosmological redshift and Hubble law (HL extension)',
-            latex:
-              'z = \\frac{\\Delta\\lambda}{\\lambda_0} \\approx \\frac{v}{c}, \\quad z = \\frac{R}{R_0} - 1, \\quad v = H_0 d',
-            plainText: 'z = Δλ / λ_0 ≈ v / c; z = R / R_0 - 1; v = H_0 * d',
-            siUnitsSummary: 'z dimensionless, v in km s^-1, d in Mpc, H_0 in km s^-1 Mpc^-1 (or s^-1)',
-            inDataBooklet: true,
-            level: 'HL',
-          },
         ],
-        siUnits: ['pc', 'ly', 'AU', 'W', 'W m^-2', 'K', 'km s^-1 Mpc^-1'],
+        siUnits: ['pc', 'ly', 'AU', 'W', 'W m^-2', 'K'],
         quantitativeSkills: [
-          'Calculate stellar distances via parallax, stellar radii from luminosity and Wien peak wavelength, and apparent brightness ratios.',
-          'HL: Relate cosmological scale factor R/R_0 to redshift z, apply Hubble law v = H_0 d, and estimate Hubble time 1/H_0.',
+          'Calculate stellar distances via trigonometric parallax d(pc) = 1/p(arc-second), stellar radii from luminosity and Wien peak wavelength, and apparent brightness ratios.',
         ],
         qualitativeSkills: [
-          'Locate main-sequence, red giant, supergiant, and white dwarf regions on Hertzsprung-Russell (HR) diagrams and trace evolutionary tracks by stellar mass.',
-          'HL: Describe Jeans mass instability qualitatively, s-process vs r-process neutron capture nucleosynthesis, and Type Ia supernovae evidence for accelerating expansion.',
+          'Locate main-sequence, red giant, supergiant, white dwarf, instability strip regions, and lines of constant stellar radius on Hertzsprung-Russell (HR) diagrams, and trace evolutionary tracks by stellar mass.',
+          'Explain hydrostatic equilibrium between gravitational collapse and radiation/gas pressure during hydrogen fusion on the main sequence, and red-giant / supernova / white-dwarf / neutron-star / black-hole endpoints.',
         ],
         visualFamilies: ['grav-astro', 'quantum-nuclear', 'graphs'],
         questionFormats: ['mcq', 'structured'],
-        hlExtensions: [
-          'Qualitative Jeans mass criterion for star formation, s-process and r-process heavy-element nucleosynthesis, cosmological scale factor z = R/R_0 - 1, and Hubble law.',
-        ],
+        boardNotes:
+          'IB Physics 2025 E.5 has 0 AHL extensions (100% SL+HL core): Hubble law (v = H_0 d), cosmic scale factor, Jeans mass, s/r-process nucleosynthesis, Cepheid variables, and Type Ia supernovae from legacy 2016 Option D are excluded.',
       },
     ],
   },
