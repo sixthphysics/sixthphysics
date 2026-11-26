@@ -397,7 +397,7 @@ tags:
 
 # SixthPhysics-Qwen3.5-9B-GGUF
 
-**Live Practice App:** [sixthphysics.github.io](https://sixthphysics.github.io) · **Source Code:** [sixthphysics/sixthphysics](https://github.com/sixthphysics/sixthphysics) · **LoRA Adapter (`bf16`):** [{SOURCE_LORA_REPO_ID}](https://huggingface.co/{SOURCE_LORA_REPO_ID}) · **Dataset & Benchmark:** [{DATASET_REPO_ID}](https://huggingface.co/datasets/{DATASET_REPO_ID})
+**Live Practice App:** [sixthphysics.co.uk](https://sixthphysics.co.uk) · **Source Code:** [sixthphysics/sixthphysics](https://github.com/sixthphysics/sixthphysics) · **LoRA Adapter (`bf16`):** [{SOURCE_LORA_REPO_ID}](https://huggingface.co/{SOURCE_LORA_REPO_ID}) · **Dataset & Benchmark:** [{DATASET_REPO_ID}](https://huggingface.co/datasets/{DATASET_REPO_ID})
 
 > **Independence & Copyright Notice:** SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IB, AQA, Pearson Edexcel, OCR, Cambridge, WJEC, or NCUK. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution.
 

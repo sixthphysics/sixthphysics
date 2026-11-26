@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { SIXTHPHYSICS_SITE_HOST } from "../../lib/sixthphysics-web/site";
 import { compilePublicBank } from "./compile-public-bank";
 
 export const DEFAULT_DIST_PAGES_DIR = "dist-pages";
@@ -99,6 +100,7 @@ export interface ExportGithubPagesResult {
   totalCompiledItems: number;
   hasIndexHtml: boolean;
   hasNoJekyll: boolean;
+  hasCname: boolean;
   hasRobotsTxt: boolean;
   hasSitemapXml: boolean;
   hasManifestJson: boolean;
@@ -214,6 +216,12 @@ export async function exportGithubPagesBundle(
     }
 
     fs.writeFileSync(path.join(stageOutDir, ".nojekyll"), "", "utf8");
+    // GitHub Pages custom domain; without it every deploy would drop the domain.
+    fs.writeFileSync(
+      path.join(stageOutDir, "CNAME"),
+      `${SIXTHPHYSICS_SITE_HOST}\n`,
+      "utf8",
+    );
 
     for (const noticeFile of ["LICENSE.md", "LICENSE-CONTENT.md", "NOTICE.md"]) {
       const srcNotice = path.join(repoRoot, noticeFile);
@@ -236,6 +244,7 @@ export async function exportGithubPagesBundle(
       totalCompiledItems,
       hasIndexHtml: fs.existsSync(path.join(distPagesDir, "index.html")),
       hasNoJekyll: fs.existsSync(path.join(distPagesDir, ".nojekyll")),
+      hasCname: fs.existsSync(path.join(distPagesDir, "CNAME")),
       hasRobotsTxt: fs.existsSync(path.join(distPagesDir, "robots.txt")),
       hasSitemapXml: fs.existsSync(path.join(distPagesDir, "sitemap.xml")),
       hasManifestJson: fs.existsSync(

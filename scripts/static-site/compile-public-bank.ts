@@ -19,6 +19,10 @@ import {
   type SyllabusSpecificationCatalogue,
 } from "../../lib/constants/syllabi";
 import { sanitizePublicItemText } from "../../lib/sixthphysics-web/public-item-sanitizer";
+import {
+  SIXTHPHYSICS_SITE_URL,
+  normalizeLegacySpSource,
+} from "../../lib/sixthphysics-web/site";
 import { resolveEffectiveAlevelLevels } from "../../lib/sixthphysics-web/alevel-levels";
 import {
   isExcludedFromIbPublicBank,
@@ -478,9 +482,9 @@ function createNumericDefectSanitizer(
 
 function stampPublicSvgAttribution(svgMarkup: string): string {
   return svgMarkup.replace(/<svg\b([^>]*)>/i, (_openTag, attrs: string) => {
-    let nextAttrs = attrs;
+    let nextAttrs = normalizeLegacySpSource(attrs);
     if (!/\bdata-sp-source=/i.test(nextAttrs)) {
-      nextAttrs += ' data-sp-source="https://sixthphysics.github.io"';
+      nextAttrs += ` data-sp-source="${SIXTHPHYSICS_SITE_URL}"`;
     }
     if (!/\bdata-sp-license=/i.test(nextAttrs)) {
       nextAttrs += ` data-sp-license="${PUBLIC_BANK_CONTENT_LICENSE}"`;

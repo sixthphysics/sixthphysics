@@ -62,7 +62,7 @@ model-index:
 
 # SixthPhysics-Qwen3.5-9B-LoRA (Neuro-Symbolic Pre-University Physics Author)
 
-**Live Practice App:** [sixthphysics.github.io](https://sixthphysics.github.io) · **Source Code:** [sixthphysics/sixthphysics](https://github.com/sixthphysics/sixthphysics) · **LoRA Adapter (`bf16`):** [d4ydy/sixthphysics-qwen3.5-9b-lora](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) · **GGUF Quants (Ollama / `llama.cpp`):** [d4ydy/sixthphysics-qwen3.5-9b-GGUF](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF) · **Dataset:** [d4ydy/sixthphysics-bench-and-bank](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank)
+**Live Practice App:** [sixthphysics.co.uk](https://sixthphysics.co.uk) · **Source Code:** [sixthphysics/sixthphysics](https://github.com/sixthphysics/sixthphysics) · **LoRA Adapter (`bf16`):** [d4ydy/sixthphysics-qwen3.5-9b-lora](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) · **GGUF Quants (Ollama / `llama.cpp`):** [d4ydy/sixthphysics-qwen3.5-9b-GGUF](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF) · **Dataset:** [d4ydy/sixthphysics-bench-and-bank](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank)
 
 > **Independence & Copyright Notice:** SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IB, AQA, Pearson Edexcel, OCR, Cambridge, WJEC, or NCUK. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution.
 
@@ -307,7 +307,7 @@ step2_json = generate_turn(messages, max_new_tokens=1400)
 
 <p>
   <a href="https://apicuts.ai">
-    <img src="https://sixthphysics.github.io/apicuts-logo.svg" alt="APIcuts.ai logo" width="22" height="22" align="absmiddle" />
+    <img src="https://sixthphysics.co.uk/apicuts-logo.svg" alt="APIcuts.ai logo" width="22" height="22" align="absmiddle" />
   </a>
-  &nbsp;We thank <a href="https://apicuts.ai"><strong>APIcuts.ai</strong></a> for providing us with a sponsored inference account powering free AI grading for long-answer questions on <a href="https://sixthphysics.github.io"><strong>sixthphysics.github.io</strong></a>, allowing written working to be automatically checked against official <code>M1</code>/<code>A1</code> examiner mark schemes with zero sign-up or API keys required.
+  &nbsp;We thank <a href="https://apicuts.ai"><strong>APIcuts.ai</strong></a> for providing us with a sponsored inference account powering free AI grading for long-answer questions on <a href="https://sixthphysics.co.uk"><strong>sixthphysics.co.uk</strong></a>, allowing written working to be automatically checked against official <code>M1</code>/<code>A1</code> examiner mark schemes with zero sign-up or API keys required.
 </p>

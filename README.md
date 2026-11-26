@@ -2,7 +2,7 @@
 
 **Neuro-symbolic pre-university physics question engine, `Qwen/Qwen3.5-9B` LoRA adapter, and 7,643-question practice bank for IB Physics (2025), UK A-Level, and NCUK IFY.**
 
-[Live Practice App](https://sixthphysics.github.io) · [Hugging Face LoRA Model](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) · [Hugging Face GGUF Quants](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF) · [Hugging Face Dataset](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank) · [Model Card](docs/QWEN35_MODEL_CARD.md) · [Benchmark Report](docs/UCAS_AND_BENCHMARK_REPORT.md)
+[Live Practice App](https://sixthphysics.co.uk) · [Hugging Face LoRA Model](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) · [Hugging Face GGUF Quants](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF) · [Hugging Face Dataset](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank) · [Model Card](docs/QWEN35_MODEL_CARD.md) · [Benchmark Report](docs/UCAS_AND_BENCHMARK_REPORT.md)
 
 > **Independence & Copyright Notice:** SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IB, AQA, Pearson Edexcel, OCR, Cambridge, WJEC, or NCUK. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution.
 
@@ -16,7 +16,7 @@ SixthPhysics separates **pedagogical authoring** from **exact physical computati
 
 Every verified trace feeds two outputs simultaneously:
 
-1. **Zero-API-key static study app ([sixthphysics.github.io](https://sixthphysics.github.io))** — `7,643` verified Paper 1 MCQs (`4,838`) and Paper 2 multipart structured questions (`2,805`) with deterministic SVGs, KaTeX typography, inline distractor trap callouts, interactive `M1`/`A1` self-marking chips, timed mock exams, printable PDF mock paper maker, and syllabus-specific formula sheets.
+1. **Zero-API-key static study app ([sixthphysics.co.uk](https://sixthphysics.co.uk))** — `7,643` verified Paper 1 MCQs (`4,838`) and Paper 2 multipart structured questions (`2,805`) with deterministic SVGs, KaTeX typography, inline distractor trap callouts, interactive `M1`/`A1` self-marking chips, timed mock exams, printable PDF mock paper maker, and syllabus-specific formula sheets.
 2. **Distilled neuro-symbolic physics model ([LoRA](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) · [GGUF Quants](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF))** — assistant-masked `bf16` LoRA (`r=32, alpha=64`, `58.2M` trainable parameters = `0.61%`, vision tower frozen) trained on contamination-free family-grouped harness traces on Modal `NVIDIA H100 80GB HBM3`, plus merged `Q4_K_M` / `Q6_K` / `Q8_0` GGUF builds for local Ollama and `llama.cpp` inference.
 
 ## Practice Desk Preview
@@ -157,17 +157,17 @@ npm run lint && npm run type-check && npm test
   <a href="https://apicuts.ai">
     <img src="public/apicuts-logo.svg" alt="APIcuts.ai logo" width="24" height="24" align="absmiddle" />
   </a>
-  &nbsp;<strong>We thank <a href="https://apicuts.ai">APIcuts.ai</a> for providing us with a sponsored inference account for free AI grading of long-answer questions on <a href="https://sixthphysics.github.io">sixthphysics.github.io</a>.</strong>
+  &nbsp;<strong>We thank <a href="https://apicuts.ai">APIcuts.ai</a> for providing us with a sponsored inference account for free AI grading of long-answer questions on <a href="https://sixthphysics.co.uk">sixthphysics.co.uk</a>.</strong>
 </p>
 
-Students practising long-answer structured questions or reviewing Timed Mocks on [sixthphysics.github.io](https://sixthphysics.github.io) can auto-grade their written working against the official `M1`/`A1` mark schemes with zero API keys or sign-up required — with instant manual self-marking always available as an offline/quota fallback.
+Students practising long-answer structured questions or reviewing Timed Mocks on [sixthphysics.co.uk](https://sixthphysics.co.uk) can auto-grade their written working against the official `M1`/`A1` mark schemes with zero API keys or sign-up required — with instant manual self-marking always available as an offline/quota fallback.
 
 ## License & Independence Disclaimer
 
 SixthPhysics uses a three-tier licensing model (see [NOTICE.md](NOTICE.md) for full details and required notices):
 
 - **Source code** (TypeScript physics solvers in `lib/visuals/`, SVG renderer, Next.js app, bank pipeline, and verification harness): **[PolyForm Noncommercial License 1.0.0](LICENSE.md)** — free for students, teachers, schools, personal study, and non-commercial research; **no commercial use** (including internal/offline generation for paid EdTech platforms).
-- **Question bank, dataset & rendered SVG diagrams** (`sixthphysics.github.io` and [`d4ydy/sixthphysics-bench-and-bank`](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank)): **[CC BY-NC-SA 4.0](LICENSE-CONTENT.md)** (Attribution-NonCommercial-ShareAlike 4.0 International).
+- **Question bank, dataset & rendered SVG diagrams** (`sixthphysics.co.uk` and [`d4ydy/sixthphysics-bench-and-bank`](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank)): **[CC BY-NC-SA 4.0](LICENSE-CONTENT.md)** (Attribution-NonCommercial-ShareAlike 4.0 International).
 - **Fine-tuned model weights** ([`d4ydy/sixthphysics-qwen3.5-9b-lora`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) & [`d4ydy/sixthphysics-qwen3.5-9b-GGUF`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF)): **Apache-2.0** (matching `Qwen/Qwen3.5-9B`).
 
 Commercial licensing for the solver, SVG engine, or question bank is available on request via [github.com/sixthphysics/sixthphysics](https://github.com/sixthphysics/sixthphysics).

@@ -1493,7 +1493,7 @@ export function ExamPaperSheet({
               </p>
               <p className="mt-0.5 text-[8.5pt] text-[#4B5563]">
                 {draft.paperCode} · Generated with SixthPhysics (
-                sixthphysics.github.io)
+                sixthphysics.co.uk)
               </p>
             </div>
           </div>

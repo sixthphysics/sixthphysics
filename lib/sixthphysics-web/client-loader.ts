@@ -107,7 +107,7 @@ function extractItemsFromChunkPayload(payload: unknown): PublicBankItem[] {
 
 /**
  * Loads `./sixthphysics-data/manifest.json` using relative URLs for GitHub Pages
- * compatibility (`sixthphysics.github.io` root or project subpath), caching in
+ * compatibility (`sixthphysics.co.uk` root or project subpath), caching in
  * memory and falling back cleanly to `SEED_FALLBACK_MANIFEST` when unavailable.
  */
 export async function loadBankManifest(

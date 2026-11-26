@@ -15,8 +15,36 @@ import {
   buildSyllabusJsonLd,
   buildSyllabusMetadata,
 } from '@/lib/sixthphysics-web/seo';
+import {
+  SIXTHPHYSICS_SITE_HOST,
+  normalizeLegacySpSource,
+} from '@/lib/sixthphysics-web/site';
 
 describe('SixthPhysics SEO metadata, routes, and structured data', () => {
+  it('uses sixthphysics.co.uk as the canonical origin everywhere', () => {
+    expect(SIXTHPHYSICS_SITE_URL).toBe('https://sixthphysics.co.uk');
+    expect(SIXTHPHYSICS_SITE_HOST).toBe('sixthphysics.co.uk');
+    const serialized = JSON.stringify([
+      robots(),
+      sitemap(),
+      buildRootJsonLd(),
+      ...SYLLABUS_SEO_LIST.map((cfg) => buildSyllabusJsonLd(cfg.syllabus)),
+      ...SYLLABUS_SEO_LIST.map((cfg) => buildSyllabusMetadata(cfg.syllabus)),
+    ]);
+    expect(serialized).not.toContain('github.io');
+  });
+
+  it('rewrites legacy github.io SVG provenance to the canonical origin', () => {
+    expect(
+      normalizeLegacySpSource(
+        '<svg data-sp-source="https://sixthphysics.github.io" role="img">',
+      ),
+    ).toBe('<svg data-sp-source="https://sixthphysics.co.uk" role="img">');
+    expect(normalizeLegacySpSource("<svg data-sp-source='https://example.org'>")).toBe(
+      "<svg data-sp-source='https://example.org'>",
+    );
+  });
+
   it('emits crawlable robots.txt pointing to the canonical sitemap', () => {
     const result = robots();
     expect(result.sitemap).toBe(`${SIXTHPHYSICS_SITE_URL}/sitemap.xml`);

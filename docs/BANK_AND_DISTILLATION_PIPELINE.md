@@ -8,7 +8,7 @@ This document specifies the deterministic verification, lock-free sharding, stat
 
 Every solver-verified candidate question ingested by the pipeline produces two synchronized artifacts inside an isolated per-worker shard (`dataset/sixthphysics-bank/shards/<shard-id>.jsonl`):
 
-1. **`SixthPhysicsBankItem` (`sixthphysics-bank-item/1.0.0`)** — Compact, self-contained student question package for static deployment on `sixthphysics.github.io` across **IB Physics (SL/HL)**, **UK A-Level Physics (AS/A2)**, and **NCUK IFY Physics**:
+1. **`SixthPhysicsBankItem` (`sixthphysics-bank-item/1.0.0`)** — Compact, self-contained student question package for static deployment on `sixthphysics.co.uk` across **IB Physics (SL/HL)**, **UK A-Level Physics (AS/A2)**, and **NCUK IFY Physics**:
    - Multi-syllabus metadata (`syllabi: Array<{ syllabus, level, topicId, subtopicId? }>`)
    - Student `stem` and deterministic, zero-leakage inline `svgMarkup`
    - Format-specific body:
@@ -142,7 +142,7 @@ npx tsx scripts/bank-generation/compile-bank.ts \
 Compiled outputs under `dataset/sixthphysics-bank/`:
 
 - `shards/gen-*.jsonl` & `shards/gen-*.attempts.jsonl` — 11 lock-free verified domain shards (`3,644` records)
-- `bank/index.json` — Static catalog manifest (`sixthphysics-static-bank-index/1.0.0`) for `sixthphysics.github.io`
+- `bank/index.json` — Static catalog manifest (`sixthphysics-static-bank-index/1.0.0`) for `sixthphysics.co.uk`
 - `bank/all-items.json` — Full sorted `SixthPhysicsBankItem[]` (`3,644` items)
 - `bank/by-syllabus/{ib,alevel,ncuk}.json` & `bank/by-syllabus/<syllabus>/<topic>.json` — Per-syllabus and per-topic lazy-loadable bundles
 - `bank/by-domain/<domain>.json` — Per-domain bundles across all 11 domains

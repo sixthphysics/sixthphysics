@@ -43,6 +43,10 @@ import {
   Step2RetryFeedback,
   VerifiedLiveQuestionPackage,
 } from "./types";
+import {
+  SIXTHPHYSICS_SITE_URL,
+  normalizeLegacySpSource,
+} from "../sixthphysics-web/site";
 
 const SPEC_LEVEL_SYLLABUS_CODES = new Set<string>([
   "gravity-convention-mismatch",
@@ -838,9 +842,9 @@ export function writeGenerationArtifacts(
     const attributedSvg = result.svgMarkup.replace(
       /<svg\b([^>]*)>/i,
       (_openTag, attrs: string) => {
-        let nextAttrs = attrs;
+        let nextAttrs = normalizeLegacySpSource(attrs);
         if (!/\bdata-sp-source=/i.test(nextAttrs)) {
-          nextAttrs += ' data-sp-source="https://sixthphysics.github.io"';
+          nextAttrs += ` data-sp-source="${SIXTHPHYSICS_SITE_URL}"`;
         }
         if (!/\bdata-sp-license=/i.test(nextAttrs)) {
           nextAttrs += ' data-sp-license="CC-BY-NC-SA-4.0"';

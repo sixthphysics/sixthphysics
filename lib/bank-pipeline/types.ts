@@ -111,7 +111,7 @@ export interface BankItemProvenance {
 }
 
 /**
- * Compact, student-ready verified question package for sixthphysics.github.io.
+ * Compact, student-ready verified question package for sixthphysics.co.uk.
  */
 export interface SixthPhysicsBankItem {
   schemaVersion: typeof SIXTHPHYSICS_BANK_ITEM_SCHEMA_VERSION;

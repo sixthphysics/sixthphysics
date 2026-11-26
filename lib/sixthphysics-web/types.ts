@@ -56,7 +56,7 @@ export type QuestionCardMode = "practice" | "mock-live" | "mock-review";
 export type QuestionStatusFilter = "all" | "unseen" | "needs-review" | "saved";
 
 /**
- * Student-facing verified question item served to sixthphysics.github.io.
+ * Student-facing verified question item served to sixthphysics.co.uk.
  * Strips heavy internal solver `verifiedQuantities` and provenance hashes.
  */
 export interface PublicBankItem {

@@ -12,6 +12,10 @@ import { createPortal } from 'react-dom';
 import { ZoomIn, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MathText } from '@/components/sixthphysics/math-text';
+import {
+  SIXTHPHYSICS_SITE_URL,
+  normalizeLegacySpSource,
+} from '@/lib/sixthphysics-web/site';
 
 export interface SvgFigurePlateProps {
   svgMarkup: string;
@@ -1194,12 +1198,12 @@ export function scopeSvgMarkup(svgMarkup: string, scopeKey: string): string {
 
   // Ensure proportional scaling inside responsive max-height containers and stamp CC BY-NC-SA 4.0 provenance
   scoped = scoped.replace(/<svg\b([^>]*)>/i, (_openTag, attrs: string) => {
-    let nextAttrs = attrs;
+    let nextAttrs = normalizeLegacySpSource(attrs);
     if (!/\bpreserveAspectRatio=/i.test(nextAttrs)) {
       nextAttrs += ' preserveAspectRatio="xMidYMid meet"';
     }
     if (!/\bdata-sp-source=/i.test(nextAttrs)) {
-      nextAttrs += ' data-sp-source="https://sixthphysics.github.io"';
+      nextAttrs += ` data-sp-source="${SIXTHPHYSICS_SITE_URL}"`;
     }
     if (!/\bdata-sp-license=/i.test(nextAttrs)) {
       nextAttrs += ' data-sp-license="CC-BY-NC-SA-4.0"';

@@ -7,7 +7,12 @@ import {
 } from '@/lib/constants/syllabi';
 import type { SyllabusId } from '@/lib/sixthphysics-web/types';
 
-export const SIXTHPHYSICS_SITE_URL = 'https://sixthphysics.github.io';
+import { SIXTHPHYSICS_SITE_URL } from '@/lib/sixthphysics-web/site';
+
+export {
+  SIXTHPHYSICS_SITE_HOST,
+  SIXTHPHYSICS_SITE_URL,
+} from '@/lib/sixthphysics-web/site';
 export const SIXTHPHYSICS_SITE_NAME = 'SixthPhysics';
 export const SIXTHPHYSICS_OG_IMAGE_PATH = '/og-image.png';
 
