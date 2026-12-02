@@ -3,17 +3,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  Calendar,
   ChevronRight,
+  Flame,
   Loader2,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { FormulaDrawer } from '@/components/sixthphysics/formula-drawer';
 import { LocalStorageSettingsModal } from '@/components/sixthphysics/local-storage-controls';
 import { MockExamView } from '@/components/sixthphysics/mock-exam-view';
+import { OnboardingModal } from '@/components/sixthphysics/onboarding-modal';
 import { PdfPaperStudio } from '@/components/sixthphysics/pdf-paper-studio';
 import { QuestionCard } from '@/components/sixthphysics/question-card';
+import { StreakModal } from '@/components/sixthphysics/streak-modal';
 import {
   TopNav,
   type ThemeMode,
@@ -31,7 +36,9 @@ import {
 } from '@/lib/sixthphysics-web/seo';
 import {
   IB_HL_ONLY_SUBTOPIC_IDS,
+  applyOnboardingResult,
   clearAllSixthPhysicsStorage,
+  computeGraduationCountdown,
   computeOverallSyllabusMastery,
   computeTopicMasteryStats,
   createDefaultProgressState,
@@ -43,132 +50,33 @@ import {
   loadBankManifest,
   loadProgressState,
   loadQuestionById,
+  parseUrlPracticeState,
   prefetchChunk,
   recordCompletedMock,
   recordQuestionAttempt,
+  resolveDailyStreakStatus,
   saveProgressState,
   saveThemePreference,
   setLastQuestionForSyllabus,
   setLocalStorageDisabled,
+  shouldAutoOpenOnboarding,
+  toLocalCalendarDateKey,
   toggleBookmark,
   updateActiveFilters,
+  updateStudentProfile,
   type MockPaperSession,
+  type OnboardingCompletionInput,
   type PublicBankItem,
   type PublicBankManifest,
   type QuestionAttemptInput,
-  type QuestionDifficulty,
   type QuestionFilterCriteria,
-  type QuestionFormat,
-  type QuestionStatusFilter,
   type StudentProgressState,
+  type StudyFocusPreference,
   type SyllabusId,
 } from '@/lib/sixthphysics-web';
 import { cn } from '@/lib/utils';
 
 const VALID_SYLLABI = new Set<SyllabusId>(['ib', 'alevel', 'ncuk']);
-const VALID_FORMATS = new Set<QuestionFormat | 'all'>([
-  'all',
-  'mcq',
-  'structured',
-]);
-const VALID_DIFFICULTIES = new Set<QuestionDifficulty | 'all'>([
-  'all',
-  'foundation',
-  'standard',
-  'higher',
-]);
-const VALID_STATUSES = new Set<QuestionStatusFilter>([
-  'all',
-  'unseen',
-  'needs-review',
-  'saved',
-]);
-
-interface ParsedUrlState {
-  hasUrlOverrides: boolean;
-  mode?: WorkspaceMode;
-  questionId?: string;
-  filterPatch: Partial<QuestionFilterCriteria>;
-}
-
-function parseUrlQueryState(search: string): ParsedUrlState {
-  const params = new URLSearchParams(search);
-  const filterPatch: Partial<QuestionFilterCriteria> = {};
-  let hasUrlOverrides = false;
-
-  const rawMode = params.get('mode');
-  const mode: WorkspaceMode | undefined =
-    rawMode === 'mock'
-      ? 'mock'
-      : rawMode === 'pdf'
-        ? 'pdf'
-        : rawMode === 'practice'
-          ? 'practice'
-          : undefined;
-  if (mode) {
-    hasUrlOverrides = true;
-  }
-
-  const rawSyllabus = params.get('syllabus') as SyllabusId | null;
-  if (rawSyllabus && VALID_SYLLABI.has(rawSyllabus)) {
-    filterPatch.syllabus = rawSyllabus;
-    filterPatch.level = 'all';
-    filterPatch.topicId = 'all';
-    filterPatch.subtopicId = 'all';
-    hasUrlOverrides = true;
-  }
-
-  const rawLevel = params.get('level');
-  if (rawLevel) {
-    filterPatch.level = rawLevel;
-    hasUrlOverrides = true;
-  }
-
-  const rawTopic = params.get('topic');
-  if (rawTopic) {
-    filterPatch.topicId = rawTopic;
-    hasUrlOverrides = true;
-  }
-
-  const rawSubtopic = params.get('subtopic');
-  if (rawSubtopic) {
-    filterPatch.subtopicId = rawSubtopic;
-    hasUrlOverrides = true;
-  }
-
-  const rawFormat = params.get('format') as QuestionFormat | 'all' | null;
-  if (rawFormat && VALID_FORMATS.has(rawFormat)) {
-    filterPatch.format = rawFormat;
-    hasUrlOverrides = true;
-  }
-
-  const rawDifficulty = params.get('difficulty') as
-    | QuestionDifficulty
-    | 'all'
-    | null;
-  if (rawDifficulty && VALID_DIFFICULTIES.has(rawDifficulty)) {
-    filterPatch.difficulty = rawDifficulty;
-    hasUrlOverrides = true;
-  }
-
-  const rawStatus = params.get('status') as QuestionStatusFilter | null;
-  if (rawStatus && VALID_STATUSES.has(rawStatus)) {
-    filterPatch.status = rawStatus;
-    hasUrlOverrides = true;
-  }
-
-  const rawQuestionId = params.get('q')?.trim() || undefined;
-  if (rawQuestionId) {
-    hasUrlOverrides = true;
-  }
-
-  return {
-    hasUrlOverrides,
-    mode,
-    questionId: rawQuestionId,
-    filterPatch,
-  };
-}
 
 export function SixthPhysicsShell() {
   const initialFallbackQuestions = useMemo(() => getFallbackQuestions(), []);
@@ -190,6 +98,15 @@ export function SixthPhysicsShell() {
 
   const [formulaDrawerOpen, setFormulaDrawerOpen] = useState(false);
   const [storageModalOpen, setStorageModalOpen] = useState(false);
+  const [streakModalOpen, setStreakModalOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onboardingIsEditing, setOnboardingIsEditing] = useState(false);
+  const [onboardingInitialSyllabus, setOnboardingInitialSyllabus] =
+    useState<SyllabusId | null>(null);
+  const [onboardingPreselectedFromLink, setOnboardingPreselectedFromLink] =
+    useState(false);
+  const [onboardingInitialFocus, setOnboardingInitialFocus] =
+    useState<StudyFocusPreference>('mixed');
   const [storageDisabled, setStorageDisabled] = useState(false);
   const [mobileRailOpen, setMobileRailOpen] = useState(false);
   const [hasActiveMockSession, setHasActiveMockSession] = useState(false);
@@ -197,6 +114,10 @@ export function SixthPhysicsShell() {
     useState<MockPaperSession | null>(null);
   const [theme, setTheme] = useState<ThemeMode>('light');
   const [hydrated, setHydrated] = useState(false);
+  const [calendarTick, setCalendarTick] = useState(0);
+
+  const initialUrlModeRef = useRef<WorkspaceMode | null>(null);
+  const lastCalendarKeyRef = useRef<string>('');
 
   const activeFilters = progress.activeFilters;
   const activeSyllabus: SyllabusId = VALID_SYLLABI.has(activeFilters.syllabus)
@@ -208,7 +129,7 @@ export function SixthPhysicsShell() {
     [syllabusSummary]
   );
 
-  // Hydrate localStorage progress, PECR storage opt-out state, theme, URL query state, and full bank manifest
+  // Hydrate localStorage progress, PECR storage opt-out state, theme, URL query state, onboarding, and full bank manifest
   useEffect(() => {
     let cancelled = false;
 
@@ -224,11 +145,13 @@ export function SixthPhysicsShell() {
       setTheme(isDark ? 'dark' : 'light');
     }
 
+    lastCalendarKeyRef.current = toLocalCalendarDateKey();
+
     const storedProgress = loadProgressState();
     const urlState =
       typeof window !== 'undefined'
-        ? parseUrlQueryState(window.location.search)
-        : { hasUrlOverrides: false, filterPatch: {} };
+        ? parseUrlPracticeState(window.location.search)
+        : parseUrlPracticeState('');
 
     const mergedFilters: QuestionFilterCriteria = {
       ...storedProgress.activeFilters,
@@ -241,8 +164,10 @@ export function SixthPhysicsShell() {
 
     setProgress(mergedProgress);
     if (urlState.mode) {
+      initialUrlModeRef.current = urlState.mode;
       setWorkspaceMode(urlState.mode);
     }
+
     if (urlState.questionId) {
       setSelectedQuestionId(urlState.questionId);
     } else {
@@ -255,6 +180,28 @@ export function SixthPhysicsShell() {
       }
     }
 
+    if (urlState.forceOpenOnboarding || shouldAutoOpenOnboarding(mergedProgress)) {
+      const linkFocus: StudyFocusPreference =
+        urlState.mode === 'mock'
+          ? 'mock'
+          : urlState.explicitFormat === 'mcq'
+            ? 'mcq'
+            : urlState.explicitFormat === 'structured'
+              ? 'structured'
+              : mergedProgress.profile.studyFocus ?? 'mixed';
+
+      setOnboardingIsEditing(
+        Boolean(urlState.forceOpenOnboarding && mergedProgress.profile.onboardingCompleted)
+      );
+      setOnboardingInitialSyllabus(
+        urlState.explicitSyllabus ??
+          (urlState.forceOpenOnboarding ? mergedFilters.syllabus : null)
+      );
+      setOnboardingPreselectedFromLink(Boolean(urlState.explicitSyllabus));
+      setOnboardingInitialFocus(linkFocus);
+      setOnboardingOpen(true);
+    }
+
     void loadBankManifest().then((fullManifest) => {
       if (cancelled) return;
       setManifest(fullManifest);
@@ -263,6 +210,36 @@ export function SixthPhysicsShell() {
 
     return () => {
       cancelled = true;
+    };
+  }, []);
+
+  // Keep local calendar day up to date across midnight / focus changes
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const syncLocalDay = () => {
+      const nowKey = toLocalCalendarDateKey();
+      if (nowKey !== lastCalendarKeyRef.current) {
+        lastCalendarKeyRef.current = nowKey;
+        setCalendarTick((t) => t + 1);
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncLocalDay();
+      }
+    };
+
+    window.addEventListener('focus', syncLocalDay);
+    document.addEventListener('visibilitychange', handleVisibility);
+    const interval = window.setInterval(syncLocalDay, 60_000);
+
+    return () => {
+      window.removeEventListener('focus', syncLocalDay);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.clearInterval(interval);
     };
   }, []);
 
@@ -350,7 +327,11 @@ export function SixthPhysicsShell() {
 
   // Sync URL query params cleanly via window.history.replaceState
   useEffect(() => {
-    if (!hydrated || typeof window === 'undefined') {
+    if (
+      !hydrated ||
+      typeof window === 'undefined' ||
+      (onboardingOpen && !onboardingIsEditing)
+    ) {
       return;
     }
 
@@ -394,7 +375,15 @@ export function SixthPhysicsShell() {
     } catch {
       // Ignore replaceState restrictions in sandboxed environments
     }
-  }, [hydrated, activeSyllabus, activeFilters, workspaceMode, effectiveQuestionId]);
+  }, [
+    hydrated,
+    onboardingOpen,
+    onboardingIsEditing,
+    activeSyllabus,
+    activeFilters,
+    workspaceMode,
+    effectiveQuestionId,
+  ]);
 
   const commitProgress = useCallback(
     (updater: (prev: StudentProgressState) => StudentProgressState) => {
@@ -407,10 +396,15 @@ export function SixthPhysicsShell() {
     []
   );
 
-  // Remember current question per syllabus once hydrated
+  // Remember current question per syllabus once hydrated and outside initial onboarding
   const lastSavedQuestionRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!hydrated || !effectiveQuestionId || workspaceMode !== 'practice') {
+    if (
+      !hydrated ||
+      !effectiveQuestionId ||
+      workspaceMode !== 'practice' ||
+      (onboardingOpen && !onboardingIsEditing)
+    ) {
       return;
     }
     const key = `${activeSyllabus}:${effectiveQuestionId}`;
@@ -421,7 +415,15 @@ export function SixthPhysicsShell() {
     commitProgress((prev) =>
       setLastQuestionForSyllabus(prev, activeSyllabus, effectiveQuestionId)
     );
-  }, [hydrated, activeSyllabus, effectiveQuestionId, workspaceMode, commitProgress]);
+  }, [
+    hydrated,
+    onboardingOpen,
+    onboardingIsEditing,
+    activeSyllabus,
+    effectiveQuestionId,
+    workspaceMode,
+    commitProgress,
+  ]);
 
   const topicMastery = useMemo(
     () =>
@@ -440,6 +442,38 @@ export function SixthPhysicsShell() {
     [activeSyllabus, manifest.items, progress]
   );
 
+  const streakStatus = useMemo(() => {
+    void calendarTick;
+    return resolveDailyStreakStatus(
+      progress.streak,
+      progress.attempts,
+      progress.profile.dailyGoalQuestions,
+      new Date(),
+      'local'
+    );
+  }, [
+    progress.streak,
+    progress.attempts,
+    progress.profile.dailyGoalQuestions,
+    calendarTick,
+  ]);
+
+  const graduationCountdown = useMemo(() => {
+    void calendarTick;
+    if (progress.profile.graduationDatePreference === 'prefer-not-to-say') {
+      return null;
+    }
+    return computeGraduationCountdown(
+      progress.profile.graduationDate,
+      new Date(),
+      'local'
+    );
+  }, [
+    progress.profile.graduationDate,
+    progress.profile.graduationDatePreference,
+    calendarTick,
+  ]);
+
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => {
       const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
@@ -455,10 +489,17 @@ export function SixthPhysicsShell() {
     setLocalStorageDisabled(nextDisabled);
     setStorageDisabled(nextDisabled);
     if (nextDisabled) {
-      setProgress((prev) => ({
-        ...createDefaultProgressState(),
-        activeFilters: prev.activeFilters,
-      }));
+      setProgress((prev) => {
+        const fresh = createDefaultProgressState();
+        return {
+          ...fresh,
+          activeFilters: prev.activeFilters,
+          profile: {
+            ...fresh.profile,
+            onboardingCompleted: prev.profile.onboardingCompleted,
+          },
+        };
+      });
     } else {
       setProgress((prev) => {
         saveProgressState(prev);
@@ -470,10 +511,17 @@ export function SixthPhysicsShell() {
 
   const handleClearAllSavedData = useCallback(() => {
     clearAllSixthPhysicsStorage();
-    setProgress((prev) => ({
-      ...createDefaultProgressState(),
-      activeFilters: prev.activeFilters,
-    }));
+    setProgress((prev) => {
+      const fresh = createDefaultProgressState();
+      return {
+        ...fresh,
+        activeFilters: prev.activeFilters,
+        profile: {
+          ...fresh.profile,
+          onboardingCompleted: prev.profile.onboardingCompleted,
+        },
+      };
+    });
   }, []);
 
   const handleSelectSyllabus = useCallback(
@@ -481,20 +529,114 @@ export function SixthPhysicsShell() {
       if (nextSyllabus === activeSyllabus) {
         return;
       }
-      commitProgress((prev) => {
-        const remembered = prev.lastQuestionIdBySyllabus[nextSyllabus] ?? null;
-        setSelectedQuestionId(remembered);
-        return updateActiveFilters(prev, {
+      const remembered = progress.lastQuestionIdBySyllabus[nextSyllabus] ?? null;
+      setSelectedQuestionId(remembered);
+      commitProgress((prev) =>
+        updateActiveFilters(prev, {
           syllabus: nextSyllabus,
           level: 'all',
           topicId: 'all',
           subtopicId: 'all',
           searchQuery: '',
+        })
+      );
+    },
+    [activeSyllabus, progress.lastQuestionIdBySyllabus, commitProgress]
+  );
+
+  const handlePreviewOnboardingSyllabus = useCallback(
+    (nextSyllabus: SyllabusId, nextLevel: string) => {
+      setProgress((prev) => {
+        const syllabusChanged = prev.activeFilters.syllabus !== nextSyllabus;
+        return updateActiveFilters(prev, {
+          syllabus: nextSyllabus,
+          level: nextLevel,
+          ...(syllabusChanged
+            ? {
+                topicId: 'all',
+                subtopicId: 'all',
+                searchQuery: '',
+              }
+            : {}),
         });
       });
     },
-    [activeSyllabus, commitProgress]
+    []
   );
+
+  const handleOnboardingComplete = useCallback(
+    (result: OnboardingCompletionInput) => {
+      const targetRemembered =
+        progress.lastQuestionIdBySyllabus[result.syllabus] ?? null;
+      const syllabusChanged = activeSyllabus !== result.syllabus;
+      if (syllabusChanged) {
+        setSelectedQuestionId(targetRemembered);
+      }
+
+      const { nextProgress, targetWorkspaceMode } = applyOnboardingResult(
+        progress,
+        result
+      );
+      setProgress(nextProgress);
+      saveProgressState(nextProgress);
+
+      if (
+        !onboardingIsEditing &&
+        initialUrlModeRef.current === 'pdf' &&
+        result.studyFocus === 'mixed'
+      ) {
+        setWorkspaceMode('pdf');
+      } else if (onboardingIsEditing && workspaceMode === 'pdf' && result.studyFocus === 'mixed') {
+        setWorkspaceMode('pdf');
+      } else {
+        setWorkspaceMode(targetWorkspaceMode);
+      }
+
+      setOnboardingOpen(false);
+      setOnboardingIsEditing(false);
+    },
+    [progress, activeSyllabus, onboardingIsEditing, workspaceMode]
+  );
+
+  const handleOnboardingSkipOrClose = useCallback(() => {
+    if (onboardingIsEditing) {
+      setOnboardingOpen(false);
+      setOnboardingIsEditing(false);
+      return;
+    }
+
+    commitProgress((prev) =>
+      updateStudentProfile(prev, {
+        onboardingCompleted: true,
+        onboardingCompletedAt: new Date().toISOString(),
+        preferredSyllabus: prev.activeFilters.syllabus,
+        preferredLevel: prev.activeFilters.level ?? 'all',
+        graduationDate: prev.profile.graduationDate ?? null,
+        graduationDatePreference:
+          prev.profile.graduationDatePreference ?? 'prefer-not-to-say',
+      })
+    );
+    setOnboardingOpen(false);
+    setOnboardingIsEditing(false);
+  }, [onboardingIsEditing, commitProgress]);
+
+  const handleOpenEditPreferences = useCallback(() => {
+    setStreakModalOpen(false);
+    setOnboardingIsEditing(true);
+    setOnboardingInitialSyllabus(activeSyllabus);
+    setOnboardingPreselectedFromLink(false);
+    setOnboardingInitialFocus(
+      progress.profile.studyFocus ??
+        (workspaceMode === 'mock'
+          ? 'mock'
+          : activeFilters.format === 'mcq'
+            ? 'mcq'
+            : activeFilters.format === 'structured'
+              ? 'structured'
+              : 'mixed')
+    );
+    setOnboardingOpen(true);
+  }, [activeSyllabus, activeFilters.format, progress.profile.studyFocus, workspaceMode]);
 
   const handleSelectLevel = useCallback(
     (nextLevel: string) => {
@@ -592,14 +734,18 @@ export function SixthPhysicsShell() {
 
   const handleRecordAttempt = useCallback(
     (attempt: QuestionAttemptInput) => {
-      commitProgress((prev) => recordQuestionAttempt(prev, attempt));
+      commitProgress((prev) =>
+        recordQuestionAttempt(prev, attempt, new Date(), 'local')
+      );
     },
     [commitProgress]
   );
 
   const handleCompleteMock = useCallback(
     (attempts: QuestionAttemptInput[]) => {
-      commitProgress((prev) => recordCompletedMock(prev, attempts));
+      commitProgress((prev) =>
+        recordCompletedMock(prev, attempts, new Date(), 'local')
+      );
     },
     [commitProgress]
   );
@@ -693,13 +839,17 @@ export function SixthPhysicsShell() {
         workspaceMode={workspaceMode}
         totalBankItems={manifest.totalItems}
         overallMastery={overallMastery}
-        streakDays={progress.streak.currentDays}
+        streakDays={streakStatus.effectiveCurrentDays}
+        practicedToday={streakStatus.practicedToday}
+        todayQuestionsCount={streakStatus.todayQuestionsCount}
+        dailyGoalQuestions={streakStatus.dailyGoalQuestions}
         hasActiveMockSession={hasActiveMockSession}
         theme={theme}
         onSelectSyllabus={handleSelectSyllabus}
         onSelectLevel={handleSelectLevel}
         onSelectWorkspaceMode={setWorkspaceMode}
         onOpenFormulaDrawer={() => setFormulaDrawerOpen(true)}
+        onOpenStreakModal={() => setStreakModalOpen(true)}
         onToggleTheme={handleToggleTheme}
       />
 
@@ -707,6 +857,64 @@ export function SixthPhysicsShell() {
         id="main-content"
         className="mx-auto max-w-[1400px] px-3 py-3.5 sm:px-5 sm:py-5"
       >
+        {hydrated && !onboardingOpen && !hasActiveMockSession && (
+          <div
+            data-testid="personalized-study-strip"
+            className="mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[var(--sp-border)] bg-[var(--sp-surface)] px-3.5 py-2 shadow-[0_2px_0_var(--sp-lip)]"
+          >
+            <button
+              type="button"
+              data-testid="study-plan-strip-button"
+              onClick={() => setStreakModalOpen(true)}
+              className="flex min-w-0 flex-wrap items-center gap-2 text-left cursor-pointer"
+            >
+              <span
+                className={cn(
+                  'sp-chip tabular-nums',
+                  streakStatus.dailyGoalMet
+                    ? 'sp-chip--success'
+                    : streakStatus.practicedToday || streakStatus.isAtRisk
+                      ? 'sp-chip--warn'
+                      : 'sp-chip--accent'
+                )}
+              >
+                <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                {streakStatus.effectiveCurrentDays > 0
+                  ? `${streakStatus.effectiveCurrentDays}-day streak`
+                  : 'Start streak'}
+              </span>
+
+              <span className="text-[13px] font-bold tabular-nums text-[var(--sp-ink)]">
+                {streakStatus.todayQuestionsCount}/
+                {streakStatus.dailyGoalQuestions} today
+              </span>
+
+              {graduationCountdown && (
+                <span
+                  data-testid="study-strip-countdown"
+                  className="sp-chip text-[12px] tabular-nums"
+                >
+                  <Calendar
+                    className="h-3 w-3 text-[var(--sp-accent)]"
+                    aria-hidden="true"
+                  />
+                  {graduationCountdown.formattedDate} ·{' '}
+                  {graduationCountdown.badgeText}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              data-testid="open-onboarding-button"
+              onClick={handleOpenEditPreferences}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1 text-[12.5px] font-bold text-[var(--sp-muted)] transition-colors hover:bg-[var(--sp-surface-subtle)] hover:text-[var(--sp-ink)]"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Personalise</span>
+            </button>
+          </div>
+        )}
         {workspaceMode === 'pdf' ? (
           <PdfPaperStudio
             manifest={manifest}
@@ -927,7 +1135,11 @@ export function SixthPhysicsShell() {
                       canNavigate ? handlePreviousQuestion : undefined
                     }
                     enableKeyboardShortcuts={
-                      !formulaDrawerOpen && !storageModalOpen && !mobileRailOpen
+                      !formulaDrawerOpen &&
+                      !storageModalOpen &&
+                      !mobileRailOpen &&
+                      !onboardingOpen &&
+                      !streakModalOpen
                     }
                   />
                 </div>
@@ -944,6 +1156,38 @@ export function SixthPhysicsShell() {
           </div>
         )}
       </main>
+
+      <OnboardingModal
+        open={onboardingOpen}
+        isEditing={onboardingIsEditing}
+        initialSyllabus={onboardingInitialSyllabus}
+        preselectedFromLink={onboardingPreselectedFromLink}
+        initialLevel={activeFilters.level ?? 'all'}
+        initialGraduationDate={progress.profile.graduationDate}
+        initialGraduationPreference={progress.profile.graduationDatePreference}
+        initialDailyGoal={progress.profile.dailyGoalQuestions}
+        initialStudyFocus={onboardingInitialFocus}
+        manifestSyllabi={manifest.syllabi}
+        storageDisabled={storageDisabled}
+        onPreviewSyllabus={
+          onboardingIsEditing ? undefined : handlePreviewOnboardingSyllabus
+        }
+        onComplete={handleOnboardingComplete}
+        onSkipOrClose={handleOnboardingSkipOrClose}
+      />
+
+      <StreakModal
+        open={streakModalOpen}
+        onClose={() => setStreakModalOpen(false)}
+        onEditPreferences={handleOpenEditPreferences}
+        activeSyllabus={activeSyllabus}
+        activeLevel={activeFilters.level ?? 'all'}
+        streakStatus={streakStatus}
+        profile={progress.profile}
+        overallMastery={overallMastery}
+        completedMockCount={progress.completedMockCount}
+        storageDisabled={storageDisabled}
+      />
 
       <FormulaDrawer
         open={formulaDrawerOpen}

@@ -15,12 +15,16 @@ export interface TopNavProps {
   totalBankItems: number;
   overallMastery?: TopicMasteryStat;
   streakDays?: number;
+  practicedToday?: boolean;
+  todayQuestionsCount?: number;
+  dailyGoalQuestions?: number;
   hasActiveMockSession?: boolean;
   theme: ThemeMode;
   onSelectSyllabus: (syllabus: SyllabusId) => void;
   onSelectLevel: (level: string) => void;
   onSelectWorkspaceMode: (mode: WorkspaceMode) => void;
   onOpenFormulaDrawer: () => void;
+  onOpenStreakModal?: () => void;
   onToggleTheme: () => void;
 }
 
@@ -79,12 +83,16 @@ export function TopNav({
   totalBankItems,
   overallMastery,
   streakDays = 0,
+  practicedToday = false,
+  todayQuestionsCount = 0,
+  dailyGoalQuestions = 5,
   hasActiveMockSession = false,
   theme,
   onSelectSyllabus,
   onSelectLevel,
   onSelectWorkspaceMode,
   onOpenFormulaDrawer,
+  onOpenStreakModal,
   onToggleTheme,
 }: TopNavProps) {
   const levelOptions = LEVEL_OPTIONS_BY_SYLLABUS[activeSyllabus];
@@ -257,14 +265,22 @@ export function TopNav({
             </button>
           </div>
 
-          <div
+          <button
+            type="button"
             data-testid="mastery-streak-pill"
+            onClick={onOpenStreakModal}
+            aria-label={`Study streak: ${streakDays} ${streakDays === 1 ? 'day' : 'days'}, ${todayQuestionsCount} of ${dailyGoalQuestions} today, ${masteryPct}% mastered. Open study streak and plan`}
             title={
               attemptedCount > 0
-                ? `${overallMastery?.masteredCount ?? 0} mastered across ${attemptedCount} attempted questions`
-                : 'Answer questions to build syllabus mastery and a daily streak'
+                ? `${streakDays}-day streak (${todayQuestionsCount}/${dailyGoalQuestions} today) · ${overallMastery?.masteredCount ?? 0} mastered across ${attemptedCount} attempted`
+                : 'Open study streak, daily goal & personalised study plan'
             }
-            className="hidden h-9 items-center gap-3 rounded-xl border-2 border-[var(--sp-border)] bg-[var(--sp-raised)] px-3 text-[13.5px] font-extrabold tabular-nums shadow-[0_2px_0_var(--sp-lip)] md:inline-flex"
+            className={cn(
+              'sp-key sp-key--sm inline-flex h-9 items-center gap-2 rounded-xl px-2.5 text-[13px] font-extrabold tabular-nums md:gap-3 md:px-3 md:text-[13.5px]',
+              practicedToday
+                ? 'border-amber-400/70 bg-amber-50/80 dark:border-amber-500/50 dark:bg-amber-950/35'
+                : 'sp-key--neutral'
+            )}
           >
             <span
               className={cn(
@@ -276,18 +292,18 @@ export function TopNav({
             >
               <Zap
                 className="h-4 w-4"
-                fill={streakDays > 0 ? 'currentColor' : 'none'}
+                fill={practicedToday && streakDays > 0 ? 'currentColor' : 'none'}
                 aria-hidden="true"
               />
               {streakDays}
               <span className="sr-only">day streak</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-[var(--sp-accent-ink)] dark:text-[var(--sp-accent-ink)]">
+            <span className="hidden items-center gap-1 text-[var(--sp-accent-ink)] md:inline-flex">
               <Target className="h-4 w-4" aria-hidden="true" />
               {masteryPct}%
               <span className="sr-only">mastered</span>
             </span>
-          </div>
+          </button>
 
           <button
             type="button"

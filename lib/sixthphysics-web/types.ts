@@ -217,6 +217,25 @@ export interface QuestionAttemptInput {
   partNotes?: Record<string, string>;
 }
 
+export type StreakCalendarMode = "utc" | "local";
+
+export type OnboardingGraduationPreference = "date" | "prefer-not-to-say";
+
+export type StudyFocusPreference = "mixed" | "mcq" | "structured" | "mock";
+
+export interface StudentProfilePreferences {
+  onboardingCompleted: boolean;
+  onboardingCompletedAt?: string;
+  preferredSyllabus?: SyllabusId;
+  preferredLevel?: string;
+  /** Validated YYYY-MM-DD graduation or final exam date, or null when unset / prefer not to say */
+  graduationDate: string | null;
+  graduationDatePreference: OnboardingGraduationPreference | null;
+  /** Target number of distinct questions practiced per local calendar day */
+  dailyGoalQuestions: number;
+  studyFocus?: StudyFocusPreference;
+}
+
 export interface DailyStreakState {
   currentDays: number;
   longestDays: number;
@@ -224,11 +243,35 @@ export interface DailyStreakState {
   activeDates: string[];
 }
 
+export interface StreakActivityDay {
+  dateKey: string;
+  shortLabel: string;
+  dayNumber: number;
+  isActive: boolean;
+  isToday: boolean;
+}
+
+export interface ResolvedDailyStreak {
+  /** Active streak accounting for whether yesterday/today was missed (0 when lapsed) */
+  effectiveCurrentDays: number;
+  longestDays: number;
+  lastActiveDate: string | null;
+  practicedToday: boolean;
+  /** True when user has an active streak from yesterday and hasn't practised today yet */
+  isAtRisk: boolean;
+  todayQuestionsCount: number;
+  dailyGoalQuestions: number;
+  dailyGoalMet: boolean;
+  activeDates: string[];
+  recentDays: StreakActivityDay[];
+}
+
 export interface StudentProgressState {
   schemaVersion: typeof STUDENT_PROGRESS_STORAGE_KEY;
   attempts: Record<string, QuestionAttemptRecord>;
   bookmarkedIds: string[];
   streak: DailyStreakState;
+  profile: StudentProfilePreferences;
   activeFilters: QuestionFilterCriteria;
   lastQuestionIdBySyllabus: Partial<Record<SyllabusId, string>>;
   completedMockCount: number;

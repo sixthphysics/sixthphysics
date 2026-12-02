@@ -3,26 +3,55 @@ import {
   STUDENT_PROGRESS_STORAGE_KEY,
   THEME_STORAGE_KEY,
   type DailyStreakState,
+  type OnboardingGraduationPreference,
   type PublicQuestionIndexRow,
   type PublicTopicSummary,
   type QuestionAttemptInput,
   type QuestionAttemptRecord,
   type QuestionFilterCriteria,
+  type ResolvedDailyStreak,
+  type StreakActivityDay,
+  type StreakCalendarMode,
+  type StudentProfilePreferences,
   type StudentProgressState,
+  type StudyFocusPreference,
   type SyllabusId,
   type TopicMasteryStat,
 } from "./types";
 
 const STRUCTURED_MASTERY_THRESHOLD = 0.7;
+export const DEFAULT_DAILY_GOAL_QUESTIONS = 5;
+const MAX_STREAK_HISTORY_DAYS = 90;
+const WEEKDAY_SHORT_LABELS = [
+  "Sun",
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+] as const;
 
-export function toCalendarDateKey(date: Date = new Date()): string {
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(date.getUTCDate()).padStart(2, "0");
+export function toCalendarDateKey(
+  date: Date = new Date(),
+  calendar: StreakCalendarMode = "utc",
+): string {
+  const year =
+    calendar === "local" ? date.getFullYear() : date.getUTCFullYear();
+  const month = String(
+    (calendar === "local" ? date.getMonth() : date.getUTCMonth()) + 1,
+  ).padStart(2, "0");
+  const day = String(
+    calendar === "local" ? date.getDate() : date.getUTCDate(),
+  ).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
-function diffCalendarDays(earlierKey: string, laterKey: string): number {
+export function toLocalCalendarDateKey(date: Date = new Date()): string {
+  return toCalendarDateKey(date, "local");
+}
+
+export function diffCalendarDays(earlierKey: string, laterKey: string): number {
   const earlierMs = Date.parse(`${earlierKey}T00:00:00Z`);
   const laterMs = Date.parse(`${laterKey}T00:00:00Z`);
   if (!Number.isFinite(earlierMs) || !Number.isFinite(laterMs)) {
@@ -31,31 +60,117 @@ function diffCalendarDays(earlierKey: string, laterKey: string): number {
   return Math.round((laterMs - earlierMs) / 86_400_000);
 }
 
+export function shiftCalendarDateKey(
+  dateKey: string,
+  deltaDays: number,
+): string {
+  const baseMs = Date.parse(`${dateKey}T00:00:00Z`);
+  if (!Number.isFinite(baseMs)) {
+    return dateKey;
+  }
+  const shifted = new Date(baseMs + deltaDays * 86_400_000);
+  return toCalendarDateKey(shifted, "utc");
+}
+
+export function normalizeGraduationDateInput(
+  raw: string | null | undefined,
+): string | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  let candidate = trimmed;
+  if (/^\d{4}-\d{2}$/.test(trimmed)) {
+    candidate = `${trimmed}-15`;
+  }
+  const match = candidate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) {
+    return null;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 2000 || year > 2100 || month < 1 || month > 12 || day < 1) {
+    return null;
+  }
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() + 1 !== month ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return candidate;
+}
+
+export function clampDailyGoalQuestions(raw: unknown): number {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) {
+    return DEFAULT_DAILY_GOAL_QUESTIONS;
+  }
+  return Math.min(50, Math.max(1, Math.round(raw)));
+}
+
+export function createDefaultProfilePreferences(): StudentProfilePreferences {
+  return {
+    onboardingCompleted: false,
+    graduationDate: null,
+    graduationDatePreference: null,
+    dailyGoalQuestions: DEFAULT_DAILY_GOAL_QUESTIONS,
+  };
+}
+
+function normalizeActiveDatesList(dates: readonly string[]): string[] {
+  const valid = dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  return [...new Set(valid)].sort().slice(-MAX_STREAK_HISTORY_DAYS);
+}
+
 export function advanceDailyStreak(
   streak: DailyStreakState,
   now: Date = new Date(),
+  calendar: StreakCalendarMode = "utc",
 ): DailyStreakState {
-  const todayKey = toCalendarDateKey(now);
+  const todayKey = toCalendarDateKey(now, calendar);
+  const existingDates = normalizeActiveDatesList(streak.activeDates);
 
   if (streak.lastActiveDate === todayKey) {
-    return streak;
+    const safeCurrent = Math.max(1, streak.currentDays);
+    const safeLongest = Math.max(streak.longestDays, safeCurrent);
+    const hasToday = existingDates.includes(todayKey);
+    if (
+      safeCurrent === streak.currentDays &&
+      safeLongest === streak.longestDays &&
+      hasToday
+    ) {
+      return streak;
+    }
+    return {
+      currentDays: safeCurrent,
+      longestDays: safeLongest,
+      lastActiveDate: todayKey,
+      activeDates: hasToday
+        ? existingDates
+        : normalizeActiveDatesList([...existingDates, todayKey]),
+    };
   }
 
   let nextCurrent = 1;
   if (streak.lastActiveDate) {
     const gap = diffCalendarDays(streak.lastActiveDate, todayKey);
     if (gap === 1) {
-      nextCurrent = streak.currentDays + 1;
+      nextCurrent = Math.max(0, streak.currentDays) + 1;
     } else if (gap < 0) {
-      // Clock skew: preserve streak without resetting
+      // Clock skew or local/UTC boundary overlap: preserve streak without resetting
       nextCurrent = Math.max(1, streak.currentDays);
     }
   }
 
   const nextLongest = Math.max(streak.longestDays, nextCurrent);
-  const nextDates = streak.activeDates.includes(todayKey)
-    ? streak.activeDates
-    : [...streak.activeDates.slice(-59), todayKey];
+  const nextDates = normalizeActiveDatesList([...existingDates, todayKey]);
 
   return {
     currentDays: nextCurrent,
@@ -63,6 +178,131 @@ export function advanceDailyStreak(
     lastActiveDate: todayKey,
     activeDates: nextDates,
   };
+}
+
+function isEngagedAttemptRecord(record: QuestionAttemptRecord): boolean {
+  return (
+    record.format !== "mcq" ||
+    typeof record.selectedOptionIndex === "number" ||
+    record.earnedMarks > 0
+  );
+}
+
+export function countPracticedQuestionsOnDate(
+  attempts: Readonly<Record<string, QuestionAttemptRecord>>,
+  dateKey: string,
+  calendar: StreakCalendarMode = "local",
+): number {
+  let count = 0;
+  for (const record of Object.values(attempts)) {
+    if (!record || typeof record.updatedAt !== "string") {
+      continue;
+    }
+    if (!isEngagedAttemptRecord(record)) {
+      continue;
+    }
+    const parsed = new Date(record.updatedAt);
+    if (Number.isNaN(parsed.getTime())) {
+      continue;
+    }
+    if (toCalendarDateKey(parsed, calendar) === dateKey) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+export function resolveDailyStreakStatus(
+  streak: DailyStreakState,
+  attempts: Readonly<Record<string, QuestionAttemptRecord>> = {},
+  dailyGoalQuestions: number = DEFAULT_DAILY_GOAL_QUESTIONS,
+  now: Date = new Date(),
+  calendar: StreakCalendarMode = "local",
+  windowDays: number = 7,
+): ResolvedDailyStreak {
+  const todayKey = toCalendarDateKey(now, calendar);
+  const safeGoal = clampDailyGoalQuestions(dailyGoalQuestions);
+  const todayQuestionsCount = countPracticedQuestionsOnDate(
+    attempts,
+    todayKey,
+    calendar,
+  );
+  const activeDates = normalizeActiveDatesList(streak.activeDates);
+  const activeSet = new Set(activeDates);
+
+  let effectiveCurrentDays = 0;
+  let practicedToday = false;
+
+  if (streak.lastActiveDate) {
+    const gap = diffCalendarDays(streak.lastActiveDate, todayKey);
+    if (gap === 0) {
+      effectiveCurrentDays = Math.max(1, streak.currentDays);
+      practicedToday = true;
+    } else if (gap === 1) {
+      effectiveCurrentDays = Math.max(0, streak.currentDays);
+      practicedToday = false;
+    } else if (gap < 0) {
+      effectiveCurrentDays = Math.max(0, streak.currentDays);
+      practicedToday = todayQuestionsCount > 0;
+    } else {
+      effectiveCurrentDays = 0;
+      practicedToday = false;
+    }
+  }
+
+  if (todayQuestionsCount > 0 && effectiveCurrentDays === 0) {
+    effectiveCurrentDays = 1;
+    practicedToday = true;
+  }
+
+  if (practicedToday) {
+    activeSet.add(todayKey);
+  }
+
+  const normalizedRecentCount = Math.max(1, Math.min(30, windowDays));
+  const recentDays: StreakActivityDay[] = [];
+  for (let offset = normalizedRecentCount - 1; offset >= 0; offset -= 1) {
+    const key = shiftCalendarDateKey(todayKey, -offset);
+    const utcDate = new Date(`${key}T00:00:00Z`);
+    const weekday = WEEKDAY_SHORT_LABELS[utcDate.getUTCDay()] ?? "";
+    const dayNumber = utcDate.getUTCDate();
+    recentDays.push({
+      dateKey: key,
+      shortLabel: weekday,
+      dayNumber,
+      isActive: activeSet.has(key),
+      isToday: offset === 0,
+    });
+  }
+
+  const longestDays = Math.max(streak.longestDays, effectiveCurrentDays);
+
+  return {
+    effectiveCurrentDays,
+    longestDays,
+    lastActiveDate: streak.lastActiveDate,
+    practicedToday,
+    isAtRisk: !practicedToday && effectiveCurrentDays > 0,
+    todayQuestionsCount,
+    dailyGoalQuestions: safeGoal,
+    dailyGoalMet: todayQuestionsCount >= safeGoal,
+    activeDates: [...activeSet].sort().slice(-MAX_STREAK_HISTORY_DAYS),
+    recentDays,
+  };
+}
+
+export function hasPriorStudyActivity(
+  state: Pick<
+    StudentProgressState,
+    "attempts" | "bookmarkedIds" | "completedMockCount" | "streak"
+  >,
+): boolean {
+  return (
+    Object.keys(state.attempts).length > 0 ||
+    state.bookmarkedIds.length > 0 ||
+    state.completedMockCount > 0 ||
+    state.streak.lastActiveDate !== null
+  );
 }
 
 export function createDefaultProgressState(
@@ -78,6 +318,7 @@ export function createDefaultProgressState(
       lastActiveDate: null,
       activeDates: [],
     },
+    profile: createDefaultProfilePreferences(),
     activeFilters: {
       syllabus: "ib",
       level: "all",
@@ -104,6 +345,69 @@ function resolveBrowserStorage(customStorage?: Storage | null): Storage | null {
   } catch {
     return null;
   }
+}
+
+const VALID_SYLLABUS_IDS = new Set<SyllabusId>(["ib", "alevel", "ncuk"]);
+const VALID_STUDY_FOCUSES = new Set<StudyFocusPreference>([
+  "mixed",
+  "mcq",
+  "structured",
+  "mock",
+]);
+
+function sanitizeProfilePreferences(
+  rawProfile: unknown,
+  hasActivity: boolean,
+): StudentProfilePreferences {
+  const defaults = createDefaultProfilePreferences();
+  if (!rawProfile || typeof rawProfile !== "object") {
+    return hasActivity
+      ? { ...defaults, onboardingCompleted: true }
+      : defaults;
+  }
+
+  const candidate = rawProfile as Partial<StudentProfilePreferences>;
+  const normalizedGradDate = normalizeGraduationDateInput(
+    candidate.graduationDate,
+  );
+  const gradPref: OnboardingGraduationPreference | null =
+    candidate.graduationDatePreference === "prefer-not-to-say"
+      ? "prefer-not-to-say"
+      : normalizedGradDate
+        ? "date"
+        : candidate.graduationDatePreference === "date"
+          ? null
+          : null;
+
+  const preferredSyllabus =
+    candidate.preferredSyllabus &&
+    VALID_SYLLABUS_IDS.has(candidate.preferredSyllabus)
+      ? candidate.preferredSyllabus
+      : undefined;
+
+  const studyFocus =
+    candidate.studyFocus && VALID_STUDY_FOCUSES.has(candidate.studyFocus)
+      ? candidate.studyFocus
+      : undefined;
+
+  return {
+    onboardingCompleted:
+      typeof candidate.onboardingCompleted === "boolean"
+        ? candidate.onboardingCompleted
+        : hasActivity,
+    ...(typeof candidate.onboardingCompletedAt === "string"
+      ? { onboardingCompletedAt: candidate.onboardingCompletedAt }
+      : {}),
+    ...(preferredSyllabus ? { preferredSyllabus } : {}),
+    ...(typeof candidate.preferredLevel === "string" &&
+    candidate.preferredLevel.trim().length > 0
+      ? { preferredLevel: candidate.preferredLevel.trim() }
+      : {}),
+    graduationDate: gradPref === "prefer-not-to-say" ? null : normalizedGradDate,
+    graduationDatePreference: gradPref,
+    dailyGoalQuestions: clampDailyGoalQuestions(candidate.dailyGoalQuestions),
+    ...(studyFocus ? { studyFocus } : {}),
+  };
 }
 
 function sanitizeLoadedProgress(raw: unknown): StudentProgressState {
@@ -140,8 +444,10 @@ function sanitizeLoadedProgress(raw: unknown): StudentProgressState {
               ? candidate.streak.lastActiveDate
               : null,
           activeDates: Array.isArray(candidate.streak.activeDates)
-            ? candidate.streak.activeDates.filter(
-                (d): d is string => typeof d === "string",
+            ? normalizeActiveDatesList(
+                candidate.streak.activeDates.filter(
+                  (d): d is string => typeof d === "string",
+                ),
               )
             : [],
         }
@@ -161,17 +467,28 @@ function sanitizeLoadedProgress(raw: unknown): StudentProgressState {
       ? { ...candidate.lastQuestionIdBySyllabus }
       : {};
 
+  const completedMockCount =
+    typeof candidate.completedMockCount === "number"
+      ? Math.max(0, candidate.completedMockCount)
+      : 0;
+
+  const hasActivity = hasPriorStudyActivity({
+    attempts,
+    bookmarkedIds,
+    completedMockCount,
+    streak,
+  });
+  const profile = sanitizeProfilePreferences(candidate.profile, hasActivity);
+
   return {
     schemaVersion: STUDENT_PROGRESS_STORAGE_KEY,
     attempts,
     bookmarkedIds: [...new Set(bookmarkedIds)],
     streak,
+    profile,
     activeFilters,
     lastQuestionIdBySyllabus,
-    completedMockCount:
-      typeof candidate.completedMockCount === "number"
-        ? Math.max(0, candidate.completedMockCount)
-        : 0,
+    completedMockCount,
     updatedAt:
       typeof candidate.updatedAt === "string"
         ? candidate.updatedAt
@@ -393,6 +710,7 @@ export function recordQuestionAttempt(
   state: StudentProgressState,
   input: QuestionAttemptInput,
   now: Date = new Date(),
+  calendar: StreakCalendarMode = "utc",
 ): StudentProgressState {
   const nowIso = now.toISOString();
   const nextRecord = buildAttemptRecord(
@@ -407,7 +725,7 @@ export function recordQuestionAttempt(
       ...state.attempts,
       [input.questionId]: nextRecord,
     },
-    streak: advanceDailyStreak(state.streak, now),
+    streak: advanceDailyStreak(state.streak, now, calendar),
     updatedAt: nowIso,
   };
 }
@@ -451,6 +769,27 @@ export function updateActiveFilters(
   };
 }
 
+export function updateStudentProfile(
+  state: StudentProgressState,
+  patch: Partial<StudentProfilePreferences>,
+  now: Date = new Date(),
+): StudentProgressState {
+  const hasActivity = hasPriorStudyActivity(state);
+  const merged = sanitizeProfilePreferences(
+    {
+      ...state.profile,
+      ...patch,
+    },
+    hasActivity,
+  );
+
+  return {
+    ...state,
+    profile: merged,
+    updatedAt: now.toISOString(),
+  };
+}
+
 export function setLastQuestionForSyllabus(
   state: StudentProgressState,
   syllabus: SyllabusId,
@@ -471,23 +810,30 @@ export function recordCompletedMock(
   state: StudentProgressState,
   attempts: readonly QuestionAttemptInput[],
   now: Date = new Date(),
+  calendar: StreakCalendarMode = "utc",
 ): StudentProgressState {
   const nowIso = now.toISOString();
   const nextAttempts = { ...state.attempts };
+  let hasEngagedAttempt = false;
 
   for (const attemptInput of attempts) {
-    nextAttempts[attemptInput.questionId] = buildAttemptRecord(
+    const built = buildAttemptRecord(
       nextAttempts[attemptInput.questionId],
       attemptInput,
       nowIso,
     );
+    nextAttempts[attemptInput.questionId] = built;
+    if (isEngagedAttemptRecord(built)) {
+      hasEngagedAttempt = true;
+    }
   }
 
   return {
     ...state,
     attempts: nextAttempts,
-    streak:
-      attempts.length > 0 ? advanceDailyStreak(state.streak, now) : state.streak,
+    streak: hasEngagedAttempt
+      ? advanceDailyStreak(state.streak, now, calendar)
+      : state.streak,
     completedMockCount: state.completedMockCount + 1,
     updatedAt: nowIso,
   };

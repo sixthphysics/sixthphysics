@@ -840,38 +840,42 @@ export function MockExamView({
         totalMarks: number;
       }
     ) => {
+      const currentSession = sessionRef.current;
+      const existing = currentSession?.responses[questionId] ?? {
+        questionId,
+        flagged: false,
+      };
+
       setSession((prev) => {
         if (!prev) return null;
-        const existing = prev.responses[questionId] ?? {
+        const prevResponse = prev.responses[questionId] ?? {
           questionId,
           flagged: false,
         };
-        const updatedSession: MockPaperSession = {
+        return {
           ...prev,
           responses: {
             ...prev.responses,
             [questionId]: {
-              ...existing,
+              ...prevResponse,
               checkedCriterionKeys: update.checkedCriterionKeys,
               selfMarkedEarnedMarks: update.earnedMarks,
               isSelfMarked: true,
             },
           },
         };
+      });
 
-        onRecordQuestionAttempt({
-          questionId,
-          format: 'structured',
-          earnedMarks: update.earnedMarks,
-          totalMarks: update.totalMarks,
-          isCorrect:
-            update.totalMarks > 0 &&
-            update.earnedMarks / update.totalMarks >= 0.7,
-          checkedCriterionKeys: update.checkedCriterionKeys,
-          partNotes: existing.partNotes,
-        });
-
-        return updatedSession;
+      onRecordQuestionAttempt({
+        questionId,
+        format: 'structured',
+        earnedMarks: update.earnedMarks,
+        totalMarks: update.totalMarks,
+        isCorrect:
+          update.totalMarks > 0 &&
+          update.earnedMarks / update.totalMarks >= 0.7,
+        checkedCriterionKeys: update.checkedCriterionKeys,
+        partNotes: existing.partNotes,
       });
     },
     [onRecordQuestionAttempt]

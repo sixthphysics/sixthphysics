@@ -15,7 +15,12 @@ declare module "lucide-react" {
   // Add other icons as needed
   export const ChevronDown: FC<LucideIconProps>;
   export const ChevronUp: FC<LucideIconProps>;
+  export const ChevronLeft: FC<LucideIconProps>;
   export const ChevronRight: FC<LucideIconProps>;
+  export const Flame: FC<LucideIconProps>;
+  export const GraduationCap: FC<LucideIconProps>;
+  export const SlidersHorizontal: FC<LucideIconProps>;
+  export const Award: FC<LucideIconProps>;
   export const Moon: FC<LucideIconProps>;
   export const Sun: FC<LucideIconProps>;
   export const Settings: FC<LucideIconProps>;

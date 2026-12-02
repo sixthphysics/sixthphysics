@@ -83,8 +83,9 @@ export function LocalStorageControls({
           <code className="font-mono text-[12px] text-[var(--sp-ink)]">
             {STUDENT_PROGRESS_STORAGE_KEY}
           </code>
-          : answered items, daily streak, mastery %, Saved, Needs review, and
-          active filters) plus your theme preference (
+          : answered items, daily streak, mastery %, Saved, Needs review,
+          active filters, and optional study preferences such as syllabus,
+          exam date, and daily question goal) plus your theme preference (
           <code className="font-mono text-[12px] text-[var(--sp-ink)]">
             {THEME_STORAGE_KEY}
           </code>
