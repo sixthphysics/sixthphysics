@@ -691,7 +691,9 @@ describe('pdf-paper generator logic', () => {
       'ib-sl-paper1-official'
     );
     expect(sl1Meta.materials).toContain('A calculator is required for this paper.');
-    expect(sl1Meta.materials).toContain('Physics data booklet (2025)');
+    expect(sl1Meta.materials).toContain(
+      'SixthPhysics Unofficial Quick-Reference Sheet (IB 2025 conventions)'
+    );
     expect(sl1Meta.sectionATitle).toBe('Section A (Paper 1A — Multiple Choice)');
     expect(sl1Meta.sectionBTitle).toBe('Section B (Paper 1B — Data-Based & Experimental)');
     expect(

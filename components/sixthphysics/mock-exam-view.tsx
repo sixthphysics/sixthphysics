@@ -45,6 +45,8 @@ import {
   type QuestionDifficulty,
   type SyllabusId,
 } from '@/lib/sixthphysics-web';
+import Link from 'next/link';
+import { SIXTHPHYSICS_LEGAL_PATH } from '@/lib/sixthphysics-web/seo';
 import { cn } from '@/lib/utils';
 
 export interface MockExamViewProps {
@@ -2042,6 +2044,24 @@ export function MockExamView({
                 )}
                 <span>{batchSummaryText}</span>
               </div>
+            )}
+
+            {(gradableCount > 0 || isBatchGrading) && (
+              <p
+                data-testid="batch-ai-grader-privacy-hint"
+                className="text-[12px] font-medium leading-relaxed text-[var(--sp-muted)]"
+              >
+                Optional AI grading sends only your typed answers and physics
+                question context to our grading server — do not enter personal
+                details (
+                <Link
+                  href={`${SIXTHPHYSICS_LEGAL_PATH}#privacy`}
+                  className="font-semibold underline decoration-[var(--sp-line-strong)] underline-offset-2 hover:text-[var(--sp-ink)]"
+                >
+                  Privacy Notice
+                </Link>
+                ).
+              </p>
             )}
           </div>
         )}

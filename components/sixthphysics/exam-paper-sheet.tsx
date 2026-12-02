@@ -9,14 +9,11 @@ import {
   separateCollidingLabels,
 } from '@/components/sixthphysics/svg-figure-plate';
 import {
-  formatCompactTopicCode,
-  formatCompactTopicTitle,
-} from '@/components/sixthphysics/topic-rail';
-import {
   ALEVEL_DATA_BOOKLET_REFERENCE_NOTES,
   IB_DATA_BOOKLET_REFERENCE_NOTES,
   estimateStructuredLineCount,
   getSyllabusExamMetadata,
+  groupPaperFormulaGroupsBySixthPhysicsDomain,
   selectBookletEquationsForPaper,
   SYLLABUS_CONSTANTS,
   type ExamPaperDraft,
@@ -24,6 +21,52 @@ import {
   type ExamPaperPrintMode,
   type PublicBankItem,
 } from '@/lib/sixthphysics-web';
+
+function ExamUnofficialBanner({
+  variant = 'strip',
+  extraNote,
+}: {
+  variant?: 'cover' | 'formula' | 'strip';
+  extraNote?: string;
+}) {
+  if (variant === 'strip') {
+    return (
+      <div
+        data-testid="exam-unofficial-strip"
+        className="mb-3 border border-[#D1D5DB] bg-[#F9FAFB] px-2.5 py-1 text-[7.5pt] leading-snug text-[#374151]"
+      >
+        <strong className="font-bold text-[#111111]">
+          UNOFFICIAL SYNTHETIC PRACTICE RESOURCE · SIXTHPHYSICS (sixthphysics.co.uk)
+        </strong>{' '}
+        — Independently generated study material. Not affiliated with or
+        endorsed by IBO, AQA, Pearson Edexcel, Cambridge OCR, Cambridge
+        International, WJEC / Eduqas, or NCUK.{extraNote ? ` ${extraNote}` : ''}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-testid={
+        variant === 'formula'
+          ? 'exam-unofficial-formula-banner'
+          : 'exam-unofficial-cover-banner'
+      }
+      className="mb-3.5 border border-[#111111] bg-[#F3F4F6] px-3 py-2 text-[7.8pt] leading-snug text-[#1F2937]"
+    >
+      <p className="font-extrabold tracking-[0.06em] text-[#111111] uppercase">
+        UNOFFICIAL SYNTHETIC PRACTICE RESOURCE — SIXTHPHYSICS (sixthphysics.co.uk)
+      </p>
+      <p className="mt-0.5">
+        Independently generated and solver-verified for study practice only.
+        Developed independently from and not affiliated with or endorsed by the
+        IBO, AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC
+        / Eduqas, or NCUK. Not an official examination paper or official data
+        booklet.{extraNote ? ` ${extraNote}` : ''}
+      </p>
+    </div>
+  );
+}
 
 export interface ExamPaperSheetProps {
   draft: ExamPaperDraft;
@@ -177,6 +220,7 @@ function ExamCoverPage({
   if (draft.syllabus === 'ib') {
     return (
       <section className="sp-exam-page sp-exam-cover sp-exam-cover--ib">
+        <ExamUnofficialBanner variant="cover" />
         <div className="flex items-start justify-between gap-4 border-b-2 border-[#111111] pb-4">
           <div className="space-y-1">
             <p className="text-[9.5pt] font-semibold tracking-[0.12em] text-[#374151] uppercase">
@@ -316,9 +360,9 @@ function ExamCoverPage({
           </div>
         )}
 
-        <div className="mt-auto flex items-center justify-between border-t border-[#9CA3AF] pt-3 text-[8.5pt] text-[#4B5563]">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#9CA3AF] pt-3 text-[8pt] text-[#4B5563]">
           <span>
-            SixthPhysics Practice Examination ·{' '}
+            Unofficial Synthetic Practice Paper · SixthPhysics (sixthphysics.co.uk) ·{' '}
             <MathText text={meta.gravityText} />
           </span>
           <span className="font-bold text-[#111111]">Turn over</span>
@@ -327,7 +371,7 @@ function ExamCoverPage({
     );
   }
 
-  // UK A-Level cover layout (AQA-inspired with For Examiner's Use score table)
+  // UK A-Level cover layout
   if (draft.syllabus === 'alevel') {
     const structuredFirst = isStructuredFirstPaper(draft, meta);
     const firstStructuredNumber = structuredFirst
@@ -353,6 +397,7 @@ function ExamCoverPage({
     );
     return (
       <section className="sp-exam-page sp-exam-cover sp-exam-cover--alevel">
+        <ExamUnofficialBanner variant="cover" />
         {/* Candidate block capitals header */}
         <div className="border-2 border-[#111111] p-3.5">
           <p className="text-[8.5pt] font-bold text-[#374151]">
@@ -534,8 +579,9 @@ function ExamCoverPage({
           </div>
         </div>
 
-        <div className="mt-auto flex items-center justify-between border-t border-[#9CA3AF] pt-3 text-[8.5pt] text-[#4B5563]">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#9CA3AF] pt-3 text-[8pt] text-[#4B5563]">
           <span>
+            Unofficial Synthetic Practice Paper · SixthPhysics (sixthphysics.co.uk) ·{' '}
             {meta.specSubtitle} · <MathText text={meta.gravityText} />
           </span>
           <span className="font-bold text-[#111111]">Turn over</span>
@@ -547,6 +593,7 @@ function ExamCoverPage({
   // NCUK International Foundation Year (IFYPH005) cover layout
   return (
     <section className="sp-exam-page sp-exam-cover sp-exam-cover--ncuk">
+      <ExamUnofficialBanner variant="cover" />
       <div className="border-t-4 border-b-2 border-[#111111] py-4">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -684,8 +731,9 @@ function ExamCoverPage({
         </ul>
       </div>
 
-      <div className="mt-auto flex items-center justify-between border-t border-[#9CA3AF] pt-3 text-[8.5pt] text-[#4B5563]">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#9CA3AF] pt-3 text-[8pt] text-[#4B5563]">
         <span>
+          Unofficial Synthetic Practice Paper · SixthPhysics (sixthphysics.co.uk) ·{' '}
           {meta.specSubtitle} · <MathText text={meta.gravityText} />
         </span>
         <span className="font-bold text-[#111111]">
@@ -737,25 +785,32 @@ function ExamFormulaReferencePage({
   const subtopicIds = useMemo(() => getPaperSubtopicIds(draft), [draft]);
   const equationGroups = useMemo(
     () =>
-      selectBookletEquationsForPaper(
-        draft.syllabus,
-        draft.level,
-        topicIds,
-        draft.syllabus === 'ib' ? 24 : topicIds.length > 5 ? 3 : 5,
-        subtopicIds
+      groupPaperFormulaGroupsBySixthPhysicsDomain(
+        selectBookletEquationsForPaper(
+          draft.syllabus,
+          draft.level,
+          topicIds,
+          draft.syllabus === 'ib' ? 24 : topicIds.length > 5 ? 3 : 5,
+          subtopicIds
+        )
       ),
     [draft.syllabus, draft.level, topicIds, subtopicIds]
   );
 
   return (
     <section className="sp-exam-page sp-exam-formula-page">
+      <ExamUnofficialBanner
+        variant="formula"
+        extraNote="Always verify against your official exam board data booklet."
+      />
       <header className="flex items-baseline justify-between gap-2 border-b-2 border-[#111111] pb-2">
         <div className="min-w-0">
           <h2 className="text-[11.5pt] font-extrabold tracking-tight text-[#111111] uppercase">
             {meta.dataBookletName}
           </h2>
           <p className="text-[8.5pt] text-[#4B5563]">
-            Selected constants and equations matched to topics in this paper
+            Selected constants and equations grouped by SixthPhysics physics
+            domain — verify against your official exam board data booklet
           </p>
         </div>
         <span className="shrink-0 font-mono text-[8.5pt] font-bold text-[#374151]">
@@ -824,8 +879,7 @@ function ExamFormulaReferencePage({
                 className="min-w-0 break-inside-avoid overflow-hidden border border-[#D1D5DB] p-2.5"
               >
                 <div className="border-b border-[#E5E7EB] pb-1 text-[8.5pt] font-bold text-[#111111]">
-                  {formatCompactTopicCode(group.topicCode)} ·{' '}
-                  {formatCompactTopicTitle(group.topicTitle)}
+                  Domain {group.topicCode} · {group.topicTitle}
                 </div>
                 <div className="mt-1.5 space-y-2">
                   {group.equations.map((eq) => {
@@ -858,6 +912,11 @@ function ExamFormulaReferencePage({
           </div>
         </div>
       )}
+      <p className="mt-4 border-t border-[#D1D5DB] pt-2 text-[7.6pt] text-[#4B5563]">
+        Unofficial Quick-Reference Physics Equations compiled by SixthPhysics
+        (sixthphysics.co.uk). Always verify constants and equations against your
+        official exam board data booklet before sitting examinations.
+      </p>
     </section>
   );
 }
@@ -875,6 +934,7 @@ function ExamMcqBubbleSheet({
 }) {
   return (
     <section className="sp-exam-bubble-sheet">
+      <ExamUnofficialBanner variant="strip" />
       <div className="flex items-baseline justify-between border-b border-[#111111] pb-1.5">
         <div>
           <h3 className="text-[10.5pt] font-bold text-[#111111]">
@@ -1418,6 +1478,7 @@ export function ExamPaperSheet({
             <ExamCoverPage draft={draft} options={options} meta={meta} />
           ) : (
             <header className="mb-5 border-b-2 border-[#111111] pb-3">
+              <ExamUnofficialBanner variant="cover" />
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-[8.5pt] font-bold tracking-[0.08em] text-[#4B5563] uppercase">
@@ -1464,6 +1525,7 @@ export function ExamPaperSheet({
 
           {/* Running paper title strip at start of questions */}
           <div className="sp-exam-questions-start">
+            <ExamUnofficialBanner variant="strip" />
             {(options.includeCoverSheet || options.includeFormulaSheet) && (
               <div className="mb-4 flex items-baseline justify-between border-b border-[#9CA3AF] pb-1.5 text-[8.5pt] text-[#4B5563]">
                 <span className="font-semibold text-[#111111]">
@@ -1492,8 +1554,13 @@ export function ExamPaperSheet({
                 End of Examination Paper
               </p>
               <p className="mt-0.5 text-[8.5pt] text-[#4B5563]">
-                {draft.paperCode} · Generated with SixthPhysics (
-                sixthphysics.co.uk)
+                {draft.paperCode} · Unofficial Synthetic Practice Paper ·
+                SixthPhysics (sixthphysics.co.uk)
+              </p>
+              <p className="mt-0.5 text-[7.5pt] text-[#4B5563]">
+                Independently authored for revision only. Not affiliated with or
+                endorsed by IBO, AQA, Pearson Edexcel, Cambridge OCR, Cambridge
+                International, WJEC / Eduqas, or NCUK.
               </p>
             </div>
           </div>
@@ -1511,6 +1578,10 @@ export function ExamPaperSheet({
               : 'sp-exam-markscheme'
           }
         >
+          <ExamUnofficialBanner
+            variant="strip"
+            extraNote="Independently solver-verified worked solutions (not an official board mark scheme)."
+          />
           <header className="mb-5 border-b-2 border-[#111111] pb-3">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -1548,8 +1619,11 @@ export function ExamPaperSheet({
             </>
           )}
 
-          <div className="mt-7 border-t border-[#9CA3AF] pt-2.5 text-center text-[8.5pt] text-[#4B5563]">
-            End of Mark Scheme · {draft.paperCode} · SixthPhysics
+          <div className="mt-7 border-t border-[#9CA3AF] pt-2.5 text-center text-[8pt] text-[#4B5563]">
+            End of Worked Mark Scheme · {draft.paperCode} · Unofficial Practice
+            Solutions by SixthPhysics (sixthphysics.co.uk) — not affiliated with
+            or endorsed by IBO, AQA, Pearson Edexcel, Cambridge OCR, Cambridge
+            International, WJEC / Eduqas, or NCUK.
           </div>
         </section>
       )}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertCircle,
   BookOpen,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { MathText } from '@/components/sixthphysics/math-text';
+import { SIXTHPHYSICS_LEGAL_PATH } from '@/lib/sixthphysics-web/seo';
 import {
   formatGraderModelLabel,
   gradeStructuredAnswer,
@@ -747,6 +749,23 @@ export function StructuredInteraction({
               />
               <span>{currentState.aiError.message}</span>
             </div>
+          )}
+
+          {aiGraderEnabled && markScheme.length > 0 && (
+            <p
+              data-testid="ai-grader-privacy-hint"
+              className="text-right text-[11.5px] text-[var(--sp-muted)]"
+            >
+              AI Grade sends only your typed physics working to our grading
+              server — do not enter personal details (
+              <Link
+                href={`${SIXTHPHYSICS_LEGAL_PATH}#privacy`}
+                className="font-semibold underline hover:text-[var(--sp-ink)]"
+              >
+                Privacy Notice
+              </Link>
+              ).
+            </p>
           )}
         </div>
       )}

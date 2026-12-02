@@ -399,7 +399,7 @@ tags:
 
 **Live Practice App:** [sixthphysics.co.uk](https://sixthphysics.co.uk) · **Source Code:** [sixthphysics/sixthphysics](https://github.com/sixthphysics/sixthphysics) · **LoRA Adapter (`bf16`):** [{SOURCE_LORA_REPO_ID}](https://huggingface.co/{SOURCE_LORA_REPO_ID}) · **Dataset & Benchmark:** [{DATASET_REPO_ID}](https://huggingface.co/datasets/{DATASET_REPO_ID})
 
-> **Independence & Copyright Notice:** SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IB, AQA, Pearson Edexcel, OCR, Cambridge, WJEC, or NCUK. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution.
+> **Independence & Copyright Notice:** SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the International Baccalaureate Organization (IBO), AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC / Eduqas, or NCUK. This model and its documentation have been developed independently from and are not endorsed by the International Baccalaureate Organization. International Baccalaureate, Baccalauréat International, Bachillerato Internacional and IB are registered trademarks owned by the International Baccalaureate Organization. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution. Direct IP contact: [`legal@sixthphysics.co.uk`](mailto:legal@sixthphysics.co.uk).
 
 ## Overview
 
@@ -502,13 +502,13 @@ Full methodology, 95% Wilson confidence intervals, per-syllabus breakdowns, and 
 {smoke_json_pretty}
 ```
 
-## License & Independence Disclaimer
+## License, Attribution & Independence Disclaimer
 
-- **Model weights (GGUF & LoRA):** Apache 2.0 (matching `{BASE_MODEL_ID}` and `{SOURCE_LORA_REPO_ID}`).
-- **SixthPhysics source code & TypeScript solver/SVG engine:** [PolyForm Noncommercial License 1.0.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE.md) (non-commercial use only; commercial licensing on request).
+- **Model weights (GGUF & LoRA):** Open-weight under **Apache 2.0** (see `LICENSE` and `NOTICE`), derived from `{BASE_MODEL_ID}` (`Copyright 2026 Alibaba Cloud`) and `{SOURCE_LORA_REPO_ID}` with adapter merging and GGUF quantization (`Q4_K_M`, `Q6_K`, `Q8_0`).
+- **SixthPhysics source code & TypeScript solver/SVG engine:** Source-available (non-commercial) under [PolyForm Noncommercial License 1.0.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE.md) (commercial licensing inquiries: `legal@sixthphysics.co.uk`).
 - **Question bank, dataset & rendered SVG diagrams:** [CC BY-NC-SA 4.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE-CONTENT.md).
 
-SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IB, AQA, Pearson Edexcel, OCR, Cambridge, WJEC, or NCUK. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution.
+This work has been developed independently from and is not endorsed by the International Baccalaureate Organization. International Baccalaureate, Baccalauréat International, Bachillerato Internacional and IB are registered trademarks owned by the International Baccalaureate Organization. SixthPhysics is not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IBO, AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC / Eduqas, or NCUK. Direct IP & takedown contact: [`legal@sixthphysics.co.uk`](mailto:legal@sixthphysics.co.uk).
 """
 
 
@@ -891,6 +891,31 @@ def merge_quantize_and_publish(dry_run: bool = False) -> dict[str, Any]:
         modelfile_path = quant_out_dir / "Modelfile"
         modelfile_path.write_text(_build_ollama_modelfile(), encoding="utf-8")
 
+        notice_path = quant_out_dir / "NOTICE"
+        notice_path.write_text(
+            "SixthPhysics-Qwen3.5-9B-GGUF\n"
+            "Copyright 2026 SixthPhysics / Dmitrii Burkov (https://github.com/sixthphysics/sixthphysics)\n\n"
+            "This product includes software and model weights derived from Qwen/Qwen3.5-9B:\n"
+            "  Copyright 2026 Alibaba Cloud\n"
+            "  Licensed under the Apache License, Version 2.0 (see LICENSE).\n\n"
+            "Modifications from upstream Qwen/Qwen3.5-9B:\n"
+            "  - Assistant-masked bf16 LoRA fine-tuning (round1_sft_core) on SixthPhysics synthetic traces\n"
+            "  - LoRA adapter merging into the base model in bfloat16\n"
+            "  - Conversion and GGUF quantization (Q4_K_M, Q6_K, Q8_0) via ggml-org/llama.cpp\n\n"
+            "\"Qwen\" is used solely to identify the upstream base model; Alibaba Cloud does not endorse this derivative.\n",
+            encoding="utf-8",
+        )
+
+        license_path = quant_out_dir / "LICENSE"
+        cached_license = Path(base_model_src) / "LICENSE"
+        if cached_license.is_file():
+            shutil.copy2(cached_license, license_path)
+        else:
+            from huggingface_hub import hf_hub_download
+
+            dl_license = hf_hub_download(repo_id=BASE_MODEL_ID, filename="LICENSE")
+            shutil.copy2(dl_license, license_path)
+
         readme_path = quant_out_dir / "README.md"
         readme_path.write_text(
             _build_gguf_model_card(
@@ -929,6 +954,8 @@ def merge_quantize_and_publish(dry_run: bool = False) -> dict[str, Any]:
             ]
             files_to_upload.extend(
                 [
+                    (license_path, "LICENSE", "Add Apache-2.0 LICENSE matching upstream Qwen/Qwen3.5-9B"),
+                    (notice_path, "NOTICE", "Add Apache-2.0 Section 4 NOTICE attributing Alibaba Cloud and documenting modifications"),
                     (modelfile_path, "Modelfile", "Add Ollama Modelfile for Qwen3.5-9B harness"),
                     (
                         readme_path,

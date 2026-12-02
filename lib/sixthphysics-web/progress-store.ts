@@ -1,5 +1,7 @@
 import {
+  STORAGE_DISABLED_KEY,
   STUDENT_PROGRESS_STORAGE_KEY,
+  THEME_STORAGE_KEY,
   type DailyStreakState,
   type PublicQuestionIndexRow,
   type PublicTopicSummary,
@@ -178,13 +180,93 @@ function sanitizeLoadedProgress(raw: unknown): StudentProgressState {
 }
 
 /**
+ * Returns `true` when the user has opted out of non-essential browser `localStorage`
+ * persistence (PECR Reg. 6 / Schedule A1 objection control).
+ */
+export function isLocalStorageDisabled(storage?: Storage | null): boolean {
+  const store = resolveBrowserStorage(storage);
+  if (!store) {
+    return false;
+  }
+  try {
+    return store.getItem(STORAGE_DISABLED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Enables or disables browser `localStorage` persistence for study progress and
+ * theme preferences. Disabling immediately wipes stored progress and theme keys
+ * while recording the user's objection marker.
+ */
+export function setLocalStorageDisabled(
+  disabled: boolean,
+  storage?: Storage | null,
+): boolean {
+  const store = resolveBrowserStorage(storage);
+  if (store) {
+    try {
+      if (disabled) {
+        store.removeItem(STUDENT_PROGRESS_STORAGE_KEY);
+        store.removeItem(THEME_STORAGE_KEY);
+        store.setItem(STORAGE_DISABLED_KEY, "1");
+      } else {
+        store.removeItem(STORAGE_DISABLED_KEY);
+      }
+    } catch {
+      // Ignore storage quota / private-browsing errors safely.
+    }
+  }
+  return disabled;
+}
+
+/**
+ * SSR-safe reader for `localStorage['sixthphysics.theme']`.
+ */
+export function loadThemePreference(
+  storage?: Storage | null,
+): "light" | "dark" | null {
+  const store = resolveBrowserStorage(storage);
+  if (!store || isLocalStorageDisabled(store)) {
+    return null;
+  }
+  try {
+    const val = store.getItem(THEME_STORAGE_KEY);
+    return val === "dark" || val === "light" ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * SSR-safe writer for `localStorage['sixthphysics.theme']`.
+ * No-ops when local storage persistence is disabled.
+ */
+export function saveThemePreference(
+  theme: "light" | "dark",
+  storage?: Storage | null,
+): boolean {
+  const store = resolveBrowserStorage(storage);
+  if (!store || isLocalStorageDisabled(store)) {
+    return false;
+  }
+  try {
+    store.setItem(THEME_STORAGE_KEY, theme);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * SSR-safe reader for `localStorage['sixthphysics.progress.v1']`.
  */
 export function loadProgressState(
   storage?: Storage | null,
 ): StudentProgressState {
   const store = resolveBrowserStorage(storage);
-  if (!store) {
+  if (!store || isLocalStorageDisabled(store)) {
     return createDefaultProgressState();
   }
 
@@ -202,13 +284,14 @@ export function loadProgressState(
 
 /**
  * SSR-safe writer for `localStorage['sixthphysics.progress.v1']`.
+ * No-ops when local storage persistence is disabled.
  */
 export function saveProgressState(
   state: StudentProgressState,
   storage?: Storage | null,
 ): StudentProgressState {
   const store = resolveBrowserStorage(storage);
-  if (store) {
+  if (store && !isLocalStorageDisabled(store)) {
     try {
       store.setItem(STUDENT_PROGRESS_STORAGE_KEY, JSON.stringify(state));
     } catch {
@@ -225,6 +308,28 @@ export function clearProgressState(
   if (store) {
     try {
       store.removeItem(STUDENT_PROGRESS_STORAGE_KEY);
+    } catch {
+      // Ignore storage removal errors safely.
+    }
+  }
+  return createDefaultProgressState();
+}
+
+/**
+ * Removes all SixthPhysics study progress and theme keys from `localStorage`.
+ */
+export function clearAllSixthPhysicsStorage(
+  storage?: Storage | null,
+  options: { resetOptOut?: boolean } = {},
+): StudentProgressState {
+  const store = resolveBrowserStorage(storage);
+  if (store) {
+    try {
+      store.removeItem(STUDENT_PROGRESS_STORAGE_KEY);
+      store.removeItem(THEME_STORAGE_KEY);
+      if (options.resetOptOut) {
+        store.removeItem(STORAGE_DISABLED_KEY);
+      }
     } catch {
       // Ignore storage removal errors safely.
     }

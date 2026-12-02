@@ -1,20 +1,30 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
+import Link from 'next/link';
+import {
+  BookOpen,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Search,
+  X,
+} from 'lucide-react';
 import type {
   EquationSpec,
   SyllabusId,
 } from '@/lib/constants/syllabi';
 import {
+  groupEquationsBySixthPhysicsDomain,
   SYLLABUS_CATALOGUES,
   SYLLABUS_CONSTANTS,
+  type SixthPhysicsDomainEquationEntry,
 } from '@/lib/sixthphysics-web/formula-reference';
-import { MathText, renderLatexToHtml } from '@/components/sixthphysics/math-text';
 import {
-  formatCompactTopicCode,
-  formatCompactTopicTitle,
-} from '@/components/sixthphysics/topic-rail';
+  SIXTHPHYSICS_LEGAL_PATH,
+  SIXTHPHYSICS_OFFICIAL_BOARD_LINKS,
+} from '@/lib/sixthphysics-web/seo';
+import { MathText, renderLatexToHtml } from '@/components/sixthphysics/math-text';
 import { cn } from '@/lib/utils';
 
 export interface FormulaDrawerProps {
@@ -25,9 +35,9 @@ export interface FormulaDrawerProps {
 }
 
 const SYLLABUS_SHORT_LABELS: Record<SyllabusId, string> = {
-  ib: 'IB Physics (2025)',
-  alevel: 'UK A-Level (7408)',
-  ncuk: 'NCUK IFY (IFYPH005)',
+  ib: 'IB Physics (2025 conventions)',
+  alevel: 'UK A-Level (AQA / OCR / Edexcel / CIE)',
+  ncuk: 'NCUK IFY (IFYPH005 conventions)',
 };
 
 const GRAVITY_CALLOUT: Record<
@@ -37,17 +47,17 @@ const GRAVITY_CALLOUT: Record<
   ib: {
     badge: 'g = 9.8 m s⁻²',
     detail:
-      '2025 IB Data Booklet standard · First law Q = ΔU + W (W = +PΔV work by gas)',
+      'IB 2025 numerical convention · First law Q = ΔU + W (W = +PΔV work by gas)',
   },
   alevel: {
     badge: 'g = 9.81 m s⁻²',
     detail:
-      'AQA 7408 / OCR H556 / CIE 9702 standard · Quote final answers to minimum s.f. of data',
+      'UK A-Level convention · Quote final answers to minimum s.f. of data',
   },
   ncuk: {
     badge: 'g = 9.81 m s⁻²',
     detail:
-      'NCUK IFYPH005 booklet standard · First law ΔU = ΔQ + ΔW (+ΔW work on gas) · 3 s.f. answers',
+      'NCUK IFYPH005 convention · First law ΔU = ΔQ + ΔW (+ΔW work on gas) · 3 s.f. answers',
   },
 };
 
@@ -188,32 +198,14 @@ export function FormulaDrawer({
     );
   }, [constantsList, normalizedQuery]);
 
-  const filteredTopics = useMemo(() => {
-    const out: Array<{
-      topicId: string;
-      topicCode: string;
-      topicTitle: string;
-      isOption?: boolean;
-      subtopics: Array<{
-        subtopicId: string;
-        subtopicCode: string;
-        subtopicTitle: string;
-        equations: EquationSpec[];
-      }>;
-    }> = [];
+  const domainGroups = useMemo(() => {
+    const matchedEntries: SixthPhysicsDomainEquationEntry[] = [];
 
     for (const topic of catalogue.topics) {
       const topicMatchesQuery =
         normalizedQuery.length > 0 &&
         (topic.title.toLowerCase().includes(normalizedQuery) ||
           topic.code.toLowerCase().includes(normalizedQuery));
-
-      const matchedSubtopics: Array<{
-        subtopicId: string;
-        subtopicCode: string;
-        subtopicTitle: string;
-        equations: EquationSpec[];
-      }> = [];
 
       for (const sub of topic.subtopics) {
         const subMatchesQuery =
@@ -246,40 +238,47 @@ export function FormulaDrawer({
           return haystack.includes(normalizedQuery);
         });
 
-        if (matchedEquations.length > 0) {
-          matchedSubtopics.push({
+        for (const eq of matchedEquations) {
+          matchedEntries.push({
+            equation: eq,
             subtopicId: sub.id,
             subtopicCode: sub.code,
             subtopicTitle: sub.title,
-            equations: matchedEquations,
+            topicId: topic.id,
+            topicCode: topic.code,
+            topicTitle: topic.title,
           });
         }
       }
-
-      if (matchedSubtopics.length > 0) {
-        out.push({
-          topicId: topic.id,
-          topicCode: topic.code,
-          topicTitle: topic.title,
-          isOption: topic.isOption,
-          subtopics: matchedSubtopics,
-        });
-      }
     }
 
-    return out;
+    return groupEquationsBySixthPhysicsDomain(matchedEntries);
   }, [catalogue, levelFilter, normalizedQuery]);
 
   const totalMatchingEquations = useMemo(
     () =>
-      filteredTopics.reduce(
-        (acc, t) =>
-          acc +
-          t.subtopics.reduce((subAcc, s) => subAcc + s.equations.length, 0),
-        0
-      ),
-    [filteredTopics]
+      domainGroups.reduce((acc, group) => acc + group.entries.length, 0),
+    [domainGroups]
   );
+
+  const officialBoardLinks = useMemo(() => {
+    if (selectedSyllabus === 'ib') {
+      return SIXTHPHYSICS_OFFICIAL_BOARD_LINKS.filter((item) => item.id === 'ib');
+    }
+    if (selectedSyllabus === 'ncuk') {
+      return SIXTHPHYSICS_OFFICIAL_BOARD_LINKS.filter(
+        (item) => item.id === 'ncuk'
+      );
+    }
+    return SIXTHPHYSICS_OFFICIAL_BOARD_LINKS.filter(
+      (item) =>
+        item.id === 'aqa' ||
+        item.id === 'pearson' ||
+        item.id === 'ocr' ||
+        item.id === 'cambridge-intl' ||
+        item.id === 'wjec'
+    );
+  }, [selectedSyllabus]);
 
   if (!open) {
     return null;
@@ -294,7 +293,7 @@ export function FormulaDrawer({
       className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label={`${SYLLABUS_SHORT_LABELS[selectedSyllabus]} data booklet and formula sheet`}
+      aria-label={`${SYLLABUS_SHORT_LABELS[selectedSyllabus]} unofficial quick-reference formula drawer`}
       onClick={onClose}
     >
       <aside
@@ -310,14 +309,16 @@ export function FormulaDrawer({
               </span>
               <div className="min-w-0">
                 <h2 className="text-[17px] font-extrabold tracking-tight text-[var(--sp-ink)]">
-                  Data booklet &amp; formulas
+                  Unofficial Quick-Reference Equations
                 </h2>
                 <p className="mt-0.5 truncate text-[13px] text-[var(--sp-muted)]">
-                  {catalogue.title} ·{' '}
+                  {SYLLABUS_SHORT_LABELS[selectedSyllabus]} ·{' '}
                   <span className="font-semibold tabular-nums">
                     {totalMatchingEquations}{' '}
                     {totalMatchingEquations === 1 ? 'equation' : 'equations'}
-                  </span>
+                  </span>{' '}
+                  across {domainGroups.length}{' '}
+                  {domainGroups.length === 1 ? 'domain' : 'domains'}
                 </p>
               </div>
             </div>
@@ -325,18 +326,27 @@ export function FormulaDrawer({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close data booklet"
+              aria-label="Close formula drawer"
               className="sp-key sp-key--neutral sp-key--sm inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
             >
               <X className="h-4 w-4" aria-hidden="true" strokeWidth={2.75} />
             </button>
           </div>
 
+          <p
+            data-testid="formula-drawer-unofficial-banner"
+            className="mt-2.5 rounded-xl border border-[var(--sp-warn)]/40 bg-[var(--sp-warn-tint)] px-3 py-2 text-[12px] font-semibold leading-snug text-[var(--sp-warn-ink)]"
+          >
+            Unofficial Quick-Reference Physics Equations — Grouped by SixthPhysics
+            physics domains for study convenience. Always verify against your
+            official exam board data booklet.
+          </p>
+
           {/* Syllabus tabs */}
           <div
-            className="sp-seg mt-4 flex w-full"
+            className="sp-seg mt-3 flex w-full"
             role="tablist"
-            aria-label="Select syllabus booklet"
+            aria-label="Select syllabus reference"
           >
             {(['ib', 'alevel', 'ncuk'] as const).map((syl) => {
               const isActive = selectedSyllabus === syl;
@@ -486,8 +496,8 @@ export function FormulaDrawer({
             </section>
           )}
 
-          {/* Topic & subtopic equations */}
-          {filteredTopics.length === 0 ? (
+          {/* Physics-domain equation groups */}
+          {domainGroups.length === 0 ? (
             <div className="sp-well p-7 text-center">
               <p className="text-[15px] font-extrabold text-[var(--sp-ink)]">
                 No formulas match &ldquo;{searchQuery.trim()}&rdquo;
@@ -506,102 +516,133 @@ export function FormulaDrawer({
               )}
             </div>
           ) : (
-            filteredTopics.map((topic) => (
-              <section key={topic.topicId} className="space-y-3">
+            domainGroups.map((domain) => (
+              <section key={domain.domainId} className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="flex min-w-0 items-center gap-2 text-[15px] font-extrabold text-[var(--sp-ink)]">
                     <span className="sp-chip sp-chip--accent shrink-0 tabular-nums">
-                      {formatCompactTopicCode(topic.topicCode)}
+                      Domain {domain.domainCode}
                     </span>
-                    <span className="truncate">
-                      {formatCompactTopicTitle(topic.topicTitle)}
-                    </span>
+                    <span className="truncate">{domain.domainTitle}</span>
                   </h3>
-                  {topic.isOption && (
-                    <span className="sp-chip shrink-0 text-[var(--sp-muted)]">
-                      Option
-                    </span>
-                  )}
+                  <span className="sp-chip shrink-0 tabular-nums text-[var(--sp-muted)]">
+                    {domain.entries.length}
+                  </span>
                 </div>
 
-                <div className="space-y-4">
-                  {topic.subtopics.map((sub) => (
-                    <div key={sub.subtopicId} className="space-y-2.5">
-                      <h4 className="pl-1 text-[13px] font-semibold text-[var(--sp-muted)]">
-                        <span className="mr-1.5 font-bold tabular-nums text-[var(--sp-ink)]">
-                          {sub.subtopicCode}
-                        </span>
-                        {sub.subtopicTitle}
-                      </h4>
+                <div className="space-y-3">
+                  {domain.entries.map((entry) => {
+                    const eq = entry.equation;
+                    return (
+                      <article
+                        key={eq.id}
+                        className="sp-card rounded-2xl p-3.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[14px] font-bold text-[var(--sp-ink)]">
+                              {eq.label}
+                            </p>
+                            <p className="mt-0.5 text-[11.5px] font-medium text-[var(--sp-muted)]">
+                              {entry.subtopicCode} · {entry.subtopicTitle}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <span className="sp-chip text-[11.5px]">
+                              {eq.level}
+                            </span>
+                            <span
+                              className={cn(
+                                'sp-chip text-[11.5px]',
+                                eq.inDataBooklet
+                                  ? 'sp-chip--success'
+                                  : 'sp-chip--warn'
+                              )}
+                            >
+                              {eq.inDataBooklet ? 'Reference' : 'Recall'}
+                            </span>
+                          </div>
+                        </div>
 
-                      <div className="space-y-3">
-                        {sub.equations.map((eq) => (
-                          <article
-                            key={eq.id}
-                            className="sp-card rounded-2xl p-3.5"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="text-[14px] font-bold text-[var(--sp-ink)]">
-                                {eq.label}
-                              </p>
-                              <div className="flex shrink-0 items-center gap-1.5">
-                                <span className="sp-chip text-[11.5px]">
-                                  {eq.level}
-                                </span>
-                                <span
-                                  className={cn(
-                                    'sp-chip text-[11.5px]',
-                                    eq.inDataBooklet
-                                      ? 'sp-chip--success'
-                                      : 'sp-chip--warn'
-                                  )}
-                                >
-                                  {eq.inDataBooklet
-                                    ? 'In booklet'
-                                    : 'Memorise'}
-                                </span>
-                              </div>
-                            </div>
+                        <div
+                          className="sp-well my-2.5 overflow-x-auto rounded-xl px-3 py-2 text-sm text-[var(--sp-ink)]"
+                          dangerouslySetInnerHTML={{
+                            __html: renderLatexToHtml(eq.latex, {
+                              displayMode: true,
+                            }),
+                          }}
+                        />
 
-                            <div
-                              className="sp-well my-2.5 overflow-x-auto rounded-xl px-3 py-2 text-sm text-[var(--sp-ink)]"
-                              dangerouslySetInnerHTML={{
-                                __html: renderLatexToHtml(eq.latex, {
-                                  displayMode: true,
-                                }),
-                              }}
-                            />
+                        {eq.variables && eq.variables.length > 0 ? (
+                          <ul className="mt-1.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[12px] text-[var(--sp-muted)]">
+                            {eq.variables.map((v) => (
+                              <li key={`${eq.id}-${v.symbol}`}>
+                                <MathText
+                                  text={`${v.symbol}: ${v.meaning} (${v.siUnit})`}
+                                />
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-[12px] text-[var(--sp-muted)]">
+                            <MathText text={eq.siUnitsSummary} />
+                          </p>
+                        )}
 
-                            {eq.variables && eq.variables.length > 0 ? (
-                              <ul className="mt-1.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[12px] text-[var(--sp-muted)]">
-                                {eq.variables.map((v) => (
-                                  <li key={`${eq.id}-${v.symbol}`}>
-                                    <MathText
-                                      text={`${v.symbol}: ${v.meaning} (${v.siUnit})`}
-                                    />
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <p className="text-[12px] text-[var(--sp-muted)]">
-                                <MathText text={eq.siUnitsSummary} />
-                              </p>
-                            )}
-
-                            {eq.notes && (
-                              <p className="mt-1.5 text-[12px] text-[var(--sp-muted)]">
-                                <MathText text={eq.notes} />
-                              </p>
-                            )}
-                          </article>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+                        {eq.notes && (
+                          <p className="mt-1.5 text-[12px] text-[var(--sp-muted)]">
+                            <MathText text={eq.notes} />
+                          </p>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
               </section>
             ))
           )}
+
+          {/* Official board links */}
+          <section
+            data-testid="formula-drawer-official-links"
+            className="sp-well rounded-2xl p-4 text-[12.5px]"
+          >
+            <h3 className="font-extrabold text-[var(--sp-ink)]">
+              Official Exam Board Specifications &amp; Data Booklets
+            </h3>
+            <p className="mt-1 leading-relaxed text-[var(--sp-muted)]">
+              For authoritative examination tables, always consult the official
+              publication from your awarding body:
+            </p>
+            <ul className="mt-2.5 space-y-1.5">
+              {officialBoardLinks.map((board) => (
+                <li key={board.id}>
+                  <a
+                    href={board.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-bold text-[var(--sp-accent-ink)] underline decoration-[var(--sp-line-strong)] underline-offset-2 hover:text-[var(--sp-ink)]"
+                  >
+                    <span>{board.label}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  </a>
+                  <span className="text-[var(--sp-muted)]"> — {board.note}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2.5 text-[11.5px] text-[var(--sp-muted)]">
+              SixthPhysics is an independent resource and is not affiliated with
+              or endorsed by any awarding body.{' '}
+              <Link
+                href={`${SIXTHPHYSICS_LEGAL_PATH}#trademarks`}
+                onClick={onClose}
+                className="font-semibold underline hover:text-[var(--sp-ink)]"
+              >
+                Trademark &amp; Independence Notice
+              </Link>
+              .
+            </p>
+          </section>
         </div>
       </aside>
     </div>

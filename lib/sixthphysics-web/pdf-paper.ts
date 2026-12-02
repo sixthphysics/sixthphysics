@@ -1463,13 +1463,13 @@ export function getSyllabusExamMetadata(
   if (syllabus === 'ib') {
     const ibMaterials = [
       'A calculator is required for this paper.',
-      'Physics data booklet (2025)',
+      'SixthPhysics Unofficial Quick-Reference Sheet (IB 2025 conventions)',
       'Ruler, pencil, and black or blue ink pen',
     ];
     const formatMarkTag = (marks: number) => `[${marks}]`;
     const bookletInstruction = includeFormulaSheet
-      ? 'A selected Physics data booklet (2025) reference sheet is attached to this paper.'
-      : 'A clean copy of the Physics data booklet (2025) is required for this paper.';
+      ? 'A SixthPhysics unofficial quick-reference equation & constant sheet (IB 2025 conventions) is attached to this practice paper.'
+      : 'An official IB Physics data booklet or quick-reference equation sheet is recommended for this paper.';
 
     if (
       presetId === 'ib-sl-paper1-official' ||
@@ -1491,12 +1491,13 @@ export function getSyllabusExamMetadata(
       ];
       return {
         syllabus,
-        boardMasthead: `INTERNATIONAL BACCALAUREATE · PHYSICS PAPER 1 (${isSl ? 'SL' : 'HL'})`,
+        boardMasthead: `SIXTHPHYSICS PRACTICE PAPER · IB PHYSICS PAPER 1 STYLE (${isSl ? 'SL' : 'HL'})`,
         subjectTitle: 'PHYSICS — PAPER 1',
         levelBadge: formatLevelDisplay('ib', isSl ? 'SL' : 'HL'),
-        specSubtitle: `First Assessment 2025 · Paper 1A (${mcqTarget} marks) & Paper 1B (20 marks) · ${isSl ? '1 hour 30 minutes' : '2 hours'}`,
+        specSubtitle: `First Assessment 2025 Style · Paper 1A (${mcqTarget} marks) & Paper 1B (20 marks) · ${isSl ? '1 hour 30 minutes' : '2 hours'}`,
         gravityText: 'g = 9.8 m s⁻²',
-        dataBookletName: 'IB Physics Data Booklet (2025 · Selected Constants & Equations)',
+        dataBookletName:
+          'SixthPhysics Unofficial Quick-Reference Equation & Constant Sheet (IB 2025 Conventions)',
         sectionATitle: 'Section A (Paper 1A — Multiple Choice)',
         sectionBTitle: 'Section B (Paper 1B — Data-Based & Experimental)',
         officialSections,
@@ -1529,13 +1530,14 @@ export function getSyllabusExamMetadata(
       ];
       return {
         syllabus,
-        boardMasthead: `INTERNATIONAL BACCALAUREATE · PHYSICS PAPER 1B (${isSl ? 'SL' : 'HL'})`,
+        boardMasthead: `SIXTHPHYSICS PRACTICE PAPER · IB PHYSICS PAPER 1B STYLE (${isSl ? 'SL' : 'HL'})`,
         subjectTitle: 'PHYSICS — PAPER 1B',
         levelBadge: formatLevelDisplay('ib', isSl ? 'SL' : 'HL'),
         specSubtitle:
-          'First Assessment 2025 · Data-Based & Experimental Questions (20 marks · 45 minutes)',
+          'First Assessment 2025 Style · Data-Based & Experimental Questions (20 marks · 45 minutes)',
         gravityText: 'g = 9.8 m s⁻²',
-        dataBookletName: 'IB Physics Data Booklet (2025 · Selected Constants & Equations)',
+        dataBookletName:
+          'SixthPhysics Unofficial Quick-Reference Equation & Constant Sheet (IB 2025 Conventions)',
         sectionATitle: 'Section A (Paper 1A — Multiple Choice)',
         sectionBTitle: 'Section B (Paper 1B — Data-Based & Experimental)',
         officialSections,
@@ -1567,12 +1569,13 @@ export function getSyllabusExamMetadata(
       ];
       return {
         syllabus,
-        boardMasthead: `INTERNATIONAL BACCALAUREATE · PHYSICS PAPER 2 (${isSl ? 'SL' : 'HL'})`,
+        boardMasthead: `SIXTHPHYSICS PRACTICE PAPER · IB PHYSICS PAPER 2 STYLE (${isSl ? 'SL' : 'HL'})`,
         subjectTitle: 'PHYSICS — PAPER 2',
         levelBadge: formatLevelDisplay('ib', isSl ? 'SL' : 'HL'),
-        specSubtitle: `First Assessment 2025 · Short-Answer & Extended-Response (${targetMarks} marks · ${isSl ? '1 hour 30 minutes' : '2 hours 30 minutes'})`,
+        specSubtitle: `First Assessment 2025 Style · Short-Answer & Extended-Response (${targetMarks} marks · ${isSl ? '1 hour 30 minutes' : '2 hours 30 minutes'})`,
         gravityText: 'g = 9.8 m s⁻²',
-        dataBookletName: 'IB Physics Data Booklet (2025 · Selected Constants & Equations)',
+        dataBookletName:
+          'SixthPhysics Unofficial Quick-Reference Equation & Constant Sheet (IB 2025 Conventions)',
         sectionATitle: 'Section A (Paper 1A — Multiple Choice)',
         sectionBTitle: 'Paper 2 — Short-Answer and Extended-Response Questions',
         officialSections,
@@ -1605,12 +1608,13 @@ export function getSyllabusExamMetadata(
 
     return {
       syllabus,
-      boardMasthead: 'INTERNATIONAL BACCALAUREATE · PRACTICE EXAMINATION',
+      boardMasthead: 'SIXTHPHYSICS PRACTICE PAPER · IB PHYSICS STYLE',
       subjectTitle: 'PHYSICS',
       levelBadge,
-      specSubtitle: 'First Assessment 2025 Specification',
+      specSubtitle: 'First Assessment 2025 Style · Unofficial Practice Resource',
       gravityText: 'g = 9.8 m s⁻²',
-      dataBookletName: 'IB Physics Data Booklet (2025 · Selected Constants & Equations)',
+      dataBookletName:
+        'SixthPhysics Unofficial Quick-Reference Equation & Constant Sheet (IB 2025 Conventions)',
       sectionATitle: hasStructured
         ? 'Section A (Paper 1A — Multiple Choice)'
         : 'Paper 1A — Multiple-Choice Questions',
@@ -1630,11 +1634,13 @@ export function getSyllabusExamMetadata(
       'A pencil and a ruler',
       'A scientific calculator',
       includeFormulaSheet
-        ? 'AQA Data and Formulae Sheet (included in this booklet)'
-        : 'A Data and Formulae Booklet',
+        ? 'SixthPhysics Unofficial Quick-Reference Sheet (included in this booklet)'
+        : 'Official exam board Data and Formulae Sheet (for revision cross-check)',
     ];
     const formatMarkTag = (marks: number) =>
       marks === 1 ? '[1 mark]' : `[${marks} marks]`;
+    const alevelBookletName =
+      'SixthPhysics Unofficial Quick-Reference Equation & Constant Sheet (UK A-Level Conventions)';
 
     const isAsPaper1 =
       presetId === 'alevel-as-paper1-official' ||
@@ -1660,13 +1666,13 @@ export function getSyllabusExamMetadata(
       ];
       return {
         syllabus,
-        boardMasthead: 'AQA GCE AS PHYSICS (7407/1) · PAPER 1',
+        boardMasthead: 'SIXTHPHYSICS PRACTICE PAPER · AS PHYSICS (7407/1) STYLE · PAPER 1',
         subjectTitle: 'AS PHYSICS — PAPER 1',
         levelBadge: formatLevelDisplay('alevel', 'Y12'),
         specSubtitle:
-          'AQA AS Physics 7407/1 · Sections 1–5 (90 minutes · 70 marks)',
+          'UK AS Physics 7407/1 Style · Sections 1–5 (90 minutes · 70 marks)',
         gravityText: 'g = 9.81 m s⁻²',
-        dataBookletName: 'AQA Physics Data and Formulae Sheet (7407/7408)',
+        dataBookletName: alevelBookletName,
         sectionATitle: 'Multiple-Choice Questions',
         sectionBTitle:
           'Short and Long Structured Questions — Sections 1–5 (70 marks)',
@@ -1704,13 +1710,13 @@ export function getSyllabusExamMetadata(
       ];
       return {
         syllabus,
-        boardMasthead: 'AQA GCE AS PHYSICS (7407/2) · PAPER 2',
+        boardMasthead: 'SIXTHPHYSICS PRACTICE PAPER · AS PHYSICS (7407/2) STYLE · PAPER 2',
         subjectTitle: 'AS PHYSICS — PAPER 2',
         levelBadge: formatLevelDisplay('alevel', 'Y12'),
         specSubtitle:
-          'AQA AS Physics 7407/2 · Practical Skills, Data Analysis & Sections 1–5 (90 minutes · 70 marks)',
+          'UK AS Physics 7407/2 Style · Practical Skills, Data Analysis & Sections 1–5 (90 minutes · 70 marks)',
         gravityText: 'g = 9.81 m s⁻²',
-        dataBookletName: 'AQA Physics Data and Formulae Sheet (7407/7408)',
+        dataBookletName: alevelBookletName,
         sectionATitle: 'Section C — Multiple-Choice Questions (30 marks)',
         sectionBTitle:
           'Sections A & B — Practical Skills, Data Analysis & Synoptic Structured Questions (40 marks)',
@@ -1745,13 +1751,13 @@ export function getSyllabusExamMetadata(
       ];
       return {
         syllabus,
-        boardMasthead: 'AQA GCE A-LEVEL PHYSICS (7408/1) · PAPER 1',
+        boardMasthead: 'SIXTHPHYSICS PRACTICE PAPER · A-LEVEL PHYSICS (7408/1) STYLE · PAPER 1',
         subjectTitle: 'A-LEVEL PHYSICS — PAPER 1',
         levelBadge: formatLevelDisplay('alevel', 'Y13'),
         specSubtitle:
-          'AQA A-Level Physics 7408/1 · Sections 1–5 & 6.1 Periodic Motion (120 minutes · 85 marks)',
+          'UK A-Level Physics 7408/1 Style · Sections 1–5 & 6.1 Periodic Motion (120 minutes · 85 marks)',
         gravityText: 'g = 9.81 m s⁻²',
-        dataBookletName: 'AQA Physics Data and Formulae Sheet (7407/7408)',
+        dataBookletName: alevelBookletName,
         sectionATitle: 'Section B — Multiple-Choice Questions (25 marks)',
         sectionBTitle:
           'Section A — Short & Long Structured Questions: Sections 1–5 & 6.1 (60 marks)',
@@ -1786,13 +1792,13 @@ export function getSyllabusExamMetadata(
       ];
       return {
         syllabus,
-        boardMasthead: 'AQA GCE A-LEVEL PHYSICS (7408/2) · PAPER 2',
+        boardMasthead: 'SIXTHPHYSICS PRACTICE PAPER · A-LEVEL PHYSICS (7408/2) STYLE · PAPER 2',
         subjectTitle: 'A-LEVEL PHYSICS — PAPER 2',
         levelBadge: formatLevelDisplay('alevel', 'Y13'),
         specSubtitle:
-          'AQA A-Level Physics 7408/2 · Sections 6.2 Thermal, 7 Fields & 8 Nuclear (120 minutes · 85 marks)',
+          'UK A-Level Physics 7408/2 Style · Sections 6.2 Thermal, 7 Fields & 8 Nuclear (120 minutes · 85 marks)',
         gravityText: 'g = 9.81 m s⁻²',
-        dataBookletName: 'AQA Physics Data and Formulae Sheet (7407/7408)',
+        dataBookletName: alevelBookletName,
         sectionATitle: 'Section B — Multiple-Choice Questions (25 marks)',
         sectionBTitle:
           'Section A — Short & Long Structured Questions: Sections 6.2, 7 & 8 (60 marks)',
@@ -1825,13 +1831,13 @@ export function getSyllabusExamMetadata(
       ];
       return {
         syllabus,
-        boardMasthead: 'AQA GCE A-LEVEL PHYSICS (7408/3) · PAPER 3',
+        boardMasthead: 'SIXTHPHYSICS PRACTICE PAPER · A-LEVEL PHYSICS (7408/3) STYLE · PAPER 3',
         subjectTitle: 'A-LEVEL PHYSICS — PAPER 3',
         levelBadge: formatLevelDisplay('alevel', 'Y13'),
         specSubtitle:
-          'AQA A-Level Physics 7408/3 · Practical Skills, Data Analysis & Option Topic (120 minutes · 80 marks)',
+          'UK A-Level Physics 7408/3 Style · Practical Skills, Data Analysis & Option Topic (120 minutes · 80 marks)',
         gravityText: 'g = 9.81 m s⁻²',
-        dataBookletName: 'AQA Physics Data and Formulae Sheet (7407/7408)',
+        dataBookletName: alevelBookletName,
         sectionATitle: 'Multiple-Choice Questions',
         sectionBTitle:
           'Section A (Practical Skills & Data Analysis · 45 marks) & Section B (Optional Topic · 35 marks)',
@@ -1863,25 +1869,20 @@ export function getSyllabusExamMetadata(
 
     return {
       syllabus,
-      boardMasthead: 'GCE PHYSICS · PRACTICE EXAMINATION',
+      boardMasthead: 'SIXTHPHYSICS PRACTICE PAPER · UK A-LEVEL STYLE',
       subjectTitle: 'A-LEVEL PHYSICS',
       levelBadge,
-      specSubtitle: 'DfE Core Subject Content · AQA 7408 / OCR / CIE Aligned',
+      specSubtitle:
+        'DfE Core Subject Content · AQA / Cambridge OCR / Pearson Edexcel / Cambridge International Aligned',
       gravityText: 'g = 9.81 m s⁻²',
-      dataBookletName: 'Data and Formulae Sheet (Selected Reference)',
+      dataBookletName: alevelBookletName,
       sectionATitle: hasStructured
         ? 'Section A — Multiple-Choice Questions'
         : 'Multiple-Choice Questions',
       sectionBTitle: hasMcq
         ? 'Section B — Structured Questions'
         : 'Structured Questions',
-      materials: [
-        'A pencil and a ruler',
-        'A scientific calculator',
-        includeFormulaSheet
-          ? 'Data and Formulae Sheet (included in this booklet)'
-          : 'A Data and Formulae Booklet',
-      ],
+      materials: baseMaterials,
       instructions,
       formatMarkTag,
     };
@@ -1897,6 +1898,15 @@ export function getSyllabusExamMetadata(
   const isOfficialFinal =
     presetId === 'ncuk-final-official' ||
     (counts.mcqCount === 20 && counts.structuredCount === 20);
+  const ncukBookletName =
+    'SixthPhysics Unofficial Quick-Reference Equation & Constant Sheet (NCUK IFYPH005 Conventions)';
+  const ncukMaterials = [
+    'Approved non-programmable scientific calculator',
+    'Ruler, protractor, pencil, and black/blue pen',
+    includeFormulaSheet
+      ? 'SixthPhysics Unofficial Quick-Reference Sheet (included in this booklet)'
+      : 'Official NCUK IFYPH005 Data & Formulae Sheet (for revision cross-check)',
+  ];
 
   if (isOfficialEoS1) {
     const officialSections: OfficialExamSectionHeader[] = [
@@ -1907,29 +1917,25 @@ export function getSyllabusExamMetadata(
     ];
     return {
       syllabus,
-      boardMasthead: 'THE NCUK INTERNATIONAL FOUNDATION YEAR · END OF SEMESTER 1',
+      boardMasthead: 'SIXTHPHYSICS PRACTICE PAPER · NCUK IFYPH005 STYLE · END OF SEMESTER 1',
       subjectTitle: 'IFYPH005 PHYSICS',
       levelBadge: formatLevelDisplay('ncuk', 'IFY-S1'),
       specSubtitle:
-        'NCUK IFYPH005 End of Semester 1 Examination (Modules AC1–AC4.4 · 90 minutes · 60 marks)',
+        'IFYPH005 End of Semester 1 Style (Modules AC1–AC4.4 · 90 minutes · 60 marks)',
       gravityText: 'g = 9.81 m s⁻²',
-      dataBookletName: 'NCUK Data, Formulae & Relationships (Selected Extract)',
+      dataBookletName: ncukBookletName,
       sectionATitle: 'Section 1 — Multiple-Choice Questions (Q1–Q10 · 10 marks)',
       sectionBTitle:
         'Sections 2–4 — Short, Application & Longer Structured Questions (Q11–Q22 · 50 marks)',
       officialSections,
-      materials: [
-        'Approved non-programmable scientific calculator',
-        'Ruler, protractor, pencil, and black/blue pen',
-        'NCUK Data, Formulae and Relationships Booklet',
-      ],
+      materials: ncukMaterials,
       instructions: [
         'Write clearly in dark blue or black ink. Diagrams may be drawn in pencil.',
         'This End of Semester 1 paper comprises Section 1 (10 MCQs, 10 marks), Section 2 (5 short questions, 10 marks), Section 3 (5 application questions, 20 marks), and Section 4 (2 longer structured questions, 20 marks). Answer all questions.',
         'Time allowed: 1 hour 30 minutes (90 minutes). Take g = 9.81 m s⁻² unless told otherwise, and give numerical answers to 3 significant figures.',
         includeFormulaSheet
-          ? 'A selected NCUK Data, Formulae & Relationships sheet is provided inside this paper.'
-          : 'An NCUK Data, Formulae & Relationships Booklet is permitted for this examination.',
+          ? 'A SixthPhysics unofficial quick-reference equation & constant sheet is provided inside this practice paper.'
+          : 'An official NCUK IFYPH005 Data & Formulae Sheet is recommended for reference.',
         `Total marks available for this paper: ${counts.totalMarks} marks.`,
       ],
       formatMarkTag: (marks: number) =>
@@ -1946,29 +1952,25 @@ export function getSyllabusExamMetadata(
     ];
     return {
       syllabus,
-      boardMasthead: 'THE NCUK INTERNATIONAL FOUNDATION YEAR · CUMULATIVE FINAL',
+      boardMasthead: 'SIXTHPHYSICS PRACTICE PAPER · NCUK IFYPH005 STYLE · CUMULATIVE FINAL',
       subjectTitle: 'IFYPH005 PHYSICS',
       levelBadge: formatLevelDisplay('ncuk', 'all'),
       specSubtitle:
-        'NCUK IFYPH005 Cumulative Final Examination (Modules AC1–AC8 · 150 minutes · 100 marks)',
+        'IFYPH005 Cumulative Final Style (Modules AC1–AC8 · 150 minutes · 100 marks)',
       gravityText: 'g = 9.81 m s⁻²',
-      dataBookletName: 'NCUK Data, Formulae & Relationships (Selected Extract)',
+      dataBookletName: ncukBookletName,
       sectionATitle: 'Section 1 — Multiple-Choice Questions (Q1–Q20 · 20 marks)',
       sectionBTitle:
         'Sections 2–4 — Short, Application & Longer Structured Questions (Q21–Q40 · 80 marks)',
       officialSections,
-      materials: [
-        'Approved non-programmable scientific calculator',
-        'Ruler, protractor, pencil, and black/blue pen',
-        'NCUK Data, Formulae and Relationships Booklet',
-      ],
+      materials: ncukMaterials,
       instructions: [
         'Write clearly in dark blue or black ink. Diagrams may be drawn in pencil.',
         'This Cumulative Final paper comprises Section 1 (20 MCQs, 20 marks), Section 2 (7 short questions, 15 marks), Section 3 (10 application questions, 35 marks), and Section 4 (3 longer structured questions, 30 marks). Answer all questions.',
         'Time allowed: 2 hours 30 minutes (150 minutes). Take g = 9.81 m s⁻² unless told otherwise, and give numerical answers to 3 significant figures.',
         includeFormulaSheet
-          ? 'A selected NCUK Data, Formulae & Relationships sheet is provided inside this paper.'
-          : 'An NCUK Data, Formulae & Relationships Booklet is permitted for this examination.',
+          ? 'A SixthPhysics unofficial quick-reference equation & constant sheet is provided inside this practice paper.'
+          : 'An official NCUK IFYPH005 Data & Formulae Sheet is recommended for reference.',
         `Total marks available for this paper: ${counts.totalMarks} marks.`,
       ],
       formatMarkTag: (marks: number) =>
@@ -1985,26 +1987,22 @@ export function getSyllabusExamMetadata(
         : 'Answer all Section B structured questions. Show all intermediate steps clearly to earn method marks.',
     'Take the acceleration due to gravity g = 9.81 m s⁻² unless told otherwise, and give answers to 3 significant figures.',
     includeFormulaSheet
-      ? 'A selected NCUK Data, Formulae & Relationships sheet is provided inside this paper.'
-      : 'An NCUK Data, Formulae & Relationships Booklet is permitted for this examination.',
+      ? 'A SixthPhysics unofficial quick-reference equation & constant sheet is provided inside this practice paper.'
+      : 'An official NCUK IFYPH005 Data & Formulae Sheet is recommended for reference.',
     `Total marks available for this paper: ${counts.totalMarks} marks.`,
   ];
 
   return {
     syllabus,
-    boardMasthead: 'THE NCUK INTERNATIONAL FOUNDATION YEAR · PRACTICE PAPER',
+    boardMasthead: 'SIXTHPHYSICS PRACTICE PAPER · NCUK IFYPH005 STYLE',
     subjectTitle: 'IFYPH005 PHYSICS',
     levelBadge,
-    specSubtitle: 'NCUK IFY Physics Specification (Modules AC1–AC8)',
+    specSubtitle: 'IFYPH005 Syllabus Coverage (Modules AC1–AC8) · Unofficial Practice',
     gravityText: 'g = 9.81 m s⁻²',
-    dataBookletName: 'NCUK Data, Formulae & Relationships (Selected Extract)',
+    dataBookletName: ncukBookletName,
     sectionATitle: 'Section A — Multiple-Choice Questions',
     sectionBTitle: 'Section B — Structured Questions',
-    materials: [
-      'Approved non-programmable scientific calculator',
-      'Ruler, protractor, pencil, and black/blue pen',
-      'NCUK Data, Formulae and Relationships Booklet',
-    ],
+    materials: ncukMaterials,
     instructions,
     formatMarkTag: (marks: number) =>
       marks === 1 ? '(1 mark)' : `(${marks} marks)`,

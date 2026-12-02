@@ -40,7 +40,8 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SIXTHPHYSICS_SITE_URL),
   title: {
-    default: 'SixthPhysics · IB, UK A-Level & NCUK IFY Physics Practice Bank',
+    default:
+      'SixthPhysics · Independent Practice Bank for IB, UK A-Level & NCUK IFY Physics',
     template: '%s · SixthPhysics',
   },
   description: ROOT_DESCRIPTION,
@@ -77,7 +78,8 @@ export const metadata: Metadata = {
     locale: 'en_GB',
     url: `${SIXTHPHYSICS_SITE_URL}/`,
     siteName: SIXTHPHYSICS_SITE_NAME,
-    title: 'SixthPhysics · IB, UK A-Level & NCUK IFY Physics Practice Bank',
+    title:
+      'SixthPhysics · Independent Practice Bank for IB, UK A-Level & NCUK IFY Physics',
     description: ROOT_DESCRIPTION,
     images: [
       {
@@ -90,7 +92,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'SixthPhysics · IB, UK A-Level & NCUK IFY Physics Practice Bank',
+    title:
+      'SixthPhysics · Independent Practice Bank for IB, UK A-Level & NCUK IFY Physics',
     description: ROOT_DESCRIPTION,
     images: [SIXTHPHYSICS_OG_IMAGE_PATH],
   },
@@ -100,7 +103,7 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_INIT_SCRIPT = `try{if(localStorage.getItem('sixthphysics.theme')==='dark'){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}`;
+const THEME_INIT_SCRIPT = `try{if(localStorage.getItem('sixthphysics.storage.disabled.v1')!=='1'&&localStorage.getItem('sixthphysics.theme')==='dark'){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}`;
 
 export default function RootLayout({
   children,

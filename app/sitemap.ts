@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import {
+  SIXTHPHYSICS_LEGAL_PATH,
   SIXTHPHYSICS_SITE_URL,
   SYLLABUS_SEO_LIST,
   buildCanonicalUrl,
@@ -25,5 +26,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly' as const,
       priority: 0.95,
     })),
+    {
+      url: buildCanonicalUrl(SIXTHPHYSICS_LEGAL_PATH),
+      lastModified,
+      changeFrequency: 'monthly',
+      priority: 0.5,
+    },
   ];
 }

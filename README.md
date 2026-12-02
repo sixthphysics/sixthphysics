@@ -2,9 +2,9 @@
 
 **Neuro-symbolic pre-university physics question engine, `Qwen/Qwen3.5-9B` LoRA adapter, and 7,643-question practice bank for IB Physics (2025), UK A-Level, and NCUK IFY.**
 
-[Live Practice App](https://sixthphysics.co.uk) · [Hugging Face LoRA Model](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) · [Hugging Face GGUF Quants](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF) · [Hugging Face Dataset](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank) · [Model Card](docs/QWEN35_MODEL_CARD.md) · [Benchmark Report](docs/UCAS_AND_BENCHMARK_REPORT.md)
+[Live Practice App](https://sixthphysics.co.uk) · [Legal & Privacy](https://sixthphysics.co.uk/legal/) · [Provenance](docs/PROVENANCE.md) · [Hugging Face LoRA Model](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) · [Hugging Face GGUF Quants](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF) · [Hugging Face Dataset](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank) · [Model Card](docs/QWEN35_MODEL_CARD.md) · [Benchmark Report](docs/UCAS_AND_BENCHMARK_REPORT.md)
 
-> **Independence & Copyright Notice:** SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IB, AQA, Pearson Edexcel, OCR, Cambridge, WJEC, or NCUK. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution.
+> **Clean-Room Provenance & Independence Notice:** All questions, SVG diagrams, mark schemes, and training traces in SixthPhysics are generated from scratch by deterministic TypeScript physics solvers and verified against analytical constraints — **zero copyrighted past papers, official data booklets, or third-party commercial AI API teachers** (Gemini, OpenAI, or Anthropic) were used in dataset creation or distillation (see [docs/PROVENANCE.md](docs/PROVENANCE.md)). This work, website, dataset, and software have been developed independently from and are not endorsed by the International Baccalaureate Organization. *International Baccalaureate*, *Baccalauréat International*, *Bachillerato Internacional* and *IB* are registered trademarks owned by the International Baccalaureate Organization. SixthPhysics is likewise independent from and not affiliated with or endorsed by AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC / Eduqas, or NCUK.
 
 ![SixthPhysics light mode practice desk showing a banked-curve bobsleigh question with deterministic SVG physics diagram and KaTeX options](docs/assets/practice-light.png)
 
@@ -150,6 +150,7 @@ npm run lint && npm run type-check && npm test
 | `scripts/static-site/` | Web chunk compiler (`compile:bank-web`) and GitHub Pages exporter (`build:pages`) |
 | `training/qwen35/` | Modal H100 LoRA training, Modal CPU GGUF quantizer, local NF4 bridge, and report pipeline |
 | `docs/QWEN35_MODEL_CARD.md`, `docs/UCAS_AND_BENCHMARK_REPORT.md` | Full Hugging Face model card, stratified CIs, ablation tables, and qualitative audit |
+| `docs/PROVENANCE.md`, `docs/DPIA_AI_GRADER.md`, `NOTICE.md` | Clean-room lineage audit, cryptographic SHA-256 dataset ledger, AI grader DPIA, and three-tier licensing notices |
 
 ## Sponsored Free AI Grading
 
@@ -160,16 +161,16 @@ npm run lint && npm run type-check && npm test
   &nbsp;<strong>We thank <a href="https://apicuts.ai">APIcuts.ai</a> for providing us with a sponsored inference account for free AI grading of long-answer questions on <a href="https://sixthphysics.co.uk">sixthphysics.co.uk</a>.</strong>
 </p>
 
-Students practising long-answer structured questions or reviewing Timed Mocks on [sixthphysics.co.uk](https://sixthphysics.co.uk) can auto-grade their written working against the official `M1`/`A1` mark schemes with zero API keys or sign-up required — with instant manual self-marking always available as an offline/quota fallback.
+Students practising long-answer structured questions or reviewing Timed Mocks on [sixthphysics.co.uk](https://sixthphysics.co.uk) can optionally auto-grade written working against SixthPhysics's solver-verified `M1`/`A1` mark schemes with zero API keys or sign-up required (see our [Privacy Notice](https://sixthphysics.co.uk/legal/#privacy) and [AI Grader DPIA](docs/DPIA_AI_GRADER.md)), with instant manual self-marking always available as an offline/quota fallback.
 
-## License & Independence Disclaimer
+## License, Contact & Independence Disclaimer
 
-SixthPhysics uses a three-tier licensing model (see [NOTICE.md](NOTICE.md) for full details and required notices):
+SixthPhysics uses a three-tier licensing model (see [NOTICE.md](NOTICE.md) for full details and required attributions):
 
-- **Source code** (TypeScript physics solvers in `lib/visuals/`, SVG renderer, Next.js app, bank pipeline, and verification harness): **[PolyForm Noncommercial License 1.0.0](LICENSE.md)** — free for students, teachers, schools, personal study, and non-commercial research; **no commercial use** (including internal/offline generation for paid EdTech platforms).
+- **Source-available code** (TypeScript physics solvers in `lib/visuals/`, SVG renderer, Next.js app, bank pipeline, and verification harness): **[PolyForm Noncommercial License 1.0.0](LICENSE.md)** — source-available (non-OSI) for students, teachers, schools, personal study, and non-commercial research; **no commercial use**.
 - **Question bank, dataset & rendered SVG diagrams** (`sixthphysics.co.uk` and [`d4ydy/sixthphysics-bench-and-bank`](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank)): **[CC BY-NC-SA 4.0](LICENSE-CONTENT.md)** (Attribution-NonCommercial-ShareAlike 4.0 International).
-- **Fine-tuned model weights** ([`d4ydy/sixthphysics-qwen3.5-9b-lora`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) & [`d4ydy/sixthphysics-qwen3.5-9b-GGUF`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF)): **Apache-2.0** (matching `Qwen/Qwen3.5-9B`).
+- **Open-weight fine-tuned model weights** ([`d4ydy/sixthphysics-qwen3.5-9b-lora`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) & [`d4ydy/sixthphysics-qwen3.5-9b-GGUF`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF)): **Apache-2.0** (matching upstream `Qwen/Qwen3.5-9B`, `Copyright 2026 Alibaba Cloud`).
 
-Commercial licensing for the solver, SVG engine, or question bank is available on request via [github.com/sixthphysics/sixthphysics](https://github.com/sixthphysics/sixthphysics).
+For trademark questions, copyright/DMCA notices, permission enquiries, or data-protection requests, email **[legal@sixthphysics.co.uk](mailto:legal@sixthphysics.co.uk)** (24-hour acknowledgement, 48-hour good-faith resolution) or review [`https://sixthphysics.co.uk/legal/`](https://sixthphysics.co.uk/legal/).
 
-SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IB, AQA, Pearson Edexcel, OCR, Cambridge, WJEC, or NCUK. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution — all questions, SVG diagrams, and distillation traces are synthetically generated by the SixthPhysics deterministic physics solver.
+This work, website, dataset, and software have been developed independently from and are not endorsed by the International Baccalaureate Organization. *International Baccalaureate*, *Baccalauréat International*, *Bachillerato Internacional* and *IB* are registered trademarks owned by the International Baccalaureate Organization. SixthPhysics is likewise an independent synthetic practice project and is not affiliated with, endorsed by, or trained on copyrighted past papers or official mark schemes from AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC / Eduqas, or NCUK — all questions, SVG diagrams, and distillation traces are synthetically generated by SixthPhysics's deterministic physics solver (see [docs/PROVENANCE.md](docs/PROVENANCE.md)).

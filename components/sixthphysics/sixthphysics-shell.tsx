@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { FormulaDrawer } from '@/components/sixthphysics/formula-drawer';
+import { LocalStorageSettingsModal } from '@/components/sixthphysics/local-storage-controls';
 import { MockExamView } from '@/components/sixthphysics/mock-exam-view';
 import { PdfPaperStudio } from '@/components/sixthphysics/pdf-paper-studio';
 import { QuestionCard } from '@/components/sixthphysics/question-card';
@@ -22,12 +23,15 @@ import { TopicRail } from '@/components/sixthphysics/topic-rail';
 import {
   SIXTHPHYSICS_EXTERNAL_LINKS,
   SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER,
+  SIXTHPHYSICS_LEGAL_EMAIL,
+  SIXTHPHYSICS_LEGAL_PATH,
   SIXTHPHYSICS_LICENSE_NOTICE,
   SIXTHPHYSICS_LICENSE_URLS,
   SYLLABUS_SEO_LIST,
 } from '@/lib/sixthphysics-web/seo';
 import {
   IB_HL_ONLY_SUBTOPIC_IDS,
+  clearAllSixthPhysicsStorage,
   computeOverallSyllabusMastery,
   computeTopicMasteryStats,
   createDefaultProgressState,
@@ -35,6 +39,7 @@ import {
   getFallbackManifest,
   getFallbackQuestionById,
   getFallbackQuestions,
+  isLocalStorageDisabled,
   loadBankManifest,
   loadProgressState,
   loadQuestionById,
@@ -42,7 +47,9 @@ import {
   recordCompletedMock,
   recordQuestionAttempt,
   saveProgressState,
+  saveThemePreference,
   setLastQuestionForSyllabus,
+  setLocalStorageDisabled,
   toggleBookmark,
   updateActiveFilters,
   type MockPaperSession,
@@ -182,6 +189,8 @@ export function SixthPhysicsShell() {
   const [loadingQuestion, setLoadingQuestion] = useState(false);
 
   const [formulaDrawerOpen, setFormulaDrawerOpen] = useState(false);
+  const [storageModalOpen, setStorageModalOpen] = useState(false);
+  const [storageDisabled, setStorageDisabled] = useState(false);
   const [mobileRailOpen, setMobileRailOpen] = useState(false);
   const [hasActiveMockSession, setHasActiveMockSession] = useState(false);
   const [pdfImportedSession, setPdfImportedSession] =
@@ -199,12 +208,19 @@ export function SixthPhysicsShell() {
     [syllabusSummary]
   );
 
-  // Hydrate localStorage progress, theme, URL query state, and full bank manifest
+  // Hydrate localStorage progress, PECR storage opt-out state, theme, URL query state, and full bank manifest
   useEffect(() => {
     let cancelled = false;
 
+    const disabled = isLocalStorageDisabled();
+    setStorageDisabled(disabled);
+
     if (typeof document !== 'undefined') {
-      const isDark = document.documentElement.classList.contains('dark');
+      const isDark =
+        !disabled && document.documentElement.classList.contains('dark');
+      if (disabled) {
+        document.documentElement.classList.remove('dark');
+      }
       setTheme(isDark ? 'dark' : 'light');
     }
 
@@ -430,15 +446,34 @@ export function SixthPhysicsShell() {
       if (typeof document !== 'undefined') {
         document.documentElement.classList.toggle('dark', next === 'dark');
       }
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem('sixthphysics.theme', next);
-        } catch {
-          // Ignore storage quota errors
-        }
-      }
+      saveThemePreference(next);
       return next;
     });
+  }, []);
+
+  const handleToggleStorageDisabled = useCallback((nextDisabled: boolean) => {
+    setLocalStorageDisabled(nextDisabled);
+    setStorageDisabled(nextDisabled);
+    if (nextDisabled) {
+      setProgress((prev) => ({
+        ...createDefaultProgressState(),
+        activeFilters: prev.activeFilters,
+      }));
+    } else {
+      setProgress((prev) => {
+        saveProgressState(prev);
+        return prev;
+      });
+      saveThemePreference(theme);
+    }
+  }, [theme]);
+
+  const handleClearAllSavedData = useCallback(() => {
+    clearAllSixthPhysicsStorage();
+    setProgress((prev) => ({
+      ...createDefaultProgressState(),
+      activeFilters: prev.activeFilters,
+    }));
   }, []);
 
   const handleSelectSyllabus = useCallback(
@@ -892,7 +927,7 @@ export function SixthPhysicsShell() {
                       canNavigate ? handlePreviousQuestion : undefined
                     }
                     enableKeyboardShortcuts={
-                      !formulaDrawerOpen && !mobileRailOpen
+                      !formulaDrawerOpen && !storageModalOpen && !mobileRailOpen
                     }
                   />
                 </div>
@@ -917,6 +952,14 @@ export function SixthPhysicsShell() {
         activeLevel={activeFilters.level}
       />
 
+      <LocalStorageSettingsModal
+        open={storageModalOpen}
+        onClose={() => setStorageModalOpen(false)}
+        storageDisabled={storageDisabled}
+        onToggleStorageDisabled={handleToggleStorageDisabled}
+        onClearAllSavedData={handleClearAllSavedData}
+      />
+
       <footer className="mt-10 border-t border-[var(--sp-border)] bg-[var(--sp-surface)]/70 print:hidden">
         <div className="mx-auto max-w-[1400px] space-y-3 px-4 py-4 text-[12.5px] text-[var(--sp-muted)] sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -938,6 +981,32 @@ export function SixthPhysicsShell() {
               ))}
             </nav>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <Link
+                href={SIXTHPHYSICS_LEGAL_PATH}
+                className="font-semibold transition-colors hover:text-[var(--sp-accent)]"
+              >
+                Legal &amp; Privacy
+              </Link>
+              <Link
+                href={`${SIXTHPHYSICS_LEGAL_PATH}#copyright-takedown`}
+                className="font-semibold transition-colors hover:text-[var(--sp-accent)]"
+              >
+                Copyright &amp; Takedown
+              </Link>
+              <button
+                type="button"
+                data-testid="footer-storage-settings-button"
+                onClick={() => setStorageModalOpen(true)}
+                className="cursor-pointer font-semibold transition-colors hover:text-[var(--sp-accent)]"
+              >
+                Local Storage Settings{storageDisabled ? ' (Off)' : ''}
+              </button>
+              <a
+                href={`mailto:${SIXTHPHYSICS_LEGAL_EMAIL}`}
+                className="font-semibold transition-colors hover:text-[var(--sp-ink)]"
+              >
+                {SIXTHPHYSICS_LEGAL_EMAIL}
+              </a>
               <a
                 href={SIXTHPHYSICS_EXTERNAL_LINKS.githubRepo}
                 target="_blank"

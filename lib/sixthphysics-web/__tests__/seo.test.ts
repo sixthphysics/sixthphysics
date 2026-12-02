@@ -5,7 +5,10 @@ import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { SyllabusLandingPage } from '@/components/sixthphysics/syllabus-landing-page';
 import {
+  SIXTHPHYSICS_IBO_VERBATIM_DISCLAIMER,
   SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER,
+  SIXTHPHYSICS_LEGAL_EMAIL,
+  SIXTHPHYSICS_LEGAL_PATH,
   SIXTHPHYSICS_LICENSE_NOTICE,
   SIXTHPHYSICS_LICENSE_URLS,
   SIXTHPHYSICS_SITE_URL,
@@ -56,7 +59,7 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
     });
   });
 
-  it('emits sitemap.xml covering the home page and all three syllabus hubs', () => {
+  it('emits sitemap.xml covering the home page, all three syllabus hubs, and /legal/', () => {
     const entries = sitemap();
     const urls = entries.map((entry) => entry.url);
     expect(urls).toEqual([
@@ -64,11 +67,23 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
       `${SIXTHPHYSICS_SITE_URL}/ib-physics/`,
       `${SIXTHPHYSICS_SITE_URL}/a-level-physics/`,
       `${SIXTHPHYSICS_SITE_URL}/ncuk-ify-physics/`,
+      `${SIXTHPHYSICS_SITE_URL}${SIXTHPHYSICS_LEGAL_PATH}`,
     ]);
     for (const entry of entries) {
-      expect(entry.priority).toBeGreaterThanOrEqual(0.9);
+      if (entry.url.endsWith(SIXTHPHYSICS_LEGAL_PATH)) {
+        expect(entry.priority).toBe(0.5);
+      } else {
+        expect(entry.priority).toBeGreaterThanOrEqual(0.9);
+      }
       expect(entry.lastModified).toBeInstanceOf(Date);
     }
+    expect(SIXTHPHYSICS_LEGAL_EMAIL).toBe('legal@sixthphysics.co.uk');
+    expect(SIXTHPHYSICS_LICENSE_NOTICE.toLowerCase()).not.toContain(
+      'commercial licensing'
+    );
+    expect(SIXTHPHYSICS_IBO_VERBATIM_DISCLAIMER).toContain(
+      'International Baccalaureate, Baccalauréat International, Bachillerato Internacional and IB are registered trademarks owned by the International Baccalaureate Organization.'
+    );
   });
 
   it('emits a valid web app manifest with vector and fallback icons', () => {

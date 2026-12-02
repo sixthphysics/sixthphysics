@@ -51,6 +51,10 @@ export const PUBLIC_BANK_CONTENT_LICENSE = "CC-BY-NC-SA-4.0" as const;
 
 export const STUDENT_PROGRESS_STORAGE_KEY = "sixthphysics.progress.v1" as const;
 
+export const THEME_STORAGE_KEY = "sixthphysics.theme" as const;
+
+export const STORAGE_DISABLED_KEY = "sixthphysics.storage.disabled.v1" as const;
+
 export type QuestionCardMode = "practice" | "mock-live" | "mock-review";
 
 export type QuestionStatusFilter = "all" | "unseen" | "needs-review" | "saved";

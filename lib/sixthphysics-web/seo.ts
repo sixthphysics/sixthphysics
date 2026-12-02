@@ -15,6 +15,8 @@ export {
 } from '@/lib/sixthphysics-web/site';
 export const SIXTHPHYSICS_SITE_NAME = 'SixthPhysics';
 export const SIXTHPHYSICS_OG_IMAGE_PATH = '/og-image.png';
+export const SIXTHPHYSICS_LEGAL_EMAIL = 'legal@sixthphysics.co.uk';
+export const SIXTHPHYSICS_LEGAL_PATH = '/legal/' as const;
 
 export const SIXTHPHYSICS_EXTERNAL_LINKS = {
   githubOrg: 'https://github.com/sixthphysics',
@@ -25,18 +27,68 @@ export const SIXTHPHYSICS_EXTERNAL_LINKS = {
     'https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank',
 } as const;
 
+export const SIXTHPHYSICS_OFFICIAL_BOARD_LINKS = [
+  {
+    id: 'ib',
+    label: 'IB Diploma Programme Physics',
+    url: 'https://www.ibo.org/programmes/diploma-programme/curriculum/sciences/physics/',
+    note: 'Official IB curriculum overview & school resources',
+  },
+  {
+    id: 'aqa',
+    label: 'AQA AS & A-Level Physics (7407 / 7408)',
+    url: 'https://www.aqa.org.uk/subjects/physics/a-level/physics-7408',
+    note: 'Specification, Formulae & Data Sheet, and past materials',
+  },
+  {
+    id: 'pearson',
+    label: 'Pearson Edexcel A-Level Physics',
+    url: 'https://qualifications.pearson.com/en/qualifications/edexcel-a-levels/physics-2015.html',
+    note: 'Official specification & List of Data, Formulae and Relationships',
+  },
+  {
+    id: 'ocr',
+    label: 'Cambridge OCR A-Level Physics A (H556)',
+    url: 'https://www.ocr.org.uk/qualifications/as-and-a-level/physics-a-h156-h556-from-2015/',
+    note: 'Official specification & Data, Formulae and Relationships Booklet',
+  },
+  {
+    id: 'cambridge-intl',
+    label: 'Cambridge International AS & A-Level Physics (9702)',
+    url: 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-physics-9702/',
+    note: 'Official syllabus & data conventions',
+  },
+  {
+    id: 'wjec',
+    label: 'WJEC / Eduqas A-Level Physics',
+    url: 'https://www.eduqas.co.uk/qualifications/physics-as-a-level/',
+    note: 'Official specification & data booklet',
+  },
+  {
+    id: 'ncuk',
+    label: 'NCUK International Foundation Year (IFYPH005)',
+    url: 'https://www.ncuk.ac.uk/our-qualifications/international-foundation-year/',
+    note: 'Official NCUK IFY programme information',
+  },
+] as const;
+
 export const SIXTHPHYSICS_LICENSE_URLS = {
   code: 'https://polyformproject.org/licenses/noncommercial/1.0.0',
   content: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
   model: 'https://www.apache.org/licenses/LICENSE-2.0',
   repoLicense: 'https://github.com/sixthphysics/sixthphysics/blob/main/NOTICE.md',
+  provenance:
+    'https://github.com/sixthphysics/sixthphysics/blob/main/docs/PROVENANCE.md',
 } as const;
 
 export const SIXTHPHYSICS_LICENSE_NOTICE =
-  'Code: PolyForm Noncommercial 1.0.0 · Questions & SVG diagrams: CC BY-NC-SA 4.0 (non-commercial use only; commercial licensing on request) · Model weights: Apache-2.0.';
+  'Code: Source-available under PolyForm Noncommercial 1.0.0 · Questions & SVG diagrams: CC BY-NC-SA 4.0 (non-commercial & educational use) · Model weights: Open-weight under Apache-2.0.';
+
+export const SIXTHPHYSICS_IBO_VERBATIM_DISCLAIMER =
+  'This work, website, dataset, and software have been developed independently from and are not endorsed by the International Baccalaureate Organization. International Baccalaureate, Baccalauréat International, Bachillerato Internacional and IB are registered trademarks owned by the International Baccalaureate Organization.';
 
 export const SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER =
-  'SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IB, AQA, Pearson Edexcel, OCR, Cambridge, WJEC, or NCUK. No copyrighted exam board material is used in training or distribution.';
+  'SixthPhysics is an independent, unofficial synthetic-data project developed independently from and not affiliated with, sponsored by, or endorsed by the International Baccalaureate Organization (IBO), AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC / Eduqas, or NCUK. International Baccalaureate, Baccalauréat International, Bachillerato Internacional and IB are registered trademarks owned by the IBO. No copyrighted past papers or official exam board materials are hosted or used in training.';
 
 export interface SyllabusSeoFaq {
   question: string;
@@ -143,7 +195,7 @@ export const SYLLABUS_SEO_CONFIGS: Record<SyllabusId, SyllabusSeoConfig> = {
     metaTitle:
       'UK A-Level Physics Practice Questions · AQA 7408, AS & Year 13 Bank',
     description:
-      'Free UK A-Level Physics (DfE Core & AQA 7407/7408, OCR/CIE core overlap) practice bank with 6,600+ verified multiple-choice and structured exam questions across Year 12 (AS), Year 13, and Options 9–13.',
+      'Free UK A-Level Physics (DfE Core & AQA 7407/7408, Cambridge OCR / Cambridge International core overlap) practice bank with 6,600+ verified multiple-choice and structured exam questions across Year 12 (AS), Year 13, and Options 9–13.',
     heroSummary:
       'Structured around the DfE GCE AS/A-Level Physics core and AQA 7407/7408 (Sections 1–8 plus Year 13 Optional Modules 9–13) using g = 9.81 m s⁻². Practice Year 12 AS and full Year 13 questions with crisp diagrams, worked solutions, and printable mock papers.',
     examBoardBadge: 'UK GCE AS & A-Level · AQA 7407/7408 Core',
@@ -163,7 +215,7 @@ export const SYLLABUS_SEO_CONFIGS: Record<SyllabusId, SyllabusSeoConfig> = {
         question:
           'Which UK A-Level Physics exam boards does SixthPhysics cover?',
         answer:
-          'Questions are organized by the DfE GCE AS/A-Level Physics core and AQA 7407/7408 (Sections 1–8 plus Options 9–13: Astrophysics, Medical Physics, Engineering Physics, Turning Points, and Electronics), with extensive overlap across OCR A (H556), Edexcel, and CIE 9702 core topics.',
+          'Questions are organized by the DfE GCE AS/A-Level Physics core and AQA 7407/7408 (Sections 1–8 plus Options 9–13: Astrophysics, Medical Physics, Engineering Physics, Turning Points, and Electronics), with extensive overlap across Cambridge OCR A (H556), Pearson Edexcel, and Cambridge International (9702) core topics.',
       },
       {
         question: 'Can I separate Year 12 (AS) from Year 13 A-Level topics?',
@@ -300,6 +352,43 @@ export function buildSyllabusMetadata(syllabus: SyllabusId): Metadata {
       card: 'summary_large_image',
       title: `${cfg.metaTitle} · ${SIXTHPHYSICS_SITE_NAME}`,
       description: cfg.description,
+      images: [SIXTHPHYSICS_OG_IMAGE_PATH],
+    },
+  };
+}
+
+export function buildLegalMetadata(): Metadata {
+  const canonicalUrl = buildCanonicalUrl(SIXTHPHYSICS_LEGAL_PATH);
+  const title = 'Legal, Privacy & IP Notice';
+  const description =
+    'Independence and trademark disclaimers, UK GDPR and PECR local storage controls, copyright takedown contact, educational liability terms, and licensing boundaries for SixthPhysics.';
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: SIXTHPHYSICS_LEGAL_PATH,
+    },
+    openGraph: {
+      type: 'website',
+      locale: 'en_GB',
+      url: canonicalUrl,
+      siteName: SIXTHPHYSICS_SITE_NAME,
+      title: `${title} · ${SIXTHPHYSICS_SITE_NAME}`,
+      description,
+      images: [
+        {
+          url: SIXTHPHYSICS_OG_IMAGE_PATH,
+          width: 1440,
+          height: 900,
+          alt: 'SixthPhysics Legal, Privacy & IP Notice',
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} · ${SIXTHPHYSICS_SITE_NAME}`,
+      description,
       images: [SIXTHPHYSICS_OG_IMAGE_PATH],
     },
   };

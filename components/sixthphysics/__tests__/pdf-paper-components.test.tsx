@@ -530,12 +530,17 @@ describe('ExamPaperSheet and PdfPaperStudio components', () => {
     );
     expect(ibHtml).toContain('Required materials');
     expect(ibHtml).toContain('A calculator is required for this paper.');
-    expect(ibHtml).toContain('Physics data booklet (2025)');
-    expect(ibHtml).toContain('Paper 1A and Paper 1B are to be completed together without interruption.');
+    expect(ibHtml).toContain(
+      'SixthPhysics Unofficial Quick-Reference Sheet (IB 2025 conventions)'
+    );
+    expect(ibHtml).toContain(
+      'Paper 1A and Paper 1B are to be completed together without interruption.'
+    );
     expect(ibHtml).toContain('Section A (Paper 1A — Multiple Choice)');
     expect(ibHtml).toContain('Section B (Paper 1B — Data-Based &amp; Experimental)');
-    expect(ibHtml).toContain('Metric (SI) Multipliers (2025 Booklet)');
+    expect(ibHtml).toContain('Metric (SI) Multipliers');
     expect(ibHtml).toContain('EM Spectrum Wavelength Orders of Magnitude');
+    expect(ibHtml).toContain('UNOFFICIAL SYNTHETIC PRACTICE RESOURCE');
     expect(ibHtml).toContain('Solar constant');
     expect(ibHtml).not.toContain('Section B (Paper 2)');
     expect(ibHtml).not.toContain('katex-error');

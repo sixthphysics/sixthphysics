@@ -4,6 +4,7 @@ import {
   Check,
   ChevronRight,
   Clock,
+  ExternalLink,
   FileText,
   List,
   Target,
@@ -11,8 +12,11 @@ import {
 import {
   SIXTHPHYSICS_EXTERNAL_LINKS,
   SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER,
+  SIXTHPHYSICS_LEGAL_EMAIL,
+  SIXTHPHYSICS_LEGAL_PATH,
   SIXTHPHYSICS_LICENSE_NOTICE,
   SIXTHPHYSICS_LICENSE_URLS,
+  SIXTHPHYSICS_OFFICIAL_BOARD_LINKS,
   SYLLABUS_SEO_CONFIGS,
   SYLLABUS_SEO_LIST,
   buildSyllabusJsonLd,
@@ -434,7 +438,43 @@ export function SyllabusLandingPage({
           </div>
         </section>
 
-        {/* Cross-links to sibling syllabi & open-source project */}
+        {/* Official Specification & Formula Booklet Links */}
+        <section
+          aria-labelledby="official-specs-heading"
+          className="sp-card p-6 sm:p-8"
+        >
+          <h2
+            id="official-specs-heading"
+            className="text-[19px] font-extrabold text-[var(--sp-ink)]"
+          >
+            Official Exam Board Specifications &amp; Data Booklets
+          </h2>
+          <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--sp-muted)]">
+            SixthPhysics provides independent synthetic practice questions and
+            quick-reference formulas. Always check authoritative syllabi,
+            command terms, and official data sheets directly on awarding-body
+            websites:
+          </p>
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {SIXTHPHYSICS_OFFICIAL_BOARD_LINKS.map((board) => (
+              <a
+                key={board.id}
+                href={board.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-2 rounded-xl border-2 border-[var(--sp-border)] bg-[var(--sp-surface-subtle)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--sp-ink)] transition-colors hover:border-[var(--sp-accent)]"
+              >
+                <span className="min-w-0 truncate">{board.label}</span>
+                <ExternalLink
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--sp-muted)]"
+                  aria-hidden="true"
+                />
+              </a>
+            ))}
+          </div>
+        </section>
+
+        {/* Cross-links to sibling syllabi & source-available project */}
         <footer className="space-y-4 border-t-2 border-[var(--sp-border)] pt-6 text-[13.5px] text-[var(--sp-muted)]">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -455,6 +495,30 @@ export function SyllabusLandingPage({
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Link
+                href={SIXTHPHYSICS_LEGAL_PATH}
+                className="font-semibold hover:text-[var(--sp-accent)]"
+              >
+                Legal &amp; Privacy
+              </Link>
+              <Link
+                href={`${SIXTHPHYSICS_LEGAL_PATH}#copyright-takedown`}
+                className="font-semibold hover:text-[var(--sp-accent)]"
+              >
+                Copyright &amp; Takedown
+              </Link>
+              <Link
+                href={`${SIXTHPHYSICS_LEGAL_PATH}#privacy`}
+                className="font-semibold hover:text-[var(--sp-accent)]"
+              >
+                Local Storage Settings
+              </Link>
+              <a
+                href={`mailto:${SIXTHPHYSICS_LEGAL_EMAIL}`}
+                className="font-semibold hover:text-[var(--sp-ink)]"
+              >
+                {SIXTHPHYSICS_LEGAL_EMAIL}
+              </a>
               <a
                 href={SIXTHPHYSICS_EXTERNAL_LINKS.githubRepo}
                 target="_blank"
