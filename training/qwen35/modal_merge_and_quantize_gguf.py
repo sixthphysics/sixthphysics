@@ -35,8 +35,8 @@ TARGET_GGUF_REPO_ID = "d4ydy/sixthphysics-qwen3.5-9b-GGUF"
 VOLUME_NAME = "sixthphysics-qwen35-vol"
 VOLUME_MOUNT = "/vol"
 HF_CACHE_DIR = f"{VOLUME_MOUNT}/hf_cache"
-CHAMPION_ADAPTER_DIR = f"{VOLUME_MOUNT}/runs/autonomous/champion-adapter"
-DOMAIN_SCHEMAS_PATH = f"{VOLUME_MOUNT}/data/domain-tool-schemas.json"
+CHAMPION_ADAPTER_DIR = f"{VOLUME_MOUNT}/runs/v3_cefr_1p5ep/champion-adapter"
+DOMAIN_SCHEMAS_PATH = f"{VOLUME_MOUNT}/data/v3_cefr/domain-tool-schemas.json"
 
 LLAMA_CPP_DIR = "/opt/llama.cpp"
 QUANT_SPECS: list[tuple[str, str, str]] = [
@@ -477,22 +477,23 @@ npm run generate:live -- \\
   --backend openai --base-url http://127.0.0.1:1234/v1 --model sixthphysics-qwen3.5-9b
 ```
 
-## Source Champion Benchmarks (`bf16` Merged LoRA)
+## Source Champion Benchmarks (`bf16` Merged v3 CEFR LoRA `ckpt-1.0ep`)
 
-Full methodology, 95% Wilson confidence intervals, per-syllabus breakdowns, and qualitative spot-checks are documented on [{SOURCE_LORA_REPO_ID}](https://huggingface.co/{SOURCE_LORA_REPO_ID}). Headline `bf16` results on Modal H100 (family-disjoint splits, `0` contamination):
+Full methodology, 95% Wilson confidence intervals, hardened-gate re-scores, CEFR readability audit, and pre-diversification caveats are documented on [{SOURCE_LORA_REPO_ID}](https://huggingface.co/{SOURCE_LORA_REPO_ID}). Headline `bf16` results on Modal H100 (family-disjoint splits, `0` contamination, v3 TS evaluator):
 
-| Benchmark Split & Protocol | Untuned `Qwen/Qwen3.5-9B` E2E | Champion (`round1_sft_core`) E2E | Champion Syllabus Alignment |
-| --- | ---: | ---: | ---: |
-| Locked `test.jsonl` — 0-Retry (`N = 586`, 28 unseen families) | `0.00%` | **`64.51%`** `[60.55%, 68.27%]` | **`78.50%`** (`100.00%` of solved) |
-| Locked `test.jsonl` — 1-Retry Closed-Loop (`N = 586`) | `0.34%` | **`75.60%`** `[71.96%, 78.90%]` | **`87.03%`** (`100.00%` of solved) |
-| Locked `test.jsonl` — Teacher-Forced Step 2 (`N = 586`) | `0.68%` | **`90.61%`** `[87.98%, 92.72%]` | **`99.32%`** |
-| Out-of-Sample `Novel-1500` — 1-Retry (`500` IB / `500` A-Level / `500` NCUK) | — | **`78.40%`** `[76.25%, 80.41%]` | **`91.07%`** (`99.85%` of solved) |
+| Benchmark Split & Protocol | Untuned `Qwen/Qwen3.5-9B` E2E | `round1_sft_core` (v3 TS) | **`v3 ckpt-1.0ep` E2E** | `v3` Syllabus Alignment |
+| --- | ---: | ---: | ---: | ---: |
+| Locked `val.jsonl` — 1-Retry (`N = 645`, 31 unseen families) | `1.71%` | `80.16%` | **`82.02%`** `[78.86%, 84.79%]` | **`97.83%`** |
+| Locked `test.jsonl` — 1-Retry (`N = 586`, 28 unseen families) | `0.34%` | `70.82%` | **`68.09%`** `[64.21%, 71.73%]` | **`86.35%`** |
+| Locked `test.jsonl` — Teacher-Forced Step 2 (`N = 586`) | `0.68%` | `86.52%` | **`85.32%`** `[82.23%, 87.96%]` | **`95.73%`** |
+| Out-of-Sample `Novel-1500` — 0-Retry (`500` IB / `500` A-Level / `500` NCUK) | — | `65.80%` | **`72.47%`** `[70.15%, 74.67%]` | **`84.67%`** |
+| Out-of-Sample `Novel-1500` — 1-Retry (`500` IB / `500` A-Level / `500` NCUK) | — | `76.33%` | **`78.00%`** `[75.83%, 80.02%]` | **`89.40%`** |
 
-*(Note: Quantized `Q4_K_M` / `Q6_K` / `Q8_0` GGUFs are converted directly from these exact `bf16` merged weights; full benchmark tables above were measured at `bf16`.)*
+*(CEFR B1/B2 readability: generated stem FKGL `11.77 → 7.00`, `0.0% >25 wps`, jargon `31.8% → 0.0%` on `test`. Quantized `Q4_K_M` / `Q6_K` / `Q8_0` GGUFs are converted directly from these exact `bf16` merged weights; always run behind the Phase 5 hardened TypeScript verification harness.)*
 
 ## Merge, Conversion & Live `Q4_K_M` Smoke-Test Provenance
 
-- **Merge Integrity:** `{SOURCE_LORA_REPO_ID}` (`round1_sft_core`, LoRA `r=32, alpha=64`) merged into `{BASE_MODEL_ID}` in `bfloat16` (`{merge_stats["tensor_count"]}` tensors, `{merge_stats["total_params"]:,}` parameters, **`0` NaN / `0` Inf**).
+- **Merge Integrity:** `{SOURCE_LORA_REPO_ID}` (`v3 ckpt-1.0ep`, LoRA `r=32, alpha=64, dropout=0.10`, `8,531` CEFR traces) merged into `{BASE_MODEL_ID}` in `bfloat16` (`{merge_stats["tensor_count"]}` tensors, `{merge_stats["total_params"]:,}` parameters, **`0` NaN / `0` Inf**).
 - **Converter:** Upstream [`ggml-org/llama.cpp`](https://github.com/ggml-org/llama.cpp) commit `{llama_cpp_commit}` (`convert_hf_to_gguf.py --outtype bf16 --no-mtp`, `llama-quantize`).
 - **Verified GGUF Metadata (`Q4_K_M`):** `general.architecture = {gguf_meta.get("architecture")}`, `block_count = {gguf_meta.get("block_count")}`, `tensors = {gguf_meta.get("tensor_count")}`, `chat_template_embedded = {gguf_meta.get("has_chat_template")}`.
 - **Live `Q4_K_M` Turn-1 Smoke Test (`{smoke_receipt["runner"]}`, CPU, `temp=0`, `enable_thinking=False`, `{smoke_receipt["elapsed_sec"]}s`):**
@@ -505,7 +506,7 @@ Full methodology, 95% Wilson confidence intervals, per-syllabus breakdowns, and 
 ## License, Attribution & Independence Disclaimer
 
 - **Model weights (GGUF & LoRA):** Open-weight under **Apache 2.0** (see `LICENSE` and `NOTICE`), derived from `{BASE_MODEL_ID}` (`Copyright 2026 Alibaba Cloud`) and `{SOURCE_LORA_REPO_ID}` with adapter merging and GGUF quantization (`Q4_K_M`, `Q6_K`, `Q8_0`).
-- **SixthPhysics source code & TypeScript solver/SVG engine:** Source-available (non-commercial) under [PolyForm Noncommercial License 1.0.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE.md) (commercial licensing inquiries: `legal@sixthphysics.co.uk`).
+- **SixthPhysics source code & TypeScript solver/SVG engine:** Source-available (non-commercial) under [PolyForm Noncommercial License 1.0.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE.md).
 - **Question bank, dataset & rendered SVG diagrams:** [CC BY-NC-SA 4.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE-CONTENT.md).
 
 This work has been developed independently from and is not endorsed by the International Baccalaureate Organization. International Baccalaureate, Baccalauréat International, Bachillerato Internacional and IB are registered trademarks owned by the International Baccalaureate Organization. SixthPhysics is not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the IBO, AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC / Eduqas, or NCUK. Direct IP & takedown contact: [`legal@sixthphysics.co.uk`](mailto:legal@sixthphysics.co.uk).

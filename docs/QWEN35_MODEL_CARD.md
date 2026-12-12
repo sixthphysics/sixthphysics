@@ -18,12 +18,30 @@ tags:
   - a-level-physics
   - ncuk-ify
   - benchmark
+  - cefr
 model-index:
-  - name: SixthPhysics-Qwen3.5-9B-LoRA
+  - name: SixthPhysics-Qwen3.5-9B-LoRA (v3 CEFR ckpt-1.0ep)
     results:
       - task:
           type: text-generation
-          name: Neuro-Symbolic Physics Question Generation
+          name: Neuro-Symbolic Physics Question Generation (Held-Out Val)
+        dataset:
+          name: SixthPhysics-Bench Locked Val (Family-Disjoint)
+          type: sixthphysics-bench-val
+          split: validation
+        metrics:
+          - name: End-to-End Verified (0-Retry)
+            type: accuracy
+            value: 75.81
+          - name: End-to-End Verified (1-Retry Closed-Loop)
+            type: accuracy
+            value: 82.02
+          - name: Teacher-Forced Step 2 Verified
+            type: accuracy
+            value: 88.99
+      - task:
+          type: text-generation
+          name: Neuro-Symbolic Physics Question Generation (Locked Test)
         dataset:
           name: SixthPhysics-Bench Locked Test (Family-Disjoint)
           type: sixthphysics-bench-test
@@ -31,16 +49,16 @@ model-index:
         metrics:
           - name: End-to-End Verified (0-Retry)
             type: accuracy
-            value: 64.51
+            value: 55.12
           - name: End-to-End Verified (1-Retry Closed-Loop)
             type: accuracy
-            value: 75.60
+            value: 68.09
           - name: Syllabus Alignment (1-Retry Closed-Loop)
             type: accuracy
-            value: 87.03
+            value: 86.35
           - name: Teacher-Forced Step 2 Verified
             type: accuracy
-            value: 90.61
+            value: 85.32
       - task:
           type: text-generation
           name: Multi-Syllabus Out-of-Sample Physics Question Generation
@@ -51,168 +69,110 @@ model-index:
         metrics:
           - name: End-to-End Verified (0-Retry)
             type: accuracy
-            value: 67.53
+            value: 72.47
           - name: End-to-End Verified (1-Retry Closed-Loop)
             type: accuracy
-            value: 78.40
+            value: 78.00
           - name: Syllabus Alignment (1-Retry Closed-Loop)
             type: accuracy
-            value: 91.07
+            value: 89.40
 ---
 
-# SixthPhysics-Qwen3.5-9B-LoRA (Neuro-Symbolic Pre-University Physics Author)
+# SixthPhysics-Qwen3.5-9B-LoRA (v3 CEFR — Neuro-Symbolic Pre-University Physics Author)
 
 **Live Practice App:** [sixthphysics.co.uk](https://sixthphysics.co.uk) · **Source Code:** [sixthphysics/sixthphysics](https://github.com/sixthphysics/sixthphysics) · **LoRA Adapter (`bf16`):** [d4ydy/sixthphysics-qwen3.5-9b-lora](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) · **GGUF Quants (Ollama / `llama.cpp`):** [d4ydy/sixthphysics-qwen3.5-9b-GGUF](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF) · **Dataset:** [d4ydy/sixthphysics-bench-and-bank](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank)
 
-> **Independence & Copyright Notice:** SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the International Baccalaureate Organization (IBO), AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC / Eduqas, or NCUK. This model and its documentation have been developed independently from and are not endorsed by the International Baccalaureate Organization. International Baccalaureate, Baccalauréat International, Bachillerato Internacional and IB are registered trademarks owned by the International Baccalaureate Organization. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution. Direct IP contact: [`legal@sixthphysics.co.uk`](mailto:legal@sixthphysics.co.uk).
+> **Independence & Copyright Notice:** SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the International Baccalaureate Organization (IBO), AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC / Eduqas, or NCUK. This model and its documentation have been developed independently from and are not endorsed by the International Baccalaureate Organization. *International Baccalaureate*, *Baccalauréat International*, *Bachillerato Internacional* and *IB* are registered trademarks owned by the International Baccalaureate Organization. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution. Direct IP contact: [`legal@sixthphysics.co.uk`](mailto:legal@sixthphysics.co.uk).
 
 ## Overview
 
-**SixthPhysics-Qwen3.5-9B-LoRA** adapts [`Qwen/Qwen3.5-9B`](https://huggingface.co/Qwen/Qwen3.5-9B) (`Qwen3_5ForConditionalGeneration`, vision tower frozen, `enable_thinking=False`) to author solver-verified examination questions inside the **SixthPhysics two-turn deterministic physics & SVG harness**.
+**SixthPhysics-Qwen3.5-9B-LoRA (v3 CEFR)** adapts [`Qwen/Qwen3.5-9B`](https://huggingface.co/Qwen/Qwen3.5-9B) (`Qwen3_5ForConditionalGeneration`, vision tower frozen, `enable_thinking=False`) to author solver-verified examination questions inside the **SixthPhysics two-turn deterministic physics & SVG harness** (`11` domains, `253` deterministic solver kinds).
 
-Built alongside the **7,643-item** verified SixthPhysics static question bank (`4,838` Paper 1 MCQs and `2,805` Paper 2 multipart structured items across 11 physics domains), the promoted champion adapter (`round1_sft_core`, LoRA `r=32, alpha=64`, `58,195,968` trainable parameters = `0.6147%` of the 9.47B base model) was fine-tuned with strict assistant-only loss masking on the `2,413`-trace core training split and selected over a Round 2 warm-start polish ablation strictly on held-out `val.jsonl` (`N = 645`) prior to locked evaluation.
+Trained on the consolidated **`8,531`-trace CEFR B1/B2 v3 training split** (`349` family groups, `1.0` epoch / `533` steps, LoRA `r=32, alpha=64, dropout=0.10`, `58,195,968` trainable parameters = `0.6147%` of the 9.47B base model, adapter SHA-256 `e01677e3b702e884bdbd57c887ff9397ca3477c355f0b65aafa579b42a50c2b1`), the promoted champion (`ckpt-1.0ep`) was selected strictly on held-out `val.jsonl` (`N = 645`) over earlier checkpoints (`ckpt-best-val-nll` at step `100` and `ckpt-0.5ep` at step `267`) without peeking at `test.jsonl`.
 
 It targets three pre-university physics specifications simultaneously:
 
 1. **IB Physics (First Assessment 2025)** — SL & HL, Themes A–E (`g = 9.8 m s^-2`, strict exclusion of retired IB 2016 options/topics).
-2. **UK A-Level Physics (DfE / AQA 7408 core)** — AS (Year 12) & Full A-Level (Year 13) (`g = 9.81 m s^-2`).
-3. **NCUK International Foundation Year (IFY) Physics (`IFYPH005`)** — Semesters 1 & 2 (`g = 9.81 m s^-2`).
+2. **UK A-Level Physics (DfE Core + AQA 7407/7408 + OCR/Edexcel)** — AS (Year 12) & Full A-Level (Year 13) (`g = 9.81 m s^-2`, including Options `3.9`–`3.13` and Required Practicals RP1–RP12).
+3. **NCUK International Foundation Year (IFY) Physics (`IFYPH005`)** — Semesters 1 & 2 (`g = 9.81 m s^-2`, Modules AC1–AC8).
 
 ## Neuro-Symbolic Architecture
 
 ```mermaid
 flowchart LR
-    P["Syllabus + Domain + Concept Prompt"] --> S1["Qwen3.5-9B Turn 1 (propose_scenario)"]
-    S1 --> H["Deterministic TS Physics Solver + Student SVG Guard"]
+    P["Syllabus + Domain + Concept Prompt"] --> S1["Qwen3.5-9B v3 Turn 1 (propose_scenario)"]
+    S1 --> H["Deterministic TS Physics Solver + Student SVG Guard (253 kinds)"]
     H --> R["Verified Receipt (verifiedQuantities + formattedQuantities3sf)"]
-    R --> S2["Qwen3.5-9B Turn 2 (author_package)"]
-    S2 --> G["3-Sig-Fig Gate + 3-Syllabus Alignment Verifier"]
+    R --> S2["Qwen3.5-9B v3 Turn 2 (author_package)"]
+    S2 --> G["3-SF + Inline Arithmetic + Prose-Diagram + 3-Syllabus Gate"]
     G --> Q["Verified MCQ / Multipart Question + SVG + Mark Scheme"]
 ```
 
-In Turn 1 (`propose_scenario`), the model emits a typed `scenarioSpec` (covering `103` solver discriminators across `11` domains), student-hidden unknowns (`hiddenQuantities`), and a pre-solve `questionPlan`. A deterministic TypeScript physics engine solves the scenario, renders a student-safe SVG with zero hidden-quantity leakage, and returns exact `verifiedQuantities` + `formattedQuantities3sf`. In Turn 2 (`author_package`), the model authors the complete Paper 1 MCQ or Paper 2 structured question, distractor rationales, worked solution, and mark scheme, which are checked by deterministic numerical, structural, and three-syllabus rules.
+## Headline Apples-to-Apples Results (`v3 ckpt-1.0ep` vs `round1_sft_core` & Untuned)
 
-## Headline Locked Held-Out & Out-of-Sample Results
+All checkpoints are evaluated under the **identical v3 TypeScript evaluator** (`scripts/benchmark/evaluate-model-rollouts.ts`) on strictly family-disjoint splits (`frozen-eval-manifest.json` SHA-256 `0a0d1bc071c8250107864a4dc7db44575c4d8e5f1c56978ade15b64f124c4c67`, `0` contamination). All 14 v3 rollout JSONLs were independently re-scored locally on CPU with **`0` discrepancies**.
 
-Champion selection (`round1_sft_core`) was locked **strictly on held-out `val.jsonl` (`645` items, SHA-256 `a094cab46b48ea1c08300ed172fc13d8660a0a1cc5fe1021e273552d1ac6c846`)** before evaluating on locked `test.jsonl` (`586` items, `28` unseen `familyGroupKey`s, SHA-256 `fd6888e53f0c98ccd0b5f792e1f6bf223f6067ef400b270dd2cb9463310b1252`) and out-of-sample `Novel-1500` (`1,500` fresh prompts: `500` IB 2025, `500` UK A-Level, `500` NCUK IFY, disjoint seeds `90000001..90001500`). All percentages and 95% Wilson CIs were independently re-scored locally via `npx tsx scripts/benchmark/evaluate-model-rollouts.ts` (`22/22` reports matched with `0` discrepancies).
+| Split & Protocol | Untuned E2E | `round1_sft_core` (v3 TS) | **`v3 ckpt-1.0ep` E2E (95% Wilson CI)** | `Δ` vs `R1` | `v3` Step 1 | `v3` Syllabus |
+| --- | ---: | ---: | --- | ---: | ---: | ---: |
+| `val.jsonl` 0-Retry (`N = 645`) | `0.00%` | `69.92%` | **`75.81%`** `[72.36%, 78.96%]` (`489/645`) | **`+5.89 pp`** | `95.81%` | `95.81%` |
+| `val.jsonl` 1-Retry (`N = 645`) | `1.71%` | `80.16%` | **`82.02%`** `[78.86%, 84.79%]` (`529/645`) | **`+1.86 pp`** | `98.14%` | `97.83%` |
+| `val.jsonl` TF Step 2 (`N = 645`) | `0.78%` | `87.29%` | **`88.99%`** `[86.34%, 91.18%]` (`574/645`) | **`+1.70 pp`** | `100.00%` | `99.69%` |
+| `test.jsonl` 0-Retry (`N = 586`*) | `0.00%` | `63.31%` | **`55.12%`** `[51.07%, 59.10%]` (`323/586`) | `-8.19 pp` | `80.20%` | `76.62%` |
+| `test.jsonl` 1-Retry (`N = 586`*) | `0.34%` | `70.82%` | **`68.09%`** `[64.21%, 71.73%]` (`399/586`) | `-2.73 pp` | `93.86%` | `86.35%` |
+| `test.jsonl` TF Step 2 (`N = 586`*) | `0.68%` | `86.52%` | **`85.32%`** `[82.23%, 87.96%]` (`500/586`) | `-1.19 pp` | `100.00%` | `95.73%` |
+| `Novel-1500` 0-Retry (`N = 1,500`) | — | `65.80%` | **`72.47%`** `[70.15%, 74.67%]` (`1,087/1,500`) | **`+6.67 pp`** | `86.73%` | `84.67%` |
+| `Novel-1500` 1-Retry (`N = 1,500`) | — | `76.33%` | **`78.00%`** `[75.83%, 80.02%]` (`1,170/1,500`) | **`+1.67 pp`** | `91.47%` | `89.40%` |
 
-| Split & Protocol | Step 1 Solver Pass (95% Wilson CI) | Step 2 Gate Pass (95% Wilson CI) | Syllabus Aligned (95% Wilson CI) | End-to-End Verified (95% Wilson CI) | Conditional Step 2 |
-| --- | --- | --- | --- | --- | ---: |
-| Untuned `Qwen/Qwen3.5-9B` — Locked Test 0-Retry (N=586) | 13.82% [11.26%, 16.85%] (81/586) | 3.92% [2.63%, 5.82%] (23/586) | 2.73% [1.69%, 4.39%] (16/586) | 0.00% [0.00%, 0.65%] (0/586) | 28.40% |
-| Untuned `Qwen/Qwen3.5-9B` — Locked Test 1-Retry (N=586) | 17.92% [15.03%, 21.23%] (105/586) | 4.95% [3.47%, 7.02%] (29/586) | 4.95% [3.47%, 7.02%] (29/586) | 0.34% [0.09%, 1.24%] (2/586) | 27.62% |
-| Untuned `Qwen/Qwen3.5-9B` — Locked Test TF Step 2 (N=586) | 100.00% [99.35%, 100.00%] (586/586) | 12.12% [9.72%, 15.01%] (71/586) | 59.21% [55.19%, 63.12%] (347/586) | 0.68% [0.27%, 1.74%] (4/586) | 12.12% |
-| **Champion (`round1_sft_core`) — Locked Test 0-Retry (N=586)** | **78.50%** [74.99%, 81.63%] (460/586) | **64.51%** [60.55%, 68.27%] (378/586) | **78.50%** [74.99%, 81.63%] (460/586) | **64.51%** [60.55%, 68.27%] (378/586) | **82.17%** |
-| **Champion (`round1_sft_core`) — Locked Test 1-Retry (N=586)** | **87.03%** [84.07%, 89.51%] (510/586) | **75.60%** [71.96%, 78.90%] (443/586) | **87.03%** [84.07%, 89.51%] (510/586) | **75.60%** [71.96%, 78.90%] (443/586) | **86.86%** |
-| **Champion (`round1_sft_core`) — Locked Test TF Step 2 (N=586)** | **100.00%** [99.35%, 100.00%] (586/586) | **90.79%** [88.17%, 92.87%] (532/586) | **99.32%** [98.26%, 99.73%] (582/586) | **90.61%** [87.98%, 92.72%] (531/586) | **90.79%** |
-| **Champion (`round1_sft_core`) — Novel-1500 0-Retry (N=1500)** | **84.13%** [82.20%, 85.89%] (1262/1500) | **67.53%** [65.12%, 69.86%] (1013/1500) | **84.13%** [82.20%, 85.89%] (1262/1500) | **67.53%** [65.12%, 69.86%] (1013/1500) | **80.27%** |
-| **Champion (`round1_sft_core`) — Novel-1500 1-Retry (N=1500)** | **91.20%** [89.66%, 92.53%] (1368/1500) | **78.40%** [76.25%, 80.41%] (1176/1500) | **91.07%** [89.52%, 92.41%] (1366/1500) | **78.40%** [76.25%, 80.41%] (1176/1500) | **85.96%** |
+*\*Locked `test.jsonl` has a **`96.42%` (`565/586`) gold ceiling** because `21` frozen Nov-17 `ga-cosmological-redshift` prompts remain tagged `ib-e5-fusion-stars`, which commit `5d9a204` retired from IB 2025.*
 
-- **Locked `test.jsonl` End-to-End Solver-Verified jump:** `0.00%` -> **`64.51%`** (`+64.51 pp`, 0-retry) and `0.34%` -> **`75.60%`** (`+75.26 pp`, 1-retry).
-- **Conservative Syllabus Alignment definition:** `evaluate-model-rollouts.ts` marks `syllabusAligned = false` whenever Step 1 fails validation. Conditioned on Step-1-solved scenarios, syllabus-rule compliance is **`100.00%`** on locked `test.jsonl` (`460/460` 0-retry, `510/510` 1-retry; `0` violations) and **`99.85%`** on `Novel-1500` 1-retry (`1,366/1,368`; only `2` NCUK paper-mark bound mismatches).
+### Phase 5 Hardened CPU Gate Re-Score (Inline Arithmetic + Prose-Diagram + Bohr-SL)
 
-## Multi-Round Progression on Held-Out `val.jsonl` (`N = 645`)
+Re-scoring both `v3 ckpt-1.0ep` and `round1_sft_core` under the stricter Phase 5 hardened gates (`lib/bank-pipeline/arithmetic-checker.ts`, prose-to-diagram alignment, physical sanity guards, and Bohr-on-IB-SL checks — catching `10/10` fatal audit defects with `0/13` false positives):
 
-| Round & Protocol (`val.jsonl`) | Step 1 Solver Pass (95% CI) | Step 2 Gate Pass (95% CI) | Syllabus Aligned (95% CI) | End-to-End Verified (95% CI) | Conditional Step 2 |
-| --- | --- | --- | --- | --- | ---: |
-| Round 0: Untuned `Qwen/Qwen3.5-9B` — 0-Retry (N=645) | 27.75% [24.44%, 31.33%] (179/645) | 1.40% [0.74%, 2.63%] (9/645) | 11.16% [8.96%, 13.83%] (72/645) | 0.00% [0.00%, 0.59%] (0/645) | 5.03% |
-| Round 0: Untuned `Qwen/Qwen3.5-9B` — 1-Retry (N=645) | 35.19% [31.61%, 38.96%] (227/645) | 7.60% [5.79%, 9.90%] (49/645) | 10.70% [8.54%, 13.32%] (69/645) | 1.71% [0.95%, 3.03%] (11/645) | 21.59% |
-| Round 0: Untuned `Qwen/Qwen3.5-9B` — TF Step 2 (N=645) | 100.00% [99.41%, 100.00%] (645/645) | 12.87% [10.50%, 15.67%] (83/645) | 50.08% [46.23%, 53.92%] (323/645) | 0.78% [0.33%, 1.80%] (5/645) | 12.87% |
-| **Round 1: SFT Core — 0-Retry (`r=32`, 2,413 traces) (N=645)** | 94.57% [92.55%, 96.07%] (610/645) | 69.92% [66.27%, 73.34%] (451/645) | 94.26% [92.19%, 95.81%] (608/645) | 69.92% [66.27%, 73.34%] (451/645) | 73.93% |
-| **Round 1: SFT Core — 1-Retry (`r=32`, 2,413 traces) (N=645)** | 95.81% [93.98%, 97.11%] (618/645) | **80.16%** [76.90%, 83.05%] (517/645) | 95.50% [93.62%, 96.85%] (616/645) | **80.16%** [76.90%, 83.05%] (517/645) | **83.66%** |
-| Round 1: SFT Core — TF Step 2 (N=645) | 100.00% [99.41%, 100.00%] (645/645) | 88.22% [85.50%, 90.48%] (569/645) | 99.38% [98.42%, 99.76%] (641/645) | 87.60% [84.83%, 89.92%] (565/645) | 88.22% |
-| Round 2: Warm-Start Polish (`60` steps) — 0-Retry (N=645) | 94.42% [92.37%, 95.94%] (609/645) | **74.11%** [70.59%, 77.34%] (478/645) | 94.42% [92.37%, 95.94%] (609/645) | **74.11%** [70.59%, 77.34%] (478/645) | 78.49% |
-| Round 2: Warm-Start Polish (`60` steps) — 1-Retry (N=645) | 95.66% [93.80%, 96.98%] (617/645) | 79.69% [76.41%, 82.61%] (514/645) | 95.50% [93.62%, 96.85%] (616/645) | 79.69% [76.41%, 82.61%] (514/645) | 83.31% |
-| Round 2: Warm-Start Polish (`60` steps) — TF Step 2 (N=645) | 100.00% [99.41%, 100.00%] (645/645) | **89.61%** [87.02%, 91.74%] (578/645) | **99.53%** [98.64%, 99.84%] (642/645) | **89.46%** [86.85%, 91.60%] (577/645) | **89.61%** |
+| Split & Mode | `round1_sft_core` (Hardened E2E) | **`v3 ckpt-1.0ep` (Hardened E2E)** | `Δ` |
+| --- | ---: | ---: | ---: |
+| `val.jsonl` 1-Retry (`N = 645`) | `59.53%` | **`64.81%`** | **`+5.28 pp`** |
+| `test.jsonl` 1-Retry (`N = 586`) | `55.80%` | **`56.14%`** | **`+0.34 pp`** |
+| `Novel-1500` 1-Retry (`N = 1,500`) | `57.53%` | **`55.53%`** | `-2.00 pp` |
 
-- **Ablation Takeaway:** Round 2 warm-start polish (upsampling Paper 2 structured items and weaker domains from `train_r2_expanded.jsonl`) improved single-shot 0-retry E2E (`69.92%` -> `74.11%`, `+4.19 pp`), Paper 2 structured 0-retry E2E (`51.83%` -> `61.01%`, `+9.18 pp`), and Teacher-Forced Step 2 (`87.60%` -> `89.46%`), at the cost of a small `-2.34 pp` dip in 1-retry MCQ E2E (`90.63%` -> `88.29%`) that left overall 1-retry E2E at `79.69%` vs Round 1's `80.16%`. Per the pre-registered `(val_one_retry_e2e, val_zero_retry_e2e)` rule, `round1_sft_core` retained the champion slot. A planned Round 3 online RFT/DPO pass was deferred to preserve Modal H100 compute budget.
+## Checkpoint Trajectory & Token-NLL vs Rollout E2E Finding (`val.jsonl`, `N = 645`)
 
-## Stratified Three-Syllabus Performance
+| Checkpoint | Step (Epoch) | `val_loss` | Val PPL | 0-Retry E2E | 1-Retry E2E | TF Step 2 E2E |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ckpt-best-val-nll` | 100 (`0.19 ep`) | **`0.42275`** | `1.526` | `53.18%` | `63.57%` | `83.88%` |
+| `ckpt-0.5ep` | 267 (`0.50 ep`) | `0.45240` | `1.572` | `70.54%` | `74.73%` | **`89.61%`** |
+| **`ckpt-1.0ep` (Champion)** | **533 (`1.00 ep`)** | `0.48349` | `1.622` | **`75.81%`** | **`82.02%`** | `88.99%` |
 
-### Top-Level Syllabus Comparison (`Novel-1500`, `N = 500` per Syllabus)
+- **Key Finding:** Assistant-only token log-likelihood (`-val_loss`) **strongly anti-correlates with closed-loop deterministic E2E** across Epoch 1 (**Pearson `r = -0.9910`, Spearman `ρ = -1.0000`** for 1-retry E2E). Cross-entropy penalizes sharper probability mass when unseen families have alternate valid phrasing/numbers, whereas deterministic E2E rewards mastery of the 253-kind JSON solver contract and 3-sig-fig grounding. Stopping at minimum `val_loss` (step 100) would have forfeited **`-18.45 pp`** on `val` 1-retry E2E.
 
-| Syllabus (Protocol) | N | Step 1 Solver Pass (95% CI) | Step 2 Gate Pass (95% CI) | Syllabus Aligned (95% CI) | End-to-End Verified (95% CI) | Conditional Step 2 |
-| --- | ---: | --- | --- | --- | --- | ---: |
-| **IB Physics 2025** (0-Retry) | 500 | 83.60% [80.10%, 86.59%] (418/500) | 69.00% [64.81%, 72.90%] (345/500) | 83.60% [80.10%, 86.59%] (418/500) | 69.00% [64.81%, 72.90%] (345/500) | 82.54% |
-| **UK A-Level Physics** (0-Retry) | 500 | 84.60% [81.17%, 87.50%] (423/500) | 69.80% [65.64%, 73.66%] (349/500) | 84.60% [81.17%, 87.50%] (423/500) | 69.80% [65.64%, 73.66%] (349/500) | 82.51% |
-| **NCUK IFY Physics** (0-Retry) | 500 | 84.20% [80.74%, 87.13%] (421/500) | 63.80% [59.50%, 67.89%] (319/500) | 84.20% [80.74%, 87.13%] (421/500) | 63.80% [59.50%, 67.89%] (319/500) | 75.77% |
-| **IB Physics 2025** (1-Retry) | 500 | 93.00% [90.42%, 94.92%] (465/500) | 80.60% [76.91%, 83.83%] (403/500) | 93.00% [90.42%, 94.92%] (465/500) | **80.60%** [76.91%, 83.83%] (403/500) | 86.67% |
-| **UK A-Level Physics** (1-Retry) | 500 | 90.00% [87.06%, 92.33%] (450/500) | 81.00% [77.33%, 84.20%] (405/500) | 90.00% [87.06%, 92.33%] (450/500) | **81.00%** [77.33%, 84.20%] (405/500) | 90.00% |
-| **NCUK IFY Physics** (1-Retry) | 500 | 90.60% [87.72%, 92.86%] (453/500) | 73.60% [69.57%, 77.27%] (368/500) | 90.20% [87.28%, 92.51%] (451/500) | **73.60%** [69.57%, 77.27%] (368/500) | 81.24% |
+## CEFR B1/B2 Readability & Stratified Performance
 
-### Granular Syllabus & Level Breakdown (`Novel-1500`, 1-Retry Closed-Loop)
+| Readability / Prose Metric | `round1_sft_core` | **`v3 ckpt-1.0ep`** | Change |
+| --- | ---: | ---: | --- |
+| Generated Stem FKGL / FRE (`test` 1-retry) | `11.77` / `39.0` | **`7.00`** / **`62.3`** | `-4.77` FKGL / `+23.3` FRE |
+| Generated Stem `>25 wps` (`val` / `test` / `Novel` / `11×10`) | `6.3%–12.7%` | **`0.0%`** (every split) | Eliminated (`-100%`) |
+| Generated Stem Jargon % (`test` / `Novel-1500` / `11×10`) | `31.8%` / `55.8%` / `48.2%` | **`0.0%`** / **`2.0%`** / **`7.4%`** | `-31.8` to `-53.8 pp` |
+| Generated Stem CEFR `>B2` % (`test` / `Novel-1500`) | `41.2%` / `58.5%` | **`3.6%`** / **`2.4%`** | `-37.6` / `-56.1 pp` |
 
-| Syllabus :: Level | N | Step 1 Solver Pass (95% CI) | Step 2 Gate Pass (95% CI) | Syllabus Aligned (95% CI) | End-to-End Verified (95% CI) |
-| --- | ---: | --- | --- | --- | --- |
-| `alevel:Y12` | 104 | 88.46% [80.91%, 93.27%] (92/104) | 79.81% [71.10%, 86.40%] (83/104) | 88.46% [80.91%, 93.27%] (92/104) | 79.81% [71.10%, 86.40%] (83/104) |
-| `alevel:Y13` | 396 | 90.40% [87.10%, 92.93%] (358/396) | 81.31% [77.18%, 84.84%] (322/396) | 90.40% [87.10%, 92.93%] (358/396) | 81.31% [77.18%, 84.84%] (322/396) |
-| `ib:HL` | 353 | 91.50% [88.13%, 93.98%] (323/353) | 77.90% [73.29%, 81.92%] (275/353) | 91.50% [88.13%, 93.98%] (323/353) | 77.90% [73.29%, 81.92%] (275/353) |
-| `ib:SL` | 147 | 96.60% [92.29%, 98.54%] (142/147) | 87.07% [80.69%, 91.57%] (128/147) | 96.60% [92.29%, 98.54%] (142/147) | 87.07% [80.69%, 91.57%] (128/147) |
-| `ncuk:IFY` | 351 | 90.03% [86.45%, 92.74%] (316/351) | 70.37% [65.39%, 74.91%] (247/351) | 89.46% [85.81%, 92.26%] (314/351) | 70.37% [65.39%, 74.91%] (247/351) |
-| `ncuk:IFY-S1` | 76 | 97.37% [90.90%, 99.28%] (74/76) | 85.53% [75.91%, 91.72%] (65/76) | 97.37% [90.90%, 99.28%] (74/76) | 85.53% [75.91%, 91.72%] (65/76) |
-| `ncuk:IFY-S2` | 73 | 86.30% [76.59%, 92.39%] (63/73) | 76.71% [65.83%, 84.92%] (56/73) | 86.30% [76.59%, 92.39%] (63/73) | 76.71% [65.83%, 84.92%] (56/73) |
+**`Novel-1500` Stratified Breakdown (`v3 ckpt-1.0ep`, 1-Retry Closed-Loop):**
+- **IB Physics 2025 (`N = 500`):** **`75.00%`** E2E (`92.20%` Step 1, `86.20%` Syllabus)
+- **UK A-Level Physics (`N = 500`):** **`81.00%`** E2E (`90.40%` Step 1, `90.40%` Syllabus)
+- **NCUK IFY Physics (`N = 500`):** **`78.00%`** E2E (`91.80%` Step 1, `91.60%` Syllabus)
+- **Format:** Paper 1 MCQ (`975`) **`83.38%`** (`+2.36 pp` vs R1 v3 TS) · Paper 2 Structured (`525`) **`68.00%`** (`+0.38 pp`; on `val`, Structured jumped **`+9.17 pp`**, `59.63% → 68.81%`).
 
-### Locked `test.jsonl` by Syllabus & Level (Champion, 1-Retry Closed-Loop)
+## Training Configuration & Zero-Contamination Audit
 
-> Note: Multi-syllabus crosswalk items in `test.jsonl` carry tags for each compatible curriculum (`IB: 515`, `UK A-Level: 494`, `NCUK IFY: 503` tagged occurrences across `586` unique items).
-
-| Syllabus / Level | N | Step 1 Solver Pass (95% CI) | Step 2 Gate Pass (95% CI) | Syllabus Aligned (95% CI) | End-to-End Verified (95% CI) |
-| --- | ---: | --- | --- | --- | --- |
-| **IB Physics 2025 (all)** | 515 | 86.60% [83.39%, 89.27%] (446/515) | 74.56% [70.63%, 78.13%] (384/515) | 86.60% [83.39%, 89.27%] (446/515) | 74.56% [70.63%, 78.13%] (384/515) |
-| **UK A-Level Physics (all)** | 494 | 85.02% [81.60%, 87.90%] (420/494) | 72.27% [68.16%, 76.03%] (357/494) | 85.02% [81.60%, 87.90%] (420/494) | 72.27% [68.16%, 76.03%] (357/494) |
-| **NCUK IFY Physics (all)** | 503 | 84.89% [81.50%, 87.76%] (427/503) | 72.56% [68.51%, 76.28%] (365/503) | 84.89% [81.50%, 87.76%] (427/503) | 72.56% [68.51%, 76.28%] (365/503) |
-| `alevel:Y12` | 194 | 77.32% [70.93%, 82.65%] (150/194) | 65.46% [58.53%, 71.80%] (127/194) | 77.32% [70.93%, 82.65%] (150/194) | 65.46% [58.53%, 71.80%] (127/194) |
-| `alevel:Y13` | 300 | 90.00% [86.08%, 92.91%] (270/300) | 76.67% [71.56%, 81.10%] (230/300) | 90.00% [86.08%, 92.91%] (270/300) | 76.67% [71.56%, 81.10%] (230/300) |
-| `ib:HL` | 322 | 89.75% [85.96%, 92.61%] (289/322) | 74.53% [69.51%, 78.98%] (240/322) | 89.75% [85.96%, 92.61%] (289/322) | 74.53% [69.51%, 78.98%] (240/322) |
-| `ib:SL` | 193 | 81.35% [75.26%, 86.21%] (157/193) | 74.61% [68.03%, 80.23%] (144/193) | 81.35% [75.26%, 86.21%] (157/193) | 74.61% [68.03%, 80.23%] (144/193) |
-| `ncuk:IFY` | 192 | 84.90% [79.15%, 89.27%] (163/192) | 76.04% [69.53%, 81.53%] (146/192) | 84.90% [79.15%, 89.27%] (163/192) | 76.04% [69.53%, 81.53%] (146/192) |
-| `ncuk:IFY-S1` | 86 | 91.86% [84.14%, 96.00%] (79/86) | 79.07% [69.32%, 86.33%] (68/86) | 91.86% [84.14%, 96.00%] (79/86) | 79.07% [69.32%, 86.33%] (68/86) |
-| `ncuk:IFY-S2` | 225 | 82.22% [76.70%, 86.66%] (185/225) | 67.11% [60.73%, 72.92%] (151/225) | 82.22% [76.70%, 86.66%] (185/225) | 67.11% [60.73%, 72.92%] (151/225) |
-
-### Domain & Paper-Format Summary (Champion, 1-Retry Closed-Loop)
-
-| Domain / Format | Locked Test `N` | Locked Test E2E (95% CI) | `Novel-1500` `N` | `Novel-1500` E2E (95% CI) |
-| --- | ---: | --- | ---: | --- |
-| `circuits` | 65 | 100.00% [94.42%, 100.00%] (65/65) | 114 | 85.09% [77.41%, 90.48%] (97/114) |
-| `em-induction` | 20 | 100.00% [83.89%, 100.00%] (20/20) | 114 | 84.21% [76.42%, 89.77%] (96/114) |
-| `pure-calculation` | 42 | 95.24% [84.21%, 98.68%] (40/42) | 48 | 100.00% [92.59%, 100.00%] (48/48) |
-| `grav-astro` | 63 | 93.65% [84.78%, 97.50%] (59/63) | 136 | 90.44% [84.33%, 94.33%] (123/136) |
-| `mechanics` | 42 | 90.48% [77.93%, 96.23%] (38/42) | 236 | 83.90% [78.67%, 88.04%] (198/236) |
-| `optics-shm` | 42 | 83.33% [69.40%, 91.68%] (35/42) | 127 | 81.10% [73.42%, 86.96%] (103/127) |
-| `waves` | 41 | 82.93% [68.74%, 91.47%] (34/41) | 158 | 82.28% [75.58%, 87.44%] (130/158) |
-| `fields` | 84 | 80.95% [71.28%, 87.92%] (68/84) | 64 | 90.62% [81.02%, 95.63%] (58/64) |
-| `thermal` | 63 | 53.97% [41.79%, 65.69%] (34/63) | 139 | 67.63% [59.46%, 74.84%] (94/139) |
-| `quantum-nuclear` | 84 | 42.86% [32.82%, 53.52%] (36/84) | 287 | 59.93% [54.17%, 65.43%] (172/287) |
-| `graphs` | 40 | 35.00% [22.13%, 50.49%] (14/40) | 77 | 74.03% [63.26%, 82.51%] (57/77) |
-| **Paper 1 MCQ (`mcq`)** | 375 | **79.47%** [75.09%, 83.25%] (298/375) | 975 | **83.90%** [81.46%, 86.07%] (818/975) |
-| **Paper 2 Structured (`structured`)** | 211 | **68.72%** [62.18%, 74.59%] (145/211) | 525 | **68.19%** [64.09%, 72.03%] (358/525) |
-
-## Training Curriculum & Zero-Contamination Audit
-
-- **Hardware:** NVIDIA H100 80GB HBM3 (`79.17 GiB` VRAM, Modal Cloud); peak training VRAM `30.16 GiB`.
-- **Adapter Specification:** `peft` LoRA (`r=32`, `lora_alpha=64`, `lora_dropout=0.05`) on all 7 attention/MLP linear projections (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`), excluding vision and MTP modules (`.*(visual|mtp).*`; `0` visual tensors in `adapter_model.safetensors`, `256` tensors, `58,195,968` trainable parameters, `0` NaN/Inf).
-- **Strict Assistant-Only Loss Masking:** `labels = -100` on all `system` (including code-derived compact domain tool schemas), `user`, and `tool` receipt tokens; sparse `lm_head` cross-entropy is computed exclusively over Step 1 and Step 2 assistant JSON spans up to `<|im_end|>`.
-- **Round 1 (`round1_sft_core`, Champion):** `bf16` LoRA, `lr=2e-4` cosine, 3 epochs (`453` optimizer steps, loss `0.6618` -> `0.0509`) on the `2,413`-trace core `train` split (`116` family groups).
-- **Round 2 (`round2_warm_polish`, Ablation):** Warm-started from `round1_sft_core/adapter`, `lr=3.5e-5` cosine, `60` optimizer steps (`960` examples seen from an error-targeted `1,600`-trace subset of `train_r2_expanded.jsonl`, loss `0.0585` -> `0.0410`).
-- **Zero Contamination Verified:** Programmatic audit verified **0 overlap** on `itemId`, `traceId`, and `familyGroupKey` between all training splits (`2,413` core / `6,412` expanded) and held-out `val.jsonl` (`645`, `31` groups), locked `test.jsonl` (`586`, `28` groups), and `Novel-1500` (`1,500`).
-
-## Quantized GGUF Builds & Deployment Options
-
-Merged `bf16` champion weights (`round1_sft_core` merged into `Qwen/Qwen3.5-9B`, `760` tensors, `0` NaN/Inf) are published as ready-to-run GGUF quants at **[d4ydy/sixthphysics-qwen3.5-9b-GGUF](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF)** alongside a tuned Ollama [`Modelfile`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF/blob/main/Modelfile) (`enable_thinking=False`, `num_ctx 8192`, `temperature 0.0`). `Q4_K_M` was smoke-tested live with `llama-cli --reasoning off` and emitted valid Turn-1 `solve_and_render_scenario` JSON on the first pass (`IB HL` `projectile-kinematics`, `g = 9.8`).
-
-| Format / Quant | Artifact / Source | Verified Size | Est. Memory (8K ctx) | Hardware Fit |
-| --- | --- | ---: | --- | --- |
-| **GGUF `Q4_K_M`** *(recommended)* | [`sixthphysics-qwen3.5-9b-Q4_K_M.gguf`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF/blob/main/sixthphysics-qwen3.5-9b-Q4_K_M.gguf) | `5.68 GB` (`5.29 GiB`) | ~7.5 GB RAM/VRAM | 8 GB GPUs, Apple Silicon MacBooks, Ollama |
-| **GGUF `Q6_K`** | [`sixthphysics-qwen3.5-9b-Q6_K.gguf`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF/blob/main/sixthphysics-qwen3.5-9b-Q6_K.gguf) | `7.36 GB` (`6.85 GiB`) | ~9.5 GB RAM/VRAM | 10–12 GB GPUs, 16 GB MacBooks (near-lossless) |
-| **GGUF `Q8_0`** | [`sixthphysics-qwen3.5-9b-Q8_0.gguf`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF/blob/main/sixthphysics-qwen3.5-9b-Q8_0.gguf) | `9.53 GB` (`8.87 GiB`) | ~11.5 GB RAM/VRAM | 12–16 GB GPUs, 16+ GB RAM (max GGUF precision) |
-| **4-bit NF4 + LoRA** | [`d4ydy/sixthphysics-qwen3.5-9b-lora`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) (`bitsandbytes`) | `232.8 MB` adapter | ~6–7 GB VRAM | 8+ GB NVIDIA CUDA GPUs (`peft` + `bitsandbytes`) |
-| **`bf16` + LoRA** | [`d4ydy/sixthphysics-qwen3.5-9b-lora`](https://huggingface.co/d4ydy/sixthphysics-qwen3.5-9b-lora) (`vLLM` / `peft`) | `232.8 MB` adapter | ~19–22 GB VRAM | 24+ GB GPUs / H100 (exact benchmark precision) |
+- **Hardware:** Modal Cloud `NVIDIA H100 80GB HBM3` (`79.19 GiB` VRAM; peak training VRAM `42.20 GB`; `0` sequence truncations at `MAX_SEQ_LEN = 10,240`).
+- **Adapter Specification:** `peft` LoRA (`r=32`, `lora_alpha=64`, `lora_dropout=0.10`, `weight_decay=0.05`) on all 7 attention/MLP linear projections (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`), excluding vision and MTP modules (`0` visual tensors, `256` tensors, `58,195,968` trainable parameters, `0` NaN/Inf, L2 norm `42.06`, `base_model_name_or_path: "Qwen/Qwen3.5-9B"`).
+- **Curriculum:** `1.0` exact epoch (`533` steps, `lr = 1.0e-4 → 1.0e-5` cosine, batch size `16`) over `8,531` CEFR-rewritten `train.jsonl` traces (`349` families; every trace seen exactly once, zero repeated-sequence epoch cliffs). Strict assistant-only loss masking (`labels = -100` on system/user/tool tokens).
+- **Zero Contamination:** `0` overlap on `itemId`, `traceId`, and `familyGroupKey` across `train`, `val`, `test`, and `Novel-1500`.
 
 ## Usage: 1-Command Live Neuro-Symbolic Harness (`npm run generate:live`)
 
-Clone [`sixthphysics/sixthphysics`](https://github.com/sixthphysics/sixthphysics) (`npm ci`) to run the closed-loop 2-turn physics solver, non-leaking SVG renderer, and 3-syllabus verification gate directly from your terminal (works on fresh clones without downloading `dataset/`):
+Clone [`sixthphysics/sixthphysics`](https://github.com/sixthphysics/sixthphysics) (`npm ci`) to run the closed-loop 2-turn physics solver, non-leaking SVG renderer, and Phase 5 hardened 3-syllabus verification gate directly from your terminal:
 
 ```bash
-# 1. Fastest path: Ollama GGUF Q4_K_M (5.68 GB — MacBooks & 8 GB GPUs)
+# 1. Fastest path: Ollama GGUF Q4_K_M (MacBooks & 8 GB GPUs)
 ollama pull hf.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF:Q4_K_M
 npm run generate:live -- --syllabus ib --level HL --topic ib-theme-c --format mcq \
   --backend ollama --model hf.co/d4ydy/sixthphysics-qwen3.5-9b-GGUF:Q4_K_M --out ./generated
@@ -226,11 +186,9 @@ npm run generate:live -- --backend hf --adapter d4ydy/sixthphysics-qwen3.5-9b-lo
   --quant 4bit --syllabus ncuk --topic AC2 --format mcq
 ```
 
-Pass `--list-topics` to inspect valid syllabus topics/domains and `--out <dir>` to save verified `.json`, `.svg`, and `.md` artifacts.
-
 ## Usage: Direct Python (4-bit NF4 QLoRA & `bf16` PEFT)
 
-> **Critical:** Keep `enable_thinking=False` in `apply_chat_template(...)` so Qwen3.5 emits raw harness JSON matching `round1_sft_core` training. To run full `bf16` precision (exact benchmark setup, ~19–22 GB VRAM), omit `quantization_config` and pass `dtype=torch.bfloat16`.
+> **Critical:** Keep `enable_thinking=False` in `apply_chat_template(...)` so Qwen3.5 emits raw harness JSON matching training. To run full `bf16` precision (~19–22 GB VRAM), omit `quantization_config` and pass `dtype=torch.bfloat16`.
 
 ```python
 import json
@@ -251,7 +209,7 @@ bnb_config = BitsAndBytesConfig(
 tokenizer = AutoTokenizer.from_pretrained(base_id)
 base_model = AutoModelForImageTextToText.from_pretrained(
     base_id,
-    quantization_config=bnb_config,  # or omit and set dtype=torch.bfloat16 on 24+ GB GPUs
+    quantization_config=bnb_config,
     device_map="auto",
 )
 model = PeftModel.from_pretrained(base_model, adapter_id)
@@ -271,36 +229,18 @@ def generate_turn(messages: list[dict[str, str]], max_new_tokens: int = 1200) ->
             pad_token_id=tokenizer.eos_token_id,
         )
     return tokenizer.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
-
-
-# Turn 1: propose structured scenarioSpec + hiddenQuantities + questionPlan
-messages = [
-    {"role": "system", "content": system_prompt_with_domain_tool_schema},
-    {"role": "user", "content": json.dumps(target_syllabus_prompt)},
-]
-step1_json = generate_turn(messages, max_new_tokens=900)
-
-# Run deterministic TypeScript physics solver + SVG non-leakage guard
-# (automated by `npm run generate:live` or `scripts/benchmark/solve-step1-batch.ts`)
-messages.append({"role": "assistant", "content": step1_json})
-messages.append({"role": "tool", "content": tool_receipt_json})
-
-# Turn 2: author final Paper 1 MCQ or Paper 2 structured package grounded in verifiedQuantities
-step2_json = generate_turn(messages, max_new_tokens=1400)
 ```
 
-## Evaluation Boundaries, Qualitative Spot-Check & Limitations
+## Evaluation Boundaries, Blind Examiner Audit & Honest Limitations
 
-- **Automated Verification Scope:** Deterministic solver verification, 3-significant-figure numerical agreement, student SVG hidden-quantity non-leakage checks, and automated syllabus/gravity rule checks establish **mathematical, structural, and specification consistency**. They do **not** substitute for human teacher sign-off on classroom pedagogy or examination board endorsement.
-- **Independence & Copyright Provenance:** SixthPhysics is an independent, unofficial synthetic-data project not affiliated with, endorsed by, or trained on copyrighted past papers or official materials from the International Baccalaureate Organization (IBO), AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC / Eduqas, or NCUK. No copyrighted material from IB, UK A-Level awarding bodies, or NCUK was used in training or distribution, and zero training traces were produced via restricted external LLM APIs (see [`docs/PROVENANCE.md`](https://github.com/sixthphysics/sixthphysics/blob/main/docs/PROVENANCE.md)).
-- **Independent 15-Question Qualitative Audit:** Manual inspection of 15 verified champion outputs (`5` IB 2025, `5` UK A-Level, `5` NCUK IFY across all 11 domains, mixing MCQ and Structured from locked `test.jsonl` and `Novel-1500`) found **12/15** fully sound in prose, physics, distractor rationales, and mark schemes, and **3/15** with subtle prose-to-quantity semantic misalignments that passed numeric 3-sf solver matching (e.g., framing a linear gradient solver receipt as a `log10 A` plot in `sp-graphs-0024-mcq`, asking for cable force components while quoting `accelerationMs2` in `novel-ncuk-0036` part (a), and quoting liquid-heating energy alone for a combined melt+heat prompt in `sp-thermal-struct-0011` part (b)).
-- **Residual Failure Concentrations:** Unseen-family Step 1 failures concentrate in schema-strict domains (`quantum-nuclear` transition level-ID formatting and `thermal` phase/heat-capacity validation), while Step 2 failures concentrate in `graphs` and multi-part `structured` items (`ground-truth-mismatch` and `mark-sum-mismatch`).
-- **Verification Environment Note:** All weights and rollouts were verified on Modal H100 (`vLLM` + `bfloat16`); local adapter safetensors integrity (`256` tensors, `0` NaN/Inf) and all `22/22` benchmark reports were independently verified on CPU while the local workstation operated in iGPU (`uni-battery`) mode.
+- **Pre-Diversification Template Collapse Caveat:** `v3 ckpt-1.0ep` was trained on the Phase 2 CEFR-rewritten bank *before* Phase 6 syntactic diversification. Stripping decorative industry slots homogenized training stems (`10.3% → 18.6%` intra-family `≥80%` skeleton pairs), which 1-epoch SFT amplified into **`77.3%–79.1%` `≥80%` skeleton collisions** across 10 seeds at `T = 0.7` (`ROUGE-L 0.418 → 0.624`, Distinct-4 `0.758 → 0.553`), alongside higher `scenarioSpec.kind` substitution (`9.9% → 30.4%` on `test`). The Phase 6 diversified `9,762`-item bank (`0.00%` exact dupes, `0.29%` `≥80%` pairs) is now published in [`d4ydy/sixthphysics-bench-and-bank`](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank) to resolve this in the next training cycle.
+- **Blind 33-Item Examiner Physics Audit & Phase 5 Gate Mitigation:** Independent manual verification of `33` automated-E2E-passing v3 items across all `11` domains found `13/33` strictly classroom-ready, `10/33` with minor flaws (mostly hallucinated MCQ `distractorRationale` strings), and `10/33` (`30.3%`) with fatal classroom defects (e.g., inline worked-solution arithmetic/formula mismatches or prose-diagram contradictions). **Always run this adapter behind the Phase 5 hardened TypeScript verification harness** (`sixthphysics/sixthphysics` `v3.0.0+`), which catches **`10/10` (`100%`)** of those fatal defects with **`0/13` (`0%`)** false positives.
+- **Automated Verification Scope:** Deterministic solver verification and automated syllabus/arithmetic gates establish mathematical, structural, and specification consistency; they do not substitute for human teacher sign-off or examination board endorsement.
 
 ## Licensing, Attribution & Direct IP Contact
 
-- **Model weights (`d4ydy/sixthphysics-qwen3.5-9b-lora` and `d4ydy/sixthphysics-qwen3.5-9b-GGUF`):** Open-weight under **Apache-2.0** (see `LICENSE` and `NOTICE`), derived from [`Qwen/Qwen3.5-9B`](https://huggingface.co/Qwen/Qwen3.5-9B) (`Copyright 2026 Alibaba Cloud`). Modifications consist of assistant-masked LoRA fine-tuning on SixthPhysics synthetic solver-verified traces (`round1_sft_core`), adapter merging, and GGUF quantization.
-- **SixthPhysics source code & deterministic TypeScript physics/SVG solver ([`sixthphysics/sixthphysics`](https://github.com/sixthphysics/sixthphysics)):** Source-available (non-commercial) under **[PolyForm Noncommercial License 1.0.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE.md)** (commercial licensing inquiries: `legal@sixthphysics.co.uk`).
+- **Model weights (`d4ydy/sixthphysics-qwen3.5-9b-lora` and `d4ydy/sixthphysics-qwen3.5-9b-GGUF`):** Open-weight under **Apache-2.0** (see `LICENSE` and `NOTICE`), derived from [`Qwen/Qwen3.5-9B`](https://huggingface.co/Qwen/Qwen3.5-9B) (`Copyright 2026 Alibaba Cloud`). Modifications consist of assistant-masked LoRA fine-tuning on SixthPhysics synthetic solver-verified traces (`v3 ckpt-1.0ep`), adapter merging, and GGUF quantization.
+- **SixthPhysics source code & deterministic TypeScript physics/SVG solver ([`sixthphysics/sixthphysics`](https://github.com/sixthphysics/sixthphysics)):** Source-available (non-commercial) under **[PolyForm Noncommercial License 1.0.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE.md)**.
 - **Question bank, distillation dataset & rendered SVG diagrams ([`d4ydy/sixthphysics-bench-and-bank`](https://huggingface.co/datasets/d4ydy/sixthphysics-bench-and-bank)):** Licensed under **[CC BY-NC-SA 4.0](https://github.com/sixthphysics/sixthphysics/blob/main/LICENSE-CONTENT.md)** (non-commercial, attribution, share-alike).
 - **Direct IP & Takedown Resolution:** Email **`legal@sixthphysics.co.uk`** (24-hour acknowledgement / 48-hour resolution target).
 
@@ -310,5 +250,5 @@ step2_json = generate_turn(messages, max_new_tokens=1400)
   <a href="https://apicuts.ai">
     <img src="https://sixthphysics.co.uk/apicuts-logo.svg" alt="APIcuts.ai logo" width="22" height="22" align="absmiddle" />
   </a>
-  &nbsp;We thank <a href="https://apicuts.ai"><strong>APIcuts.ai</strong></a> for providing us with a sponsored inference account powering free AI grading for long-answer questions on <a href="https://sixthphysics.co.uk"><strong>sixthphysics.co.uk</strong></a>, allowing written working to be automatically checked against official <code>M1</code>/<code>A1</code> examiner mark schemes with zero sign-up or API keys required.
+  &nbsp;We thank <a href="https://apicuts.ai"><strong>APIcuts.ai</strong></a> for providing us with a sponsored inference account powering free AI grading for long-answer questions on <a href="https://sixthphysics.co.uk"><strong>sixthphysics.co.uk</strong></a>, allowing written working to be automatically checked against solver-verified <code>M1</code>/<code>A1</code> mark schemes with zero sign-up or API keys required.
 </p>
