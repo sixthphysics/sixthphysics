@@ -1,4 +1,9 @@
 import {
+  buildScenarioFormulaBindings,
+  checkCandidateInlineArithmetic,
+  checkInlineArithmeticInText,
+} from "./arithmetic-checker";
+import {
   DomainRenderOutput,
   DomainSolveOutput,
   getDomainAdapter,
@@ -226,6 +231,681 @@ function deriveDefaultRequiredGivens(
     }
   }
   return givens;
+}
+
+const FALSE_ORIGIN_AXIS_UNITS: Readonly<
+  Record<
+    string,
+    {
+      xAllowed: readonly string[];
+      yAllowed: readonly string[];
+      xLabel: string;
+      yLabel: string;
+    }
+  >
+> = {
+  "loaded-spring-false-origin": {
+    xAllowed: ["N", "kN", "mN"],
+    yAllowed: ["m", "cm", "mm"],
+    xLabel: "Load F / N",
+    yLabel: "Length L / m",
+  },
+  "pressure-temp-false-origin": {
+    xAllowed: ["°C", "C", "K"],
+    yAllowed: ["kPa", "Pa", "MPa"],
+    xLabel: "Temperature θ / °C",
+    yLabel: "Pressure p / kPa",
+  },
+  "wire-extension-power-uncertainty": {
+    xAllowed: ["N", "kN", "mN"],
+    yAllowed: ["mm", "m", "cm"],
+    xLabel: "Tension F / N",
+    yLabel: "Gauge length L / mm",
+  },
+};
+
+function extractAxisUnitFromLabel(label: unknown): string | undefined {
+  if (typeof label !== "string") return undefined;
+  const m = /\/\s*(°C|[A-Za-zΩμ]+(?:\s*[A-Za-zΩμ0-9⁻^-]+)?)\s*$/.exec(
+    label.trim(),
+  );
+  return m?.[1]?.trim();
+}
+
+function splitSentencesForGate(text: string): string[] {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .split(/(?:\n+|(?<=[.!?])\s+(?=[A-Z($]))/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function checkFalseOriginGradientProseFidelity(
+  candidate: CandidateQuestionInput,
+  solveOutput: DomainSolveOutput,
+  stemText: string,
+  issues: GateDiagnosticIssue[],
+): void {
+  if (candidate.scenarioSpec.kind !== "false-origin-gradient-experiment") {
+    return;
+  }
+
+  const bestGradient = solveOutput.quantities.bestGradient;
+  const worstGradientSteep = solveOutput.quantities.worstGradientSteep;
+  const worstGradientShallow = solveOutput.quantities.worstGradientShallow;
+  const expType = String(candidate.scenarioSpec.experimentType ?? "");
+  const defaults = FALSE_ORIGIN_AXIS_UNITS[expType];
+  const specXUnit = extractAxisUnitFromLabel(candidate.scenarioSpec.xLabel);
+  const specYUnit = extractAxisUnitFromLabel(candidate.scenarioSpec.yLabel);
+
+  const xAllowed = specXUnit
+    ? [specXUnit]
+    : defaults
+      ? defaults.xAllowed
+      : undefined;
+  const yAllowed = specYUnit
+    ? [specYUnit]
+    : defaults
+      ? defaults.yAllowed
+      : undefined;
+  const xAxisDesc =
+    typeof candidate.scenarioSpec.xLabel === "string"
+      ? candidate.scenarioSpec.xLabel
+      : (defaults?.xLabel ?? "x-axis");
+  const yAxisDesc =
+    typeof candidate.scenarioSpec.yLabel === "string"
+      ? candidate.scenarioSpec.yLabel
+      : (defaults?.yLabel ?? "y-axis");
+
+  const allProseFields: { field: string; text: string }[] = [
+    { field: "stem", text: stemText },
+    { field: "workedSolution", text: candidate.workedSolution },
+    ...(candidate.parts?.flatMap((p) => [
+      { field: `parts[${p.partId}].prompt`, text: p.prompt },
+      { field: `parts[${p.partId}].expectedAnswer`, text: p.expectedAnswer },
+      ...p.workingSteps.map((s, idx) => ({
+        field: `parts[${p.partId}].workingSteps[${idx}]`,
+        text: s,
+      })),
+    ]) ?? []),
+    ...candidate.markScheme.map((m, idx) => ({
+      field: `markScheme[${idx}]`,
+      text: m.criterion,
+    })),
+    ...(candidate.options?.map((o) => ({
+      field: `options[${o.label}]`,
+      text: o.text,
+    })) ?? []),
+  ];
+
+  // 1. Reject malformed double-length gradient units like `m mm m⁻¹`, `mm m m⁻¹`, `m cm m⁻¹`
+  const malformedUnitPattern =
+    /\b(?:m\s+mm|mm\s+m|m\s+cm|cm\s+m|cm\s+mm|mm\s+cm)\s*(?:m|mm|cm)(?:⁻¹|\^\s*-1|\^\{\s*-1\s*\})|\b\d+(?:\.\d+)?\s+(?:m\s+mm|mm\s+m|m\s+cm|cm\s+m)\b/;
+  for (const entry of allProseFields) {
+    const m = malformedUnitPattern.exec(entry.text);
+    if (m) {
+      issues.push({
+        code: "prose-unit-mismatch",
+        stage: "prose-fidelity",
+        message: `Malformed gradient unit "${m[0].trim()}" in ${entry.field} for false-origin-gradient-experiment`,
+        actual: m[0].trim(),
+        repairHint: `Use consistent compound axis units (${yAxisDesc} divided by ${xAxisDesc})`,
+      });
+      break;
+    }
+  }
+
+  // 2. Check stem coordinate pairs `(x1 unitX, y1 unitY) and (x2 unitX, y2 unitY)`
+  const coordPairPattern =
+    /\(\s*([+-]?\d+(?:\.\d+)?)\s*(°C|[A-Za-zΩμ]+)?\s*,\s*([+-]?\d+(?:\.\d+)?)\s*(°C|[A-Za-zΩμ]+)?\s*\)\s*(?:and|to)\s*\(\s*([+-]?\d+(?:\.\d+)?)\s*(°C|[A-Za-zΩμ]+)?\s*,\s*([+-]?\d+(?:\.\d+)?)\s*(°C|[A-Za-zΩμ]+)?\s*\)/gi;
+
+  for (const sentence of splitSentencesForGate(stemText)) {
+    coordPairPattern.lastIndex = 0;
+    let m = coordPairPattern.exec(sentence);
+    while (m !== null) {
+      const x1 = Number(m[1]);
+      const ux1 = m[2]?.trim();
+      const y1 = Number(m[3]);
+      const uy1 = m[4]?.trim();
+      const x2 = Number(m[5]);
+      const ux2 = m[6]?.trim();
+      const y2 = Number(m[7]);
+      const uy2 = m[8]?.trim();
+
+      if (xAllowed && ((ux1 && !xAllowed.includes(ux1)) || (ux2 && !xAllowed.includes(ux2)))) {
+        issues.push({
+          code: "prose-diagram-mismatch",
+          stage: "prose-fidelity",
+          message: `Stem x-coordinate unit "${ux1 ?? ux2}" contradicts diagram x-axis "${xAxisDesc}" (expected one of: ${xAllowed.join(", ")})`,
+          expected: xAxisDesc,
+          actual: ux1 ?? ux2,
+          repairHint: `State stem coordinates using the diagram's exact x-axis unit (${xAllowed[0]})`,
+        });
+      }
+      if (yAllowed && ((uy1 && !yAllowed.includes(uy1)) || (uy2 && !yAllowed.includes(uy2)))) {
+        issues.push({
+          code: "prose-diagram-mismatch",
+          stage: "prose-fidelity",
+          message: `Stem y-coordinate unit "${uy1 ?? uy2}" contradicts diagram y-axis "${yAxisDesc}" (expected one of: ${yAllowed.join(", ")})`,
+          expected: yAxisDesc,
+          actual: uy1 ?? uy2,
+          repairHint: `State stem coordinates using the diagram's exact y-axis unit (${yAllowed[0]})`,
+        });
+      }
+
+      if (
+        Number.isFinite(x1) &&
+        Number.isFinite(y1) &&
+        Number.isFinite(x2) &&
+        Number.isFinite(y2) &&
+        Math.abs(x2 - x1) > 1e-12 &&
+        typeof bestGradient === "number" &&
+        Number.isFinite(bestGradient)
+      ) {
+        const slope = (y2 - y1) / (x2 - x1);
+        const lowerSent = sentence.toLowerCase();
+        const isSteepestSent =
+          /\bsteepest\b/.test(lowerSent) && !/\bsteepest\s+or\s+shallowest\b/.test(lowerSent);
+        const isShallowestSent =
+          /\bshallowest\b/.test(lowerSent) && !/\bsteepest\s+or\s+shallowest\b/.test(lowerSent);
+        const isBestFitSent =
+          /\bbest[- ]fit\b|\bline\s+of\s+best\s+fit\b/.test(lowerSent) &&
+          !isSteepestSent &&
+          !isShallowestSent &&
+          !/\bworst[- ]fit\b/.test(lowerSent);
+
+        if (isBestFitSent) {
+          const relDiff = Math.abs(slope - bestGradient) / Math.max(Math.abs(bestGradient), 1e-12);
+          if (relDiff > 0.04) {
+            issues.push({
+              code: "prose-diagram-mismatch",
+              stage: "prose-fidelity",
+              message: `Stem best-fit coordinates (${x1}, ${y1}) and (${x2}, ${y2}) yield gradient ${slope.toPrecision(4)}, contradicting solver bestGradient = ${bestGradient.toPrecision(4)}`,
+              expected: formatSignificantFigures(bestGradient, 3),
+              actual: formatSignificantFigures(slope, 3),
+              repairHint: "Ensure stem best-fit coordinates satisfy (y2 - y1) / (x2 - x1) = bestGradient",
+            });
+          }
+        } else if (isSteepestSent) {
+          if (slope < bestGradient * 0.985) {
+            issues.push({
+              code: "prose-diagram-mismatch",
+              stage: "prose-fidelity",
+              message: `Stem calls line through (${x1}, ${y1}) and (${x2}, ${y2}) (gradient ${slope.toPrecision(4)}) the "steepest" line, but it is shallower than bestGradient = ${bestGradient.toPrecision(4)}`,
+              expected: `> ${formatSignificantFigures(bestGradient, 3)}`,
+              actual: formatSignificantFigures(slope, 3),
+              repairHint: "Use 'shallowest' for a line with gradient < bestGradient, or give coordinates for worstGradientSteep",
+            });
+          } else if (
+            typeof worstGradientSteep === "number" &&
+            Number.isFinite(worstGradientSteep) &&
+            Math.abs(slope - worstGradientSteep) / Math.max(Math.abs(worstGradientSteep), 1e-12) > 0.04
+          ) {
+            issues.push({
+              code: "prose-diagram-mismatch",
+              stage: "prose-fidelity",
+              message: `Stem steepest-line coordinates yield gradient ${slope.toPrecision(4)}, contradicting worstGradientSteep = ${worstGradientSteep.toPrecision(4)}`,
+              expected: formatSignificantFigures(worstGradientSteep, 3),
+              actual: formatSignificantFigures(slope, 3),
+            });
+          }
+        } else if (isShallowestSent) {
+          if (slope > bestGradient * 1.015) {
+            issues.push({
+              code: "prose-diagram-mismatch",
+              stage: "prose-fidelity",
+              message: `Stem calls line through (${x1}, ${y1}) and (${x2}, ${y2}) (gradient ${slope.toPrecision(4)}) the "shallowest" line, but it is steeper than bestGradient = ${bestGradient.toPrecision(4)}`,
+              expected: `< ${formatSignificantFigures(bestGradient, 3)}`,
+              actual: formatSignificantFigures(slope, 3),
+            });
+          } else if (
+            typeof worstGradientShallow === "number" &&
+            Number.isFinite(worstGradientShallow) &&
+            Math.abs(slope - worstGradientShallow) / Math.max(Math.abs(worstGradientShallow), 1e-12) > 0.04
+          ) {
+            issues.push({
+              code: "prose-diagram-mismatch",
+              stage: "prose-fidelity",
+              message: `Stem shallowest-line coordinates yield gradient ${slope.toPrecision(4)}, contradicting worstGradientShallow = ${worstGradientShallow.toPrecision(4)}`,
+              expected: formatSignificantFigures(worstGradientShallow, 3),
+              actual: formatSignificantFigures(slope, 3),
+            });
+          }
+        }
+      }
+      m = coordPairPattern.exec(sentence);
+    }
+  }
+
+  // 3. Steepest vs shallowest polarity on explicitly stated gradient values
+  if (typeof bestGradient === "number" && Number.isFinite(bestGradient)) {
+    const polarityFields = [
+      { field: "stem", text: stemText },
+      { field: "workedSolution", text: candidate.workedSolution },
+      ...(candidate.parts?.flatMap((p) =>
+        p.workingSteps.map((s, idx) => ({
+          field: `parts[${p.partId}].workingSteps[${idx}]`,
+          text: s,
+        })),
+      ) ?? []),
+    ];
+
+    const steepestGradPattern =
+      /\bsteepest(?:\s+acceptable)?(?:\s+worst[- ]fit)?(?:\s+straight)?\s+(?:line[^.;\n]*?\b(?:has\s+gradient|gradient\s+(?:is|of|=))|gradient\s*(?:m[_a-z′']*\s*)?(?:is|of|=))\s*((?:[^.;,\n]|\.(?=\d))+)/i;
+    const shallowestGradPattern =
+      /\bshallowest(?:\s+acceptable)?(?:\s+worst[- ]fit)?(?:\s+straight)?\s+(?:line[^.;\n]*?\b(?:has\s+gradient|gradient\s+(?:is|of|=))|gradient\s*(?:m[_a-z′']*\s*)?(?:is|of|=))\s*((?:[^.;,\n]|\.(?=\d))+)/i;
+
+    for (const entry of polarityFields) {
+      for (const sentence of splitSentencesForGate(entry.text)) {
+        if (/\bsteepest\s+or\s+shallowest\b/i.test(sentence)) continue;
+
+        const mSteep = steepestGradPattern.exec(sentence);
+        if (mSteep) {
+          const nums = extractNumbersFromPhysicsText(mSteep[1]);
+          const stated = nums[0]?.rawValue;
+          if (
+            stated !== undefined &&
+            Number.isFinite(stated) &&
+            stated < bestGradient * 0.985
+          ) {
+            issues.push({
+              code: "prose-diagram-mismatch",
+              stage: "prose-fidelity",
+              message: `${entry.field} describes gradient ${formatSignificantFigures(stated, 3)} as the "steepest" line, but it is strictly shallower than bestGradient = ${formatSignificantFigures(bestGradient, 3)} (worstGradientShallow = ${typeof worstGradientShallow === "number" ? formatSignificantFigures(worstGradientShallow, 3) : "n/a"})`,
+              expected: `> ${formatSignificantFigures(bestGradient, 3)}`,
+              actual: stated,
+              repairHint:
+                'Call a worst-fit line with gradient < bestGradient the "shallowest" acceptable line (or use worstGradientSteep for "steepest")',
+            });
+          }
+        }
+
+        const mShallow = shallowestGradPattern.exec(sentence);
+        if (mShallow) {
+          const nums = extractNumbersFromPhysicsText(mShallow[1]);
+          const stated = nums[0]?.rawValue;
+          if (
+            stated !== undefined &&
+            Number.isFinite(stated) &&
+            stated > bestGradient * 1.015
+          ) {
+            issues.push({
+              code: "prose-diagram-mismatch",
+              stage: "prose-fidelity",
+              message: `${entry.field} describes gradient ${formatSignificantFigures(stated, 3)} as the "shallowest" line, but it is strictly steeper than bestGradient = ${formatSignificantFigures(bestGradient, 3)}`,
+              expected: `< ${formatSignificantFigures(bestGradient, 3)}`,
+              actual: stated,
+              repairHint:
+                'Call a worst-fit line with gradient > bestGradient the "steepest" acceptable line (or use worstGradientShallow for "shallowest")',
+            });
+          }
+        }
+      }
+    }
+  }
+}
+
+function checkDiagramProseAndUnitFidelity(
+  candidate: CandidateQuestionInput,
+  solveOutput: DomainSolveOutput,
+  stemText: string,
+  studentProse: string,
+  correctOptionIndex: 0 | 1 | 2 | 3 | undefined,
+  issues: GateDiagnosticIssue[],
+): void {
+  const kind =
+    typeof candidate.scenarioSpec.kind === "string"
+      ? candidate.scenarioSpec.kind
+      : "";
+
+  // 1. `al-cg-iterative-rate-modelling` renders a linear N/Q vs t curve + Euler table,
+  //    NEVER a straight-line semilog `ln(A)` vs `t` graph (catches Audit #11).
+  if (kind === "al-cg-iterative-rate-modelling") {
+    const semilogClaim =
+      /\bln\s*\([^)]*\)\s*(?:against|vs\.?|versus|plotted\s+against)\s*(?:time\b|t\b)|\bgraph\s+(?:shows|plots)\s+ln\s*\(|\bstraight\s+line\s+on\s+the\s+ln\s*\(/i;
+    if (semilogClaim.test(studentProse)) {
+      issues.push({
+        code: "prose-diagram-mismatch",
+        stage: "prose-fidelity",
+        message:
+          'al-cg-iterative-rate-modelling renders a linear exponential decay curve with Euler steps, not a straight-line ln(A) vs t semilog graph',
+        repairHint:
+          "Describe the rendered linear decay curve and iterative Euler steps (or select a semilog graph scenario kind)",
+      });
+    }
+  }
+
+  // 2. Non-existent `P–V graph` / `P–V diagram` on thermal kinds without PV diagrams
+  //    (especially `kinetic-theory`, which renders Maxwell–Boltzmann speed curves; catches Audit #30).
+  if (candidate.domain === "thermal" && kind !== "thermodynamic-process") {
+    const pvClaim =
+      kind === "kinetic-theory"
+        ? /\b(?:p\s*[–—-]\s*v|pressure\s*[–—-]\s*volume)\s+(?:graph|diagram|plot|curve)\b/i
+        : /\b(?:on|from|in|of)\s+the\s+(?:shown\s+)?(?:p\s*[–—-]\s*v|pressure\s*[–—-]\s*volume)\s+(?:graph|diagram|plot|curve)\b/i;
+    if (pvClaim.test(studentProse)) {
+      issues.push({
+        code: "prose-diagram-mismatch",
+        stage: "prose-fidelity",
+        message: `Scenario kind "${kind}" does not render a P–V diagram, yet student prose references a P–V graph/diagram`,
+        repairHint:
+          "Reference the actual rendered diagram (e.g. Maxwell–Boltzmann speed distribution for kinetic-theory) or remove the non-existent P–V graph reference",
+      });
+    }
+  }
+
+  // 3. Mechanical/real power unit `V A` guard (catches Audit #06: `0.0498 V A` in motional-emf-rails)
+  const allText = [
+    stemText,
+    candidate.workedSolution,
+    ...(candidate.parts?.flatMap((p) => [
+      p.prompt,
+      p.expectedAnswer,
+      ...p.workingSteps,
+    ]) ?? []),
+    ...candidate.markScheme.map((m) => m.criterion),
+    ...(candidate.options?.map((o) => o.text) ?? []),
+  ].join(" \n ");
+
+  const isApparentPowerContext =
+    /\b(?:apparent\s+power|reactive\s+power|power\s+factor|volt[- ]amperes?)\b/i.test(
+      allText,
+    );
+  if (!isApparentPowerContext) {
+    const vaMatch = /(\d+(?:\.\d+)?)\s*V\s+A(?![A-Za-z⁻^-])/.exec(allText);
+    if (vaMatch) {
+      issues.push({
+        code: "prose-unit-mismatch",
+        stage: "prose-fidelity",
+        message: `Uses volt-ampere unit "${vaMatch[0].trim()}" instead of watts ("W") for mechanical/real electrical power`,
+        expected: "W",
+        actual: vaMatch[0].trim(),
+        repairHint: 'Express real electrical and mechanical power in watts ("W"), not "V A"',
+      });
+    }
+  }
+
+  // 4. `kinetic-theory` heating/cooling target-state trap (catches Audit #30):
+  //    Stem heats/cools gas from T1 -> T2 and asks for the *final* pressure,
+  //    while the keyed answer matches initial `verifiedQuantities.pressurePa` at T1.
+  if (kind === "kinetic-theory") {
+    const t1 = candidate.scenarioSpec.temperatureK;
+    const t2 = candidate.scenarioSpec.comparisonTemperatureK;
+    const p1 = solveOutput.quantities.pressurePa;
+    if (
+      typeof t1 === "number" &&
+      typeof t2 === "number" &&
+      typeof p1 === "number" &&
+      Number.isFinite(t1) &&
+      Number.isFinite(t2) &&
+      Number.isFinite(p1) &&
+      t1 > 0 &&
+      t2 > 0 &&
+      Math.abs(t2 - t1) / t1 > 0.05
+    ) {
+      const heatCoolMatch =
+        /(?:heated|cooled|warmed|raised|lowered|increased|decreased|changed)[^.?!]*?\bfrom\b[^.?!]*?(\d+(?:\.\d+)?)\s*K[^.?!]*?\bto\b[^.?!]*?(\d+(?:\.\d+)?)\s*K/i.exec(
+          stemText,
+        );
+      if (heatCoolMatch) {
+        const fromT = Number(heatCoolMatch[1]);
+        const toT = Number(heatCoolMatch[2]);
+        const matchesSpecTemps =
+          Math.abs(fromT - t1) / t1 <= 0.02 &&
+          Math.abs(toT - t2) / t2 <= 0.02;
+        if (matchesSpecTemps) {
+          const expectedFinalP = p1 * (t2 / t1);
+          const asksFinalPressurePattern =
+            /\b(?:final|new|resulting|heated|cooled)\s+(?:gas\s+)?pressure\b|\bpressure\s+(?:after\s+(?:heating|cooling)|at\s+(?:the\s+)?(?:final|higher|lower|new)\s+temperature|at\s+T[₂2])\b/i;
+
+          if (
+            candidate.format === "mcq" &&
+            correctOptionIndex !== undefined &&
+            candidate.options &&
+            asksFinalPressurePattern.test(stemText)
+          ) {
+            const correctOpt = candidate.options[correctOptionIndex];
+            const matchesInitialP = textContainsNumericValue(
+              correctOpt.text,
+              p1,
+              { significantFigures: 3, relativeTolerance: 0.02 },
+            );
+            const matchesFinalP = textContainsNumericValue(
+              correctOpt.text,
+              expectedFinalP,
+              { significantFigures: 3, relativeTolerance: 0.03 },
+            );
+            if (matchesInitialP && !matchesFinalP) {
+              issues.push({
+                code: "prose-diagram-mismatch",
+                stage: "ground-truth",
+                message: `kinetic-theory heating/cooling target-state trap: stem changes temperature ${t1} K -> ${t2} K and asks for final pressure (${formatSignificantFigures(expectedFinalP, 3)} Pa), but keyed option ${correctOpt.label} ("${correctOpt.text}") matches initial pressure at ${t1} K (${formatSignificantFigures(p1, 3)} Pa)`,
+                expected: formatSignificantFigures(expectedFinalP, 3),
+                actual: correctOpt.text,
+                repairHint: `Key the final pressure p₂ = p₁ × (T₂/T₁) = ${formatSignificantFigures(expectedFinalP, 3)} Pa (or ask for the initial pressure at ${t1} K)`,
+              });
+            }
+          }
+
+          if (candidate.format === "structured" && candidate.parts) {
+            for (const part of candidate.parts) {
+              if (!asksFinalPressurePattern.test(part.prompt)) continue;
+              const matchesInitialP = textContainsNumericValue(
+                part.expectedAnswer,
+                p1,
+                { significantFigures: 3, relativeTolerance: 0.02 },
+              );
+              const matchesFinalP = textContainsNumericValue(
+                part.expectedAnswer,
+                expectedFinalP,
+                { significantFigures: 3, relativeTolerance: 0.03 },
+              );
+              if (matchesInitialP && !matchesFinalP) {
+                issues.push({
+                  code: "prose-diagram-mismatch",
+                  stage: "ground-truth",
+                  message: `kinetic-theory subpart "${part.partId}" asks for final pressure after ${t1} K -> ${t2} K (${formatSignificantFigures(expectedFinalP, 3)} Pa), but expectedAnswer ("${part.expectedAnswer}") matches initial pressure at ${t1} K (${formatSignificantFigures(p1, 3)} Pa)`,
+                  expected: formatSignificantFigures(expectedFinalP, 3),
+                  actual: part.expectedAnswer,
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+function normalizeTautologyPhrase(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[\u2212\u2013\u2014]/g, "-")
+    .replace(/^the\s+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractSingleComparableValue(text: string): number | undefined {
+  const mentions = extractNumbersFromPhysicsText(text);
+  if (mentions.length !== 1) return undefined;
+  const m = mentions[0];
+  return m.siBaseValue ?? m.rawValue;
+}
+
+function checkMcqDistractorRationales(
+  candidate: CandidateQuestionInput,
+  solveOutput: DomainSolveOutput,
+  correctOptionIndex: 0 | 1 | 2 | 3 | undefined,
+  issues: GateDiagnosticIssue[],
+): void {
+  if (
+    candidate.format !== "mcq" ||
+    !candidate.options ||
+    correctOptionIndex === undefined
+  ) {
+    return;
+  }
+
+  const correctOpt = candidate.options[correctOptionIndex];
+  const correctVal = extractSingleComparableValue(correctOpt.text);
+  const bindings = buildScenarioFormulaBindings(
+    candidate.scenarioSpec,
+    solveOutput.quantities,
+  );
+
+  // Verb-object tautology: e.g. `Divides by r² instead of r² when computing...`
+  const verbTautologyPattern =
+    /\b(?:uses|using|divides?\s+by|multiplies?\s+by|substitutes?|takes?|applies?|retains?|keeps?|evaluates?|computes?|calculates?|measures?|treats?)\s+([^,.;:()]+?)\s+(?:instead\s+of|rather\s+than)\s+(?:by\s+)?([^,.;:()]+?)(?=\s+(?:when|while|for|in|to|as|where|giving|yielding|which|and|or)\b|[,.;:()]|$)/gi;
+
+  for (const opt of candidate.options) {
+    if (opt.isCorrect) continue;
+    const rationale = opt.distractorRationale?.trim();
+    if (!rationale) continue;
+
+    // 1. Tautological "X instead of X" / "X rather than X" -> HARD FAIL
+    verbTautologyPattern.lastIndex = 0;
+    let tm = verbTautologyPattern.exec(rationale);
+    let flaggedTautology = false;
+    while (tm !== null) {
+      const left = normalizeTautologyPhrase(tm[1]);
+      const right = normalizeTautologyPhrase(tm[2]);
+      if (left.length >= 1 && left === right) {
+        issues.push({
+          code: "distractor-rationale-invalid",
+          stage: "mcq",
+          message: `Distractor ${opt.label} has tautological rationale ("${tm[1].trim()}" instead of "${tm[2].trim()}"): "${rationale}"`,
+          actual: rationale,
+          repairHint:
+            "Explain the distinct misconception formula or substitution that produces this distractor value",
+        });
+        flaggedTautology = true;
+        break;
+      }
+      tm = verbTautologyPattern.exec(rationale);
+    }
+    if (flaggedTautology) continue;
+
+    // 2. Explicit inline arithmetic contradiction inside distractorRationale
+    const ratArithMismatches = checkInlineArithmeticInText(
+      rationale,
+      `options[${opt.label}].distractorRationale`,
+      { relativeTolerance: 0.04, bindings },
+    );
+    for (const mismatch of ratArithMismatches) {
+      issues.push({
+        code: "distractor-rationale-invalid",
+        stage: "mcq",
+        message: `Distractor ${opt.label} rationale contains false arithmetic: ${mismatch.message}`,
+        expected: mismatch.evaluatedLhs.toPrecision(4),
+        actual: mismatch.rhsRaw,
+      });
+    }
+
+    // 3. Explicit numeric-value claims & direction/scale contradictions vs option value
+    const distVal = extractSingleComparableValue(opt.text);
+    if (
+      correctVal !== undefined &&
+      distVal !== undefined &&
+      Math.abs(correctVal) > 1e-30 &&
+      Math.abs(distVal) > 1e-30
+    ) {
+      const absCorrect = Math.abs(correctVal);
+      const absDist = Math.abs(distVal);
+
+      // 3a. Explicit "half of <number>" or "twice/double <number>" inside rationale
+      const halfOfNumMatch =
+        /\b(?:one[- ]half|half)\s+of\s+([+-]?\d+(?:\.\d+)?(?:\s*(?:×|\\times)\s*10(?:[⁺⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+|\^\(?[+-]?\d+\)?)|[eE][+-]?\d+)?)(?:\s*(°C|[A-Za-zΩμ]+))?/i.exec(
+          rationale,
+        );
+      if (halfOfNumMatch) {
+        const mentioned = extractNumbersFromPhysicsText(
+          `${halfOfNumMatch[1]}${halfOfNumMatch[2] ? ` ${halfOfNumMatch[2]}` : ""}`,
+        )[0];
+        if (mentioned) {
+          const baseVal = mentioned.siBaseValue ?? mentioned.rawValue;
+          const expectedHalf = Math.abs(baseVal) * 0.5;
+          if (
+            expectedHalf > 1e-30 &&
+            Math.abs(absDist - expectedHalf) / Math.max(absDist, expectedHalf) >
+              0.15
+          ) {
+            issues.push({
+              code: "distractor-rationale-invalid",
+              stage: "mcq",
+              message: `Distractor ${opt.label} ("${opt.text}") contradicts its rationale claiming half of ${halfOfNumMatch[1]} (expected ~${formatSignificantFigures(expectedHalf, 3)})`,
+              expected: formatSignificantFigures(expectedHalf, 3),
+              actual: opt.text,
+            });
+          }
+        }
+      }
+
+      // 3b. Claims "calculates half of the [target]" / "extra factor of one-half"
+      //     yet distractor magnitude is STRICTLY GREATER than correct answer (catches Audit #01!)
+      const claimsHalfOfAnswer =
+        /\b(?:calculates?|computes?|takes?|gives?)\s+(?:one[- ]half|half)\s+of\s+the\b|\bextra\s+factor\s+of\s+(?:one[- ]half|1\/2|½|0\.5)\b/i.test(
+          rationale,
+        );
+      const mentionsOmitOrInverse =
+        /\b(?:omits?|forgets?|drops?|misses?|instead\s+of\s+(?:taking\s+)?(?:one[- ]half|half)|denominator|inverse|inversely|reciprocal)\b/i.test(
+          rationale,
+        );
+      if (
+        claimsHalfOfAnswer &&
+        !mentionsOmitOrInverse &&
+        absDist > absCorrect * 1.05
+      ) {
+        issues.push({
+          code: "distractor-rationale-invalid",
+          stage: "mcq",
+          message: `Distractor ${opt.label} ("${opt.text}") is larger than correct answer ("${correctOpt.text}"), contradicting rationale claiming half / extra factor of one-half: "${rationale}"`,
+          expected: `< ${correctOpt.text}`,
+          actual: opt.text,
+        });
+      }
+
+      // 3c. Simple factor-of-2 / one-half omission cannot cause an order-of-magnitude (>100×) jump
+      //     (catches Audit #26 Option D: 7.09×10¹⁰ pm vs 35.4 pm claiming "Forgets the factor of 2")
+      const claimsOnlyFactorTwo =
+        /\b(?:forgets?|omits?|drops?|misses?)\s+(?:the\s+)?factor\s+of\s+(?:2|two|½|1\/2|one[- ]half)\b/i.test(
+          rationale,
+        );
+      const mentionsScaleOrUnitError =
+        /\b(?:power\s+of\s+ten|10\^|prefix|unit|conversion|cm|mm|nm|pm|km|kilo|milli|micro|nano|pico|exponent|order\s+of\s+magnitude)\b/i.test(
+          rationale,
+        );
+      if (claimsOnlyFactorTwo && !mentionsScaleOrUnitError) {
+        const magRatio = Math.max(absDist / absCorrect, absCorrect / absDist);
+        if (magRatio > 100) {
+          issues.push({
+            code: "distractor-rationale-invalid",
+            stage: "mcq",
+            message: `Distractor ${opt.label} ("${opt.text}") differs from correct answer ("${correctOpt.text}") by ${magRatio.toExponential(2)}×, contradicting rationale attributing it solely to a missing factor of 2/½`,
+            actual: opt.text,
+          });
+        }
+      }
+
+      // 3d. Claims "adds the two ... magnitudes instead of subtracting" when workedSolution
+      //     actually adds them and |distractor| < |correct| (catches Audit #08!)
+      if (
+        /\badds?\s+(?:the\s+)?(?:two\s+)?(?:field\s+|force\s+|vector\s+)?magnitudes?\s+(?:instead\s+of|rather\s+than)\s+subtracting\b/i.test(
+          rationale,
+        ) &&
+        absDist < absCorrect * 0.95 &&
+        /\b(?:add\s+in\s+magnitude|summing|same\s+direction|same[- ]sense)\b/i.test(
+          candidate.workedSolution,
+        )
+      ) {
+        issues.push({
+          code: "distractor-rationale-invalid",
+          stage: "mcq",
+          message: `Distractor ${opt.label} ("${opt.text}") is smaller than correct answer ("${correctOpt.text}") while rationale claims it adds magnitudes instead of subtracting (reversing actual worked-solution physics)`,
+          actual: rationale,
+        });
+      }
+    }
+  }
 }
 
 /**
@@ -1258,6 +1938,60 @@ export function verifyCandidateWithGate(
     )
   ) {
     passedChecks.push("format-ground-truth-and-markscheme-verified");
+  }
+
+  // --------------------------------------------------------------------------
+  // 6b. Step-2 Inline Arithmetic, Formula, Diagram-Prose, Unit & Rationale Gates
+  // --------------------------------------------------------------------------
+  const inlineArithmeticMismatches = checkCandidateInlineArithmetic({
+    workedSolution: candidate.workedSolution,
+    parts: candidate.parts,
+    markScheme: candidate.markScheme,
+    scenarioSpec: candidate.scenarioSpec,
+    verifiedQuantities: solveOutput.quantities,
+    relativeTolerance: 0.04,
+  });
+  for (const mismatch of inlineArithmeticMismatches) {
+    issues.push({
+      code: "inline-arithmetic-mismatch",
+      stage: "prose-fidelity",
+      message: mismatch.message,
+      expected: mismatch.evaluatedLhs.toPrecision(4),
+      actual: mismatch.rhsRaw,
+      repairHint:
+        "Ensure every substituted arithmetic equality and formula in workedSolution, workingSteps, and markScheme evaluates consistently with its stated value",
+    });
+  }
+
+  checkFalseOriginGradientProseFidelity(
+    candidate,
+    solveOutput,
+    stemText,
+    issues,
+  );
+  checkDiagramProseAndUnitFidelity(
+    candidate,
+    solveOutput,
+    stemText,
+    studentProse,
+    correctOptionIndex,
+    issues,
+  );
+  checkMcqDistractorRationales(
+    candidate,
+    solveOutput,
+    correctOptionIndex,
+    issues,
+  );
+
+  if (
+    !issues.some(
+      (i) =>
+        i.stage === "prose-fidelity" ||
+        i.code === "distractor-rationale-invalid",
+    )
+  ) {
+    passedChecks.push("step2-arithmetic-prose-and-rationale-verified");
   }
 
   // --------------------------------------------------------------------------

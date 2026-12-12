@@ -3771,7 +3771,8 @@ function generateBank3Ac1Graphs(
       });
     } else if (mode === 1) {
       // Worst-fit gradient absolute uncertainty
-      const stem = `For the ${p.contextName} plotted with vertical error bars ±${p.errY} ${p.yUnit} on the suppressed-origin graph, the best-fit gradient is ${fmt4(bestGrad, p.gradUnit)} and the steepest acceptable worst-fit line passing through all error bars has gradient ${fmt4(worstGrad, p.gradUnit)}. What is the absolute uncertainty in the gradient?`;
+      const worstLineLabel = worstGrad < bestGrad ? "shallowest" : "steepest";
+      const stem = `For the ${p.contextName} plotted with vertical error bars ±${p.errY} ${p.yUnit} on the suppressed-origin graph, the best-fit gradient is ${fmt4(bestGrad, p.gradUnit)} and the ${worstLineLabel} acceptable worst-fit line passing through all error bars has gradient ${fmt4(worstGrad, p.gradUnit)}. What is the absolute uncertainty in the gradient?`;
       const options = buildNumericMcqOptions(
         gradUnc,
         p.gradUnit,
@@ -4072,8 +4073,9 @@ function generateBank3Ac1Graphs(
     const pctArea = Number(q.percentUncertaintyArea);
     const combinedPct = Number(q.combinedPercentUncertainty);
     const isSixMark = i % 2 === 1;
+    const worstLineLabel = worstGrad < bestGrad ? "shallowest" : "steepest";
 
-    const stem = `A student investigates a ${p.contextName} and plots the suppressed-origin graph shown, with vertical error bars of ±${p.errY} ${p.yUnit}. Two widely separated coordinates on the line of best fit are (${p.xRead1.toFixed(1)} ${p.xUnit}, ${fmt4(yRead1, p.yUnit)}) and (${p.xRead2.toFixed(1)} ${p.xUnit}, ${fmt4(yRead2, p.yUnit)}). The steepest straight line still passing through all error bars has gradient ${fmt4(worstGrad, p.gradUnit)}.${isSixMark ? ` The specimen diameter is measured as d = ${p.diameterMm.toFixed(2)} ± ${p.diameterUncMm.toFixed(3)} mm.` : ""}`;
+    const stem = `A student investigates a ${p.contextName} and plots the suppressed-origin graph shown, with vertical error bars of ±${p.errY} ${p.yUnit}. Two widely separated coordinates on the line of best fit are (${p.xRead1.toFixed(1)} ${p.xUnit}, ${fmt4(yRead1, p.yUnit)}) and (${p.xRead2.toFixed(1)} ${p.xUnit}, ${fmt4(yRead2, p.yUnit)}). The ${worstLineLabel} straight line still passing through all error bars has gradient ${fmt4(worstGrad, p.gradUnit)}.${isSixMark ? ` The specimen diameter is measured as d = ${p.diameterMm.toFixed(2)} ± ${p.diameterUncMm.toFixed(3)} mm.` : ""}`;
 
     const parts: StructuredQuestionPart[] = [
       {

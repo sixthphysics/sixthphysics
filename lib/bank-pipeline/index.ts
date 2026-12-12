@@ -1,6 +1,7 @@
 export * from "./types";
 export * from "./split-assigner";
 export * from "./numeric-checker";
+export * from "./arithmetic-checker";
 export * from "./svg-guard";
 export * from "./domain-registry";
 export * from "./package-gate";

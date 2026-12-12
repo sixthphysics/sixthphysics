@@ -158,6 +158,43 @@ export function extractJsonObjectFromAssistantText(
   };
 }
 
+/**
+ * Validates that a parsed JSON object is a genuine top-level Step-2 question
+ * package (must carry a non-empty `stem` string AND an `options` or `parts`
+ * array), rejecting inner subpart objects such as `{ "partId": "a", ... }`
+ * that can surface when an outer package has a bracket-swap syntax error.
+ */
+export function isTopLevelStep2PackageObject(
+  obj: Record<string, unknown>,
+): boolean {
+  if (typeof obj.stem !== "string" || !obj.stem.trim()) {
+    return false;
+  }
+  return Array.isArray(obj.options) || Array.isArray(obj.parts);
+}
+
+/**
+ * Strict top-level Step-2 JSON extractor. Rejects bracket-swapped outer JSON
+ * (`"}]` instead of `"]}]`) and never accepts an inner subpart object
+ * (`{ "partId": "a", ... }`) as a valid Step-2 package.
+ */
+export function extractStep2JsonObjectFromAssistantText(
+  raw: string,
+): { ok: true; value: Record<string, unknown> } | { ok: false; error: string } {
+  const extracted = extractJsonObjectFromAssistantText(raw);
+  if (!extracted.ok) {
+    return extracted;
+  }
+  if (!isTopLevelStep2PackageObject(extracted.value)) {
+    return {
+      ok: false,
+      error:
+        "Extracted JSON object is not a top-level Step 2 question package (must contain non-empty 'stem' and 'options' or 'parts')",
+    };
+  }
+  return extracted;
+}
+
 function unwrapToolCallWrapper(
   obj: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -1271,7 +1308,7 @@ export function evaluateSingleRollout(
     assistantStep1Raw: rollout.assistantStep1Raw ?? "",
   });
 
-  const step2RawExtract = extractJsonObjectFromAssistantText(
+  const step2RawExtract = extractStep2JsonObjectFromAssistantText(
     rollout.assistantStep2Raw ?? "",
   );
   const step2JsonValid = step2RawExtract.ok;

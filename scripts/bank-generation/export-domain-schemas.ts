@@ -9,6 +9,11 @@ import {
   PHYSICS_DOMAIN_IDS,
   PhysicsDomainId,
 } from "../../lib/bank-pipeline";
+import {
+  FERMI_SCENARIO_TABLE,
+  PRECISION_ERROR_TABLE,
+  SI_DIMENSIONAL_TABLE,
+} from "../../lib/visuals/alevel-core-as";
 
 export const DOMAIN_TOOL_SCHEMAS_VERSION =
   "sixthphysics-domain-tool-schemas/1.0.0" as const;
@@ -198,18 +203,63 @@ const ALL_V3_DOMAIN_PLUGINS = [
   ...IB_V3_DOMAIN_PLUGINS,
 ];
 
+const SI_DIMENSIONAL_KEYS = Object.keys(SI_DIMENSIONAL_TABLE);
+const FERMI_SCENARIO_KEYS = Object.keys(FERMI_SCENARIO_TABLE);
+const PRECISION_ERROR_KEYS = Object.keys(PRECISION_ERROR_TABLE);
+const ALL_SI_FERMI_ENTRY_KEYS: readonly string[] = [
+  ...SI_DIMENSIONAL_KEYS,
+  ...FERMI_SCENARIO_KEYS,
+  ...PRECISION_ERROR_KEYS,
+];
+
+function formatEnumList(values: readonly string[]): string {
+  return values.map((v) => `'${v}'`).join("|");
+}
+
+function enrichPluginSpec(
+  plugin: (typeof ALL_V3_DOMAIN_PLUGINS)[number],
+): StaticKindSpec {
+  let requiredFields = plugin.requiredFields;
+  const optionalFields = plugin.optionalFields;
+  let physicalConstraints = [...plugin.physicalConstraints];
+
+  if (plugin.kind === "component-iv-curve") {
+    const compField = optionalFields?.find((f) => f.name === "componentType");
+    const allowedComponents = compField?.enumValues ?? [];
+    if (allowedComponents.length > 0) {
+      physicalConstraints = [
+        ...physicalConstraints,
+        `for mode='component-characteristic', componentType MUST be one of ${formatEnumList(allowedComponents)} with maxVoltageV > 0`,
+      ];
+    }
+  } else if (plugin.kind === "al-as-si-base-fermi-estimation") {
+    requiredFields = requiredFields.map((f) =>
+      f.name === "entryKey"
+        ? {
+            ...f,
+            enumValues: ALL_SI_FERMI_ENTRY_KEYS,
+          }
+        : f,
+    );
+    physicalConstraints = [
+      ...physicalConstraints,
+      `exact entryKey by mode: dimensional=${formatEnumList(SI_DIMENSIONAL_KEYS)}; fermi=${formatEnumList(FERMI_SCENARIO_KEYS)}; precision-accuracy=${formatEnumList(PRECISION_ERROR_KEYS)}`,
+    ];
+  }
+
+  return {
+    kind: plugin.kind,
+    summary: plugin.summary,
+    requiredFields,
+    ...(optionalFields ? { optionalFields } : {}),
+    physicalConstraints,
+    probeSpecs: plugin.probeSpecs,
+  };
+}
+
 function pluginSpecsForDomain(domain: PhysicsDomainId): StaticKindSpec[] {
   return ALL_V3_DOMAIN_PLUGINS.filter((p) => p.domain === domain).map(
-    (plugin) => ({
-      kind: plugin.kind,
-      summary: plugin.summary,
-      requiredFields: plugin.requiredFields,
-      ...(plugin.optionalFields
-        ? { optionalFields: plugin.optionalFields }
-        : {}),
-      physicalConstraints: plugin.physicalConstraints,
-      probeSpecs: plugin.probeSpecs,
-    }),
+    enrichPluginSpec,
   );
 }
 
@@ -1583,7 +1633,10 @@ const STATIC_DOMAIN_SPECS: Readonly<
         { name: "vacuumWavelengthNm", type: "number", unit: "nm", bounds: "> 0" },
         { name: "vacuumSpeedMs", type: "number", unit: "m s^-1", bounds: "> 0" },
       ],
-      physicalConstraints: ["layers.length >= 2, each refractiveIndex >= 1"],
+      physicalConstraints: [
+        "layers.length >= 2, each refractiveIndex >= 1",
+        "hiddenQuantities MUST contain ONLY the single queried target key (e.g. ['lateralDisplacementM'], ['totalTransverseShiftM'], or ['emergentAngleDeg']) — never over-stuff multiple output keys",
+      ],
     },
     {
       kind: "optical-fiber",
@@ -1763,6 +1816,7 @@ const STATIC_DOMAIN_SPECS: Readonly<
       ],
       physicalConstraints: [
         "each step must specify exactly one valid target state variable (or closeToInitial: true on final closing leg)",
+        "closed-cycle closure rule (isClosedCycle: true or closeToInitial: true): penultimate state MUST lie on the exact thermodynamic curve through initialState (P0, V0, T0) so final leg closes cleanly to (P0, V0) (isobaric: P===P0; isochoric: V===V0; isothermal: T===T0; adiabatic: P*V^(5/3)===P0*V0^(5/3))",
       ],
     },
     {
@@ -1824,6 +1878,7 @@ const STATIC_DOMAIN_SPECS: Readonly<
       ],
       physicalConstraints: [
         "required specific heats and latent heats for traversed phases must be > 0",
+        "material.specificHeatGasJPerKgK MUST be strictly positive (> 0) whenever max(initialTemperatureK, finalTemperatureK) > material.boilingPointK",
         "xAxisMode === 'time' requires heaterPowerW > 0",
       ],
     },
@@ -2398,7 +2453,8 @@ const STATIC_DOMAIN_SPECS: Readonly<
         { name: "displayEnergyUnit", type: "string", enumValues: ["eV", "J"] },
       ],
       physicalConstraints: [
-        "use atomModel: 'bohr-hydrogen' (with levels n1..nK) or supply custom negative bound levels",
+        "IB SL discrete-level spectra: MUST use atomModel: 'custom' with explicit negative bound levels (energyValue in eV/J); atomModel: 'bohr-hydrogen' (E_n = -13.6/n^2 eV) is IB HL-only (E.1 AHL)",
+        "IB HL / A-Level / NCUK Bohr hydrogenic spectra: may use atomModel: 'bohr-hydrogen' (levels 'n=1'..'n=maxPrincipalN' and 'n=inf') with maxPrincipalN in 2..8",
       ],
     },
     {
@@ -2692,7 +2748,17 @@ function buildCompactPromptSummary(
       .join(", ");
     const opt = schema.optionalFields
       .slice(0, 6)
-      .map((f) => `${f.name}?`)
+      .map((f) => {
+        if (
+          schema.kind === "component-iv-curve" &&
+          f.name === "componentType" &&
+          f.enumValues &&
+          f.enumValues.length > 0
+        ) {
+          return `${f.name}?: ${formatEnumList(f.enumValues)}`;
+        }
+        return `${f.name}?`;
+      })
       .join(", ");
     const primaryOutputs = schema.verifiedQuantities
       .filter((q) => q.key !== "kind" && !q.key.includes("."))

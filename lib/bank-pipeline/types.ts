@@ -275,6 +275,10 @@ export type GateRejectionCode =
   | "structured-dependency-invalid"
   | "mark-sum-mismatch"
   | "mark-scheme-coverage-mismatch"
+  | "inline-arithmetic-mismatch"
+  | "prose-diagram-mismatch"
+  | "prose-unit-mismatch"
+  | "distractor-rationale-invalid"
   | "near-duplicate-stem"
   | "split-contamination";
 
@@ -289,6 +293,7 @@ export interface GateDiagnosticIssue {
     | "mcq"
     | "structured"
     | "mark-scheme"
+    | "prose-fidelity"
     | "deduplication"
     | "split";
   message: string;

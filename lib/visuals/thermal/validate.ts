@@ -72,6 +72,15 @@ function relativeDiff(a: number, b: number): number {
   return Math.abs(a - b) / denom;
 }
 
+function fmtThermalVal(value: number): string {
+  if (!Number.isFinite(value)) return String(value);
+  return Number(value.toPrecision(5)).toString();
+}
+
+function formatThermalState(p: number, v: number, t: number): string {
+  return `(P=${fmtThermalVal(p)} Pa, V=${fmtThermalVal(v)} m³, T=${fmtThermalVal(t)} K)`;
+}
+
 function inferPhaseForTemp(
   temperatureK: number,
   meltingPointK: number,
@@ -388,11 +397,21 @@ function validateThermodynamicProcessSpec(
               ? relativeDiff(curT, t0!) <= 1e-5
               : relativeDiff(curP * curV ** gamma, p0! * v0! ** gamma) <= 1e-5;
       if (!closesCleanly) {
+        const currentStateStr = formatThermalState(curP, curV, curT);
+        const initStateStr = formatThermalState(p0!, v0!, t0!);
+        const fixHint =
+          step.process === "isochoric"
+            ? `An isochoric closing step holds V constant, so the state entering it must already have V = V0 = ${fmtThermalVal(v0!)} m³ (got V = ${fmtThermalVal(curV)} m³); add or adjust the preceding step to targetVolumeM3 = ${fmtThermalVal(v0!)} before closing.`
+            : step.process === "isobaric"
+              ? `An isobaric closing step holds P constant, so the state entering it must already have P = P0 = ${fmtThermalVal(p0!)} Pa (got P = ${fmtThermalVal(curP)} Pa); add or adjust the preceding step to targetPressurePa = ${fmtThermalVal(p0!)} before closing.`
+              : step.process === "isothermal"
+                ? `An isothermal closing step holds T constant, so the state entering it must already have T = T0 = ${fmtThermalVal(t0!)} K (got T = ${fmtThermalVal(curT)} K, i.e. require P*V = P0*V0 = ${fmtThermalVal(p0! * v0!)} Pa·m³).`
+                : `An adiabatic closing step holds P*V^(5/3) constant, so the state entering it must satisfy P*V^(5/3) = P0*V0^(5/3) = ${fmtThermalVal(p0! * v0! ** gamma)} (got ${fmtThermalVal(curP * curV ** gamma)}).`;
         pushIssue(
           issues,
           "CYCLE_CLOSURE_MISMATCH",
           stepPath,
-          `Final ${step.process} step cannot reach initialState along its thermodynamic curve.`,
+          `Final ${step.process} step cannot reach initialState along its thermodynamic curve: current state before closing is ${currentStateStr}, while initialState is ${initStateStr}. ${fixHint}`,
         );
         return;
       }
@@ -404,7 +423,7 @@ function validateThermodynamicProcessSpec(
           issues,
           "ZERO_CHANGE_STEP",
           stepPath,
-          "Closing step starts already at initialState (zero thermodynamic change).",
+          `Closing step starts already at initialState ${formatThermalState(p0!, v0!, t0!)} (zero thermodynamic change).`,
         );
         return;
       }
@@ -622,7 +641,7 @@ function validateThermodynamicProcessSpec(
         issues,
         "ZERO_CHANGE_STEP",
         stepPath,
-        "Thermodynamic step produces zero state change.",
+        `Thermodynamic ${step.process} step produces zero state change from ${formatThermalState(curP, curV, curT)}; choose a target state strictly different from the current state.`,
       );
       return;
     }
@@ -651,7 +670,7 @@ function validateThermodynamicProcessSpec(
         issues,
         "CYCLE_NOT_CLOSED",
         "isClosedCycle",
-        "Final state does not return to initialState for closed cycle.",
+        `Final state ${formatThermalState(curP, curV, curT)} does not return to initialState ${formatThermalState(p0!, v0!, t0!)} for closed cycle; add a closing step that returns to (P0=${fmtThermalVal(p0!)} Pa, V0=${fmtThermalVal(v0!)} m³) with closeToInitial: true, or set isClosedCycle: false for an open path.`,
       );
     }
   }
@@ -899,46 +918,76 @@ function validatePhaseChangeSpec(
   const highPhase = isHeating ? finPhase : initPhase;
 
   if (lowT < mat.meltingPointK) {
-    checkPositiveFinite(
-      issues,
-      mat.specificHeatSolidJPerKgK,
-      "material.specificHeatSolidJPerKgK",
-      "Solid specific heat capacity c_solid",
-    );
+    if (
+      mat.specificHeatSolidJPerKgK === undefined ||
+      !Number.isFinite(mat.specificHeatSolidJPerKgK) ||
+      mat.specificHeatSolidJPerKgK <= 0
+    ) {
+      pushIssue(
+        issues,
+        "INVALID_POSITIVE_NUMBER",
+        "material.specificHeatSolidJPerKgK",
+        `Temperature ${fmtThermalVal(lowT)} K is below material.meltingPointK (${fmtThermalVal(mat.meltingPointK)} K), so solid-phase heating/cooling requires material.specificHeatSolidJPerKgK > 0 (finite positive J kg⁻¹ K⁻¹).`,
+      );
+    }
   }
   if (phaseRank[lowPhase] === 0 && phaseRank[highPhase] >= 1) {
-    checkPositiveFinite(
-      issues,
-      mat.latentHeatFusionJPerKg,
-      "material.latentHeatFusionJPerKg",
-      "Specific latent heat of fusion L_f",
-    );
+    if (
+      mat.latentHeatFusionJPerKg === undefined ||
+      !Number.isFinite(mat.latentHeatFusionJPerKg) ||
+      mat.latentHeatFusionJPerKg <= 0
+    ) {
+      pushIssue(
+        issues,
+        "INVALID_POSITIVE_NUMBER",
+        "material.latentHeatFusionJPerKg",
+        `Transition crosses melting/freezing at material.meltingPointK (${fmtThermalVal(mat.meltingPointK)} K), so material.latentHeatFusionJPerKg > 0 (finite positive J kg⁻¹) is required.`,
+      );
+    }
   }
   const liquidSpanStart = Math.max(lowT, mat.meltingPointK);
   const liquidSpanEnd = Math.min(highT, mat.boilingPointK);
   if (liquidSpanEnd > liquidSpanStart + 1e-12) {
-    checkPositiveFinite(
-      issues,
-      mat.specificHeatLiquidJPerKgK,
-      "material.specificHeatLiquidJPerKgK",
-      "Liquid specific heat capacity c_liquid",
-    );
+    if (
+      mat.specificHeatLiquidJPerKgK === undefined ||
+      !Number.isFinite(mat.specificHeatLiquidJPerKgK) ||
+      mat.specificHeatLiquidJPerKgK <= 0
+    ) {
+      pushIssue(
+        issues,
+        "INVALID_POSITIVE_NUMBER",
+        "material.specificHeatLiquidJPerKgK",
+        `Temperature range spans the liquid phase (${fmtThermalVal(liquidSpanStart)} K to ${fmtThermalVal(liquidSpanEnd)} K), so material.specificHeatLiquidJPerKgK > 0 (finite positive J kg⁻¹ K⁻¹) is required.`,
+      );
+    }
   }
   if (phaseRank[lowPhase] <= 1 && phaseRank[highPhase] === 2) {
-    checkPositiveFinite(
-      issues,
-      mat.latentHeatVaporizationJPerKg,
-      "material.latentHeatVaporizationJPerKg",
-      "Specific latent heat of vaporization L_v",
-    );
+    if (
+      mat.latentHeatVaporizationJPerKg === undefined ||
+      !Number.isFinite(mat.latentHeatVaporizationJPerKg) ||
+      mat.latentHeatVaporizationJPerKg <= 0
+    ) {
+      pushIssue(
+        issues,
+        "INVALID_POSITIVE_NUMBER",
+        "material.latentHeatVaporizationJPerKg",
+        `Transition crosses boiling/condensing at material.boilingPointK (${fmtThermalVal(mat.boilingPointK)} K), so material.latentHeatVaporizationJPerKg > 0 (finite positive J kg⁻¹) is required.`,
+      );
+    }
   }
   if (highT > mat.boilingPointK) {
-    checkPositiveFinite(
-      issues,
-      mat.specificHeatGasJPerKgK,
-      "material.specificHeatGasJPerKgK",
-      "Gas specific heat capacity c_gas",
-    );
+    if (
+      mat.specificHeatGasJPerKgK === undefined ||
+      !Number.isFinite(mat.specificHeatGasJPerKgK) ||
+      mat.specificHeatGasJPerKgK <= 0
+    ) {
+      pushIssue(
+        issues,
+        "INVALID_POSITIVE_NUMBER",
+        "material.specificHeatGasJPerKgK",
+        `Temperature ${fmtThermalVal(highT)} K exceeds material.boilingPointK (${fmtThermalVal(mat.boilingPointK)} K), so gas-phase heating/cooling requires material.specificHeatGasJPerKgK > 0 (finite positive J kg⁻¹ K⁻¹), or keep initialTemperatureK and finalTemperatureK <= ${fmtThermalVal(mat.boilingPointK)} K.`,
+      );
+    }
   }
 }
 

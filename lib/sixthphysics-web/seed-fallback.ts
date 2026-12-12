@@ -31,8 +31,8 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "mcq",
     "difficulty": "foundation",
     "visualFamily": "graphs",
-    "stem": "The I–V characteristic graph for a daylight-sensor strip highlights an operating point where V = 4.00 V and I = 0.400 A. What is the static resistance of the component at this operating point?",
-    "workedSolution": "Static resistance at any point on an I–V graph is R = V / I = 4.000 V / 0.4000 A = 10.00 Ω ≈ 10.0 Ω.",
+    "stem": "A highlighted point on the I–V curve for a light-dependent resistor (LDR) has V = 4.00 V and I = 0.400 A. Determine the component's static resistance there.",
+    "workedSolution": "Applying Ohm's definition at the operating point: R = V / I = 4.000 V / 0.4000 A = 10.00 Ω ≈ 10.0 Ω.",
     "markScheme": [
       {
         "code": "A1",
@@ -97,7 +97,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "structured",
     "difficulty": "foundation",
     "visualFamily": "circuit_network",
-    "stem": "Refer to a seed-germination tray warming wire illustrated: resistive element R_1 is fabricated from 2.55 m of 0.46 mm diameter platinum-iridium wire (resistivity 2.50 × 10⁻⁷ Ω m) on an ideal 24 V supply.",
+    "stem": "The circuit diagram shows an ideal 24 V dc source connected across a uniform cylindrical metal wire R_1. Its length is 2.55 m, its diameter is 0.46 mm, and its resistivity is 2.50 × 10⁻⁷ Ω m.",
     "workedSolution": "(a) A = π d² / 4 = 1.66 × 10⁻⁷ m², giving R_1 = ρL / A = 3.84 Ω. (b) I = 24 / 3.84 = 6.26 A. (c) P = V I = 150 W.",
     "markScheme": [
       {
@@ -207,7 +207,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "mcq",
     "difficulty": "higher",
     "visualFamily": "field_map",
-    "stem": "On a low-permittivity PTFE fixture inside an evacuated chamber, on a straight vacuum baseline of total length 3 x between +9Q on the left and +5Q on the right, point P lies 2 x from the left source. Using Coulomb constant k, what is the resultant electric field at P expressed in terms of kQ/x²?",
+    "stem": "Two point charges, +9Q on the left and +5Q on the right, are fixed a distance 3 x apart in a vacuum. Point P lies on the line between them, 2 x from the left charge. Using the Coulomb constant k, express the resultant electric field at P in terms of kQ/x².",
     "workedSolution": "At P, +9Q produces (9/2²) kQ/x² = 2.25 kQ/x² to the right, while +5Q at distance 1 x produces (5/1²) kQ/x² = 5.00 kQ/x² to the left. Net field = 2.75 kQ/x² to the left (C).",
     "markScheme": [
       {
@@ -272,7 +272,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "structured",
     "difficulty": "foundation",
     "visualFamily": "mechanics_scene",
-    "stem": "On a smooth glass collision groove, trolley X of mass 4 kg moves to the right at 7 m s⁻¹ and collides head-on with trolley Y of mass 2.4 kg moving to the left at 2 m s⁻¹ (arrow on Y not shown). Immediately after impact, trolley Y moves to the right at 5 m s⁻¹. Take motion to the right as positive.",
+    "stem": "On a smooth level track, a head-on impact takes place between cart X (4 kg) and cart Y (2.4 kg). Initially X travels right at 7 m s⁻¹ and Y travels left at 2 m s⁻¹ (arrow on Y not shown). After impact, Y goes right at 5 m s⁻¹. Take motion to the right as positive.",
     "workedSolution": "(a) p_before = 4 × 7 + 2.4 × (−2) = 23.2 kg m s⁻¹. Answer: 23.2 kg m s⁻¹ to the right. (b) v_X = (23.2 − 2.4 × 5) / 4 = 2.80 m s⁻¹. Answer: 2.80 m s⁻¹ to the right.",
     "markScheme": [
       {
@@ -319,7 +319,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
       },
       {
         "partId": "b",
-        "prompt": "Hence determine the velocity (magnitude and direction) of trolley X immediately after the collision.",
+        "prompt": "Hence determine the velocity (magnitude and direction) of cart X immediately after the collision.",
         "marks": 2,
         "dependsOnPartIds": [
           "a"
@@ -358,8 +358,8 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "mcq",
     "difficulty": "higher",
     "visualFamily": "waves",
-    "stem": "On a transmission diffraction grating mounted on thevernier table of a spectrometer with 500 lines mm⁻¹, the order n = 3 diffraction maximum of a monochromatic beam is measured at θ = 57.1° from the straight-through direction. What is the wavelength of the light?",
-    "workedSolution": "Slit spacing d = 10⁻³ / 500 = 2.00 × 10⁻⁶ m. Rearranging d sin θ = nλ gives λ = d sin(57.1°) / 3 = 5.60 × 10⁻⁷ m.",
+    "stem": "At θ = 57.1° from the axis, order n = 3 emerges from a 500 lines mm⁻¹ grating lit normally. Calculate the light wavelength.",
+    "workedSolution": "Grating pitch: d = 10⁻³ / 500 = 2.00 × 10⁻⁶ m. Solving d sin θ = nλ gives λ = d sin(57.1°) / 3 = 5.60 × 10⁻⁷ m.",
     "markScheme": [
       {
         "code": "A1",
@@ -424,8 +424,8 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "structured",
     "difficulty": "higher",
     "visualFamily": "optics-shm",
-    "stem": "In a tall-building tuned mass damper block, a component oscillates in simple harmonic motion at frequency f = 6 Hz with amplitude x₀ = 0.02 m. Its instantaneous state is examined when the displacement from equilibrium is x = 0.012 m.",
-    "workedSolution": "(a) ω = 2π(6) = 37.7 rad s⁻¹. (b) At x = 0.012 m, a = −ω²x = -17.1 m s⁻². (c) Maximum acceleration magnitude a_max = ω² x₀ = 28.4 m s⁻².",
+    "stem": "The peak displacement is x₀ = 0.02 m and the frequency is 6 Hz on the graphed line. Consider the instant x = 0.012 m.",
+    "workedSolution": "(a) Computing angular frequency gives ω = 2π(6) = 37.7 rad s⁻¹. (b) Evaluating at x = 0.012 m yields a = −ω²x = -17.1 m s⁻². (c) Maximum size: a_max = ω² x₀ = 28.4 m s⁻².",
     "markScheme": [
       {
         "code": "M1",
@@ -533,7 +533,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "mcq",
     "difficulty": "standard",
     "visualFamily": "thermal",
-    "stem": "Inside a sealed foam-insulated metallurgical quench tank, a 0.3 kg block of melting ice at 273.15 K is placed into 0.28 kg of water initially at 289.15 K (c_water = 4180 J kg⁻¹ K⁻¹, L_f = 3.34 × 10⁵ J kg⁻¹). Because the ice mass is large, the mixture reaches phase-coexistence equilibrium at 273.15 K. What mass of ice melts?",
+    "stem": "In an insulated container, a 0.3 kg block of melting ice at 273.15 K is placed into 0.28 kg of water at 289.15 K. Take c_water = 4180 J kg⁻¹ K⁻¹, L_f = 3.34 × 10⁵ J kg⁻¹. Because the ice mass is large, some ice remains unmelted and the mixture reaches equilibrium at 273.15 K. What mass of ice melts?",
     "workedSolution": "Maximum heat released by water cooling to 273.15 K is Q = 0.28 × 4180 × (289.15 − 273.15) = 1.873 × 10⁴ J, which is less than m_ice L_f = 1.002 × 10⁵ J. Mass melted Δm = Q / L_f = 0.0561 kg.",
     "markScheme": [
       {
@@ -598,7 +598,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "structured",
     "difficulty": "standard",
     "visualFamily": "grav-astro",
-    "stem": "Orbital telemetry tracks a 1150 kg magnetospheric plasma observatory maintaining circular motion at height h = 1.37 × 10⁷ m above a spherical planetary body of mass 1.73 × 10²⁵ kg and radius 5.25 × 10⁶ m (G = 6.67 × 10⁻¹¹ N m² kg⁻²).",
+    "stem": "A satellite of mass 1150 kg orbits a spherical planet in a circular path at altitude h = 1.37 × 10⁷ m above the surface. The planet has mass 1.73 × 10²⁵ kg and radius 5.25 × 10⁶ m, with G = 6.67 × 10⁻¹¹ N m² kg⁻².",
     "workedSolution": "(a) With orbital radius r = 1.895 × 10⁷ m, g = GM/r² = 3.21 N kg⁻¹. (b) Orbital speed v = √(GM/r) = 7.80 × 10³ m s⁻¹. (c) Period T = 2πr/v = 1.53 × 10⁴ s.",
     "markScheme": [
       {
@@ -645,7 +645,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "parts": [
       {
         "partId": "a",
-        "prompt": "Calculate the gravitational field strength at the satellite's orbit.",
+        "prompt": "Calculate the gravitational field strength at the orbit of the satellite.",
         "marks": 2,
         "targetQuantityKey": "fieldStrengthNkg",
         "expectedAnswer": "3.21 N kg⁻¹",
@@ -656,7 +656,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
       },
       {
         "partId": "b",
-        "prompt": "Determine the circular orbital speed of the magnetospheric plasma observatory.",
+        "prompt": "Determine the circular orbital speed of the satellite.",
         "marks": 2,
         "dependsOnPartIds": [
           "a"
@@ -670,7 +670,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
       },
       {
         "partId": "c",
-        "prompt": "Calculate the orbital period of the magnetospheric plasma observatory.",
+        "prompt": "Calculate the orbital period of the satellite.",
         "marks": 2,
         "dependsOnPartIds": [
           "b"
@@ -708,8 +708,8 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "mcq",
     "difficulty": "higher",
     "visualFamily": "em-induction",
-    "stem": "Connected to a charge integrator of total loop resistance 2 Ω, a flat earth-inductor compass loop containing 140 turns of area 0.022 m² faces normal to a field that reverses from +0.12 T to −0.120 T in 0.2 s. What total magnitude of electric charge ΔQ flows around the circuit during this reversal?",
-    "workedSolution": "Signed field change |ΔB| = |-0.12 − 0.12| = 0.24 T, so |Δ(NΦ)| = 140 × 0.24 × 0.022 = 0.739 Wb. Induced charge ΔQ = |Δ(NΦ)| / R = 0.370 C.",
+    "stem": "Inside a uniform field, flux density reverses linearly from +0.12 T to −0.120 T in 0.2 s. A perpendicular coil has 140 turns, resistance 2 Ω, and area 0.022 m². What total magnitude of charge ΔQ flows during the reversal?",
+    "workedSolution": "The change in flux density is |ΔB| = |-0.12 − 0.12| = 0.24 T; hence |Δ(NΦ)| = 140 × 0.24 × 0.022 = 0.739 Wb. Induced charge ΔQ = |Δ(NΦ)| / R = 0.370 C.",
     "markScheme": [
       {
         "code": "A1",
@@ -774,8 +774,8 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "structured",
     "difficulty": "foundation",
     "visualFamily": "quantum-nuclear",
-    "stem": "Calorimetric analysis of a spherical-tokamak deuterium-burn diagnostic shot evaluates the single-event nuclear fusion step 2 deuterons (each of mass 2.013553 u) → triton (3.015501 u) + proton (1.007276 u) (take u = 931.5 MeV c⁻², e = 1.60 × 10⁻¹⁹ C).",
-    "workedSolution": "(a) Δm = Σm_reactants − Σm_products = 4.33 × 10⁻³ u. Final answer: 4.33 × 10⁻³ u. (b) Q = 4.33 × 10⁻³ × 931.5 = 4.03 MeV. Final answer: 4.03 MeV. (c) Total nucleon number A = 4. Final answer: 4.",
+    "stem": "Nuclear rest masses for a fusion reaction are given in 2 deuterons (each of mass 2.013553 u) → triton (3.015501 u) + proton (1.007276 u). Assume e = 1.60 × 10⁻¹⁹ C; u = 931.5 MeV c⁻².",
+    "workedSolution": "(a) Subtract product from reactant masses. Δm = Σm_reactants − Σm_products = 4.33 × 10⁻³ u. Final answer: 4.33 × 10⁻³ u. (b) Convert mass loss to energy. Q = 4.33 × 10⁻³ × 931.5 = 4.03 MeV. Final answer: 4.03 MeV. (c) Total nucleons. Total nucleon number A = 4. Final answer: 4.",
     "markScheme": [
       {
         "code": "M1",
@@ -786,7 +786,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
       {
         "code": "A1",
         "partId": "a",
-        "criterion": "Evaluates correctly to 4.33 × 10⁻³ u.",
+        "criterion": "Correct answer: 4.33 × 10⁻³ u.",
         "marks": 1
       },
       {
@@ -798,7 +798,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
       {
         "code": "A1",
         "partId": "b",
-        "criterion": "Evaluates correctly to 4.03 MeV.",
+        "criterion": "Correct answer: 4.03 MeV.",
         "marks": 1
       },
       {
@@ -868,8 +868,8 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "structured",
     "difficulty": "standard",
     "visualFamily": "al-prac-rp7-shm-pendulum-spring",
-    "stem": "In Required Practical 7 (simple pendulum), a student records four timings for 20 complete oscillations: 32.1 s, 31.8 s, 36.8 s, and 32.4 s, with human reaction-time uncertainty $\\pm 0.2$ s per total timing. Across six settings, plotting $T^2$ against length $L$ gives a straight line of gradient 4.04 s² m⁻¹.",
-    "workedSolution": "(a) Discard 36.8 s; $T = 1.60 s$. (b) $\\%\\Delta T = 0.623\\%$. (c) $g$ $= 4\\pi^2 / 4.04 = 9.77 m s⁻²$. (d) place the fiducial marker at equilibrium where speed is maximum discard anomalous timings before averaging and time many oscillations to reduce reaction time uncertainty.",
+    "stem": "During Required Practical 7 with a simple pendulum, a student records 20-oscillation timings of 32.1 s, 31.8 s, 36.8 s, and 32.4 s (reaction-time uncertainty $\\pm 0.2$ s each). Across six lengths, plotting $T^2$ against length $L$ gives a line of gradient 4.04 s² m⁻¹.",
+    "workedSolution": "(a) Discard 36.8 s; $T = 1.60 s$. (b) $\\%\\Delta T = 0.623\\%$. (c) $g$ $= 4\\pi^2 / 4.04 = 9.77 m s⁻²$. (d) Place the fiducial marker at the equilibrium position where speed is maximum, discard anomalous timings before averaging, and time many oscillations to reduce reaction-time uncertainty.",
     "markScheme": [
       {
         "code": "M1",
@@ -969,7 +969,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
         "marks": 2,
         "targetMode": "qualitative",
         "targetQuantityKey": "fiducialAnchor",
-        "expectedAnswer": "place the fiducial marker at equilibrium where speed is maximum discard anomalous timings before averaging and time many oscillations to reduce reaction time uncertainty",
+        "expectedAnswer": "Place the fiducial marker at the equilibrium position where speed is maximum, discard anomalous timings before averaging, and time many oscillations to reduce reaction-time uncertainty",
         "workingSteps": [
           "Maximum speed at equilibrium gives the sharpest transit instant and lowest timing error.",
           "Dividing reaction-time uncertainty by 20 cuts percentage uncertainty in T twentyfold."
@@ -1002,8 +1002,8 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "mcq",
     "difficulty": "standard",
     "visualFamily": "circuit_network",
-    "stem": "In an MPPT solar-module bench test, ideal meters across a constant-r source record V_1 = 19.6 V when I_1 = 1.2 A, and V_2 = 12.6 V when I_2 = 4 A. What is the electromotive force (emf) of the source?",
-    "workedSolution": "Using V = ε − I r, internal resistance r = (V_1 − V_2)/(I_2 − I_1) = (19.6 − 12.6)/(4 − 1.2) = 2.50 Ω. Substituting back gives ε = V_1 + I_1 r = 19.6 + (1.2)(2.50) = 22.6 V.",
+    "stem": "When I_1 = 1.2 A in the loop shown, the terminal p.d. is V_1 = 19.6 V. Raising the current to I_2 = 4 A lowers it to V_2 = 12.6 V for this cell of constant internal resistance. Calculate the electromotive force (emf) of the cell.",
+    "workedSolution": "Applying V = ε − I r to both points gives r = (V_1 − V_2)/(I_2 − I_1) = (19.6 − 12.6)/(4 − 1.2) = 2.50 Ω. Hence the cell emf is ε = V_1 + I_1 r = 19.6 + (1.2)(2.50) = 22.6 V.",
     "markScheme": [
       {
         "code": "A1",
@@ -1068,8 +1068,8 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "structured",
     "difficulty": "higher",
     "visualFamily": "field_map",
-    "stem": "Within an evacuated target chamber at a tandem accelerator, a stationary tungsten target nucleus (charge +74e) repels an incoming alpha particle (charge +2e) that momentarily comes to rest at separation 4.4 × 10⁻¹⁴ m. Take k = 8.99 × 10⁹ N m² C⁻², e = 1.60 × 10⁻¹⁹ C, and zero electric potential at infinity.",
-    "workedSolution": "(a) V = kZe / r_min = 2.42 × 10⁶ V. (b) E_p = 2eV = 7.74 × 10⁻¹³ J. (c) Dividing by e = 1.60 × 10⁻¹⁹ J eV⁻¹ gives 4.84 × 10⁶ eV.",
+    "stem": "Electrostatic repulsion from a fixed tungsten nucleus carrying charge +74e brings an alpha particle (+2e) to rest head-on at a minimum separation of 4.4 × 10⁻¹⁴ m. Take e = 1.60 × 10⁻¹⁹ C, k = 8.99 × 10⁹ N m² C⁻², and zero potential at infinity.",
+    "workedSolution": "(a) At closest approach, V = kZe / r_min = 2.42 × 10⁶ V. (b) System energy E_p = 2eV = 7.74 × 10⁻¹³ J. (c) Dividing by e = 1.60 × 10⁻¹⁹ J eV⁻¹ yields 4.84 × 10⁶ eV.",
     "markScheme": [
       {
         "code": "M1",
@@ -1178,7 +1178,7 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "mcq",
     "difficulty": "standard",
     "visualFamily": "mechanics_scene",
-    "stem": "On a precision gas-bearing trough, lighter rider X of mass 1 kg moving right at 7 m s⁻¹ strikes stationary heavier rider Y of mass 3.2 kg, causing rider Y to move right at 2.82 m s⁻¹ while rider X rebounds to the left. How much kinetic energy is dissipated in this rebound collision?",
+    "stem": "Find the kinetic energy lost in this rebound collision. On a horizontal frictionless air track, glider X (mass 1 kg) strikes stationary glider Y (mass 3.2 kg) from the left at 7 m s⁻¹. Afterwards, Y moves right at 2.82 m s⁻¹ and X rebounds left.",
     "workedSolution": "Taking rightward positive, (1)(7) = (1)v_X + (3.2)(2.82) gives v_X = -2.02 m s⁻¹ (2.02 m s⁻¹ to the left). Scalar final kinetic energies add: K_f = ½(1)(2.02)² + ½(3.2)(2.82)² = 14.8 J. Energy lost = 24.5 J − K_f = 9.73 J. Target = 9.73 J.",
     "markScheme": [
       {
@@ -1329,8 +1329,8 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "mcq",
     "difficulty": "higher",
     "visualFamily": "optics-shm",
-    "stem": "The velocity–displacement phase portrait shown represents an ultrasonic surgical transducer tip oscillating with ω = 30 rad s⁻¹ and x₀ = 0.1 m. Find the oscillator's speed at x = 0.028 m.",
-    "workedSolution": "Using v = ω√(x₀² − x²) gives v = 30 × √(0.1² − 0.028²) = 2.88 m s⁻¹.",
+    "stem": "Crossing x = 0.028 m, a vibrating mass oscillates with ω = 30 rad s⁻¹ and turning point x₀ = 0.1 m. Find the speed v.",
+    "workedSolution": "Evaluating v = ω√(x₀² − x²) with the given amplitude and position gives v = 30 × √(0.1² − 0.028²) = 2.88 m s⁻¹.",
     "markScheme": [
       {
         "code": "A1",
@@ -1395,8 +1395,8 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "structured",
     "difficulty": "foundation",
     "visualFamily": "thermal",
-    "stem": "Inside a thick-walled cork-lagged enthalpy cell, a copper calorimeter vessel of mass 0.16 kg (c_cup = 385 J kg⁻¹ K⁻¹) holds 0.55 kg of water (c_liq = 4180 J kg⁻¹ K⁻¹), both initially at 294 K. A 0.28 kg iron block (c_s = 450 J kg⁻¹ K⁻¹) at 440 K is lowered into the bath; heat loss to the outside air is negligible.",
-    "workedSolution": "(a) Solving the enthalpy balance yields T_eq = 301 K. (b) Heat released by the hot solid Q_lost = m_s c_s (T_s − T_eq) = 1.75 × 10⁴ J. (c) Heat gained by the water Q_liq = m_l c_liq (T_eq − T_l) = 1.70 × 10⁴ J.",
+    "stem": "A student drops a 0.28 kg iron block (c_s = 450 J kg⁻¹ K⁻¹, 440 K) into a copper cup (0.16 kg, c_cup = 385 J kg⁻¹ K⁻¹). Inside sits 0.55 kg of water of c_liq = 4180 J kg⁻¹ K⁻¹; cup and liquid begin at 294 K, with negligible heat loss.",
+    "workedSolution": "(a) Equilibrium temperature is T_eq = 301 K. (b) Heat released by the solid: Q_lost = m_s c_s (T_s − T_eq) = 1.75 × 10⁴ J. (c) Heat taken in by the water: Q_liq = m_l c_liq (T_eq − T_l) = 1.70 × 10⁴ J.",
     "markScheme": [
       {
         "code": "M1",
@@ -1505,8 +1505,8 @@ export const SEED_FALLBACK_ITEMS: readonly PublicBankItem[] = [
     "format": "mcq",
     "difficulty": "standard",
     "visualFamily": "none",
-    "stem": "During quality inspection of a syntactic-foam subsea buoyancy block, a technician measures the cubic specimen to have edge length 3.2 cm ± 0.04 cm and mass 147 g ± 1.5 g. What is the percentage uncertainty in the calculated density of the cube?",
-    "workedSolution": "Since ρ = m L⁻³, Δρ / ρ = Δm / m + 3(ΔL / L) = (1.5/147) + 3(0.04/3.2). Expressing as a percentage gives 4.77%.",
+    "stem": "In a class record sheet for a solid plastic cube, the side length is 3.2 cm ± 0.04 cm and the mass is 147 g ± 1.5 g. Determine the percentage uncertainty in the calculated density.",
+    "workedSolution": "Since ρ = m L⁻³, Δρ / ρ = Δm / m + 3(ΔL / L) = (1.5/147) + 3(0.04/3.2). Converting to percent gives 4.77%.",
     "markScheme": [
       {
         "code": "A1",

@@ -102,3 +102,90 @@ test("pendulum height rounding and ramp follow-through are usable for marking", 
   expect(packages[18].solution.parts[1].markingPoints.join(" ")).toContain("Accept 3.20 N");
   expect(packages[18].solution.parts[2].markingPoints.join(" ")).toContain("halve the final kinetic energy");
 });
+
+describe("collision-loss physical-sanity guards", () => {
+  test("rejects Audit #18 (novel-ib-0204) unphysical energy-creating collision (e = 1.69 > 1)", () => {
+    expect(() =>
+      solveSyntheticScenario({
+        kind: "collision-loss",
+        massXKg: 0.3,
+        massYKg: 1.6,
+        initialXMs: 12,
+        finalYMs: 5.1,
+      }),
+    ).toThrow(/Unphysical passive collision|lostEnergyJ/i);
+  });
+
+  test("rejects 1D pass-through collision where cart X overtakes cart Y (finalXMs > finalYMs)", () => {
+    expect(() =>
+      solveSyntheticScenario({
+        kind: "collision-loss",
+        massXKg: 1.6,
+        massYKg: 1.8,
+        initialXMs: 12,
+        finalYMs: 5.6,
+      }),
+    ).toThrow(/pass-through|finalXMs/i);
+  });
+
+  test("rejects non-positive masses or initialXMs and non-finite finalYMs", () => {
+    expect(() =>
+      solveSyntheticScenario({
+        kind: "collision-loss",
+        massXKg: 0,
+        massYKg: 1.2,
+        initialXMs: 3,
+        finalYMs: 2,
+      }),
+    ).toThrow(/massXKg/i);
+    expect(() =>
+      solveSyntheticScenario({
+        kind: "collision-loss",
+        massXKg: 0.8,
+        massYKg: -1,
+        initialXMs: 3,
+        finalYMs: 2,
+      }),
+    ).toThrow(/massYKg/i);
+    expect(() =>
+      solveSyntheticScenario({
+        kind: "collision-loss",
+        massXKg: 0.8,
+        massYKg: 1.2,
+        initialXMs: 0,
+        finalYMs: 0,
+      }),
+    ).toThrow(/initialXMs/i);
+    expect(() =>
+      solveSyntheticScenario({
+        kind: "collision-loss",
+        massXKg: 0.8,
+        massYKg: 1.2,
+        initialXMs: 3,
+        finalYMs: Number.NaN,
+      }),
+    ).toThrow(/finalYMs/i);
+  });
+
+  test("accepts exact elastic (lostEnergyJ = 0) and sticky inelastic (finalXMs = finalYMs) boundary collisions", () => {
+    const elastic = solveSyntheticScenario({
+      kind: "collision-loss",
+      massXKg: 1.0,
+      massYKg: 3.0,
+      initialXMs: 8.0,
+      finalYMs: 4.0, // 2 * mX / (mX + mY) * uX = 4.0 -> vX = -4.0, Ki = Kf = 32 J
+    });
+    expect(elastic.finalXMs).toBeCloseTo(-4.0, 10);
+    expect(elastic.lostEnergyJ).toBeCloseTo(0, 10);
+
+    const sticky = solveSyntheticScenario({
+      kind: "collision-loss",
+      massXKg: 1.0,
+      massYKg: 3.0,
+      initialXMs: 8.0,
+      finalYMs: 2.0, // mX / (mX + mY) * uX = 2.0 -> vX = 2.0, Ki = 32 J, Kf = 8 J
+    });
+    expect(sticky.finalXMs).toBeCloseTo(2.0, 10);
+    expect(sticky.lostEnergyJ).toBeCloseTo(24.0, 10);
+  });
+});

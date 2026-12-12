@@ -904,6 +904,67 @@ describe("lib/visuals/thermal — deterministic physics solver & SVG renderer", 
         ),
       ).toThrow("width");
     });
+
+    it("emits actionable 1-retry diagnostics for unclosed PV loops and missing material.specificHeatGasJPerKgK", () => {
+      // Unclosed PV loop with closeToInitial: true (11x10 thermal seed 0 pattern)
+      const unclosedIsochoric = validateThermalScenario({
+        kind: "thermodynamic-process",
+        moles: 0.4,
+        initialState: { stateId: "A", pressurePa: 5e5, volumeM3: 1.2e-3 },
+        steps: [
+          { process: "isobaric", toStateId: "B", targetVolumeM3: 4.2e-3 },
+          { process: "isochoric", closeToInitial: true },
+        ],
+        isClosedCycle: true,
+      });
+      expect(unclosedIsochoric.valid).toBe(false);
+      expect(unclosedIsochoric.issues[0].code).toBe("CYCLE_CLOSURE_MISMATCH");
+      expect(unclosedIsochoric.issues[0].message).toContain("500000");
+      expect(unclosedIsochoric.issues[0].message).toContain("0.0042");
+      expect(unclosedIsochoric.issues[0].message).toContain("0.0012");
+      expect(unclosedIsochoric.issues[0].message).toContain("targetVolumeM3");
+
+      // Unclosed cycle without closeToInitial
+      const unclosedOpenEnd = validateThermalScenario({
+        kind: "thermodynamic-process",
+        moles: 0.5,
+        initialState: { pressurePa: 2e5, volumeM3: 1e-3 },
+        steps: [
+          { process: "isobaric", targetVolumeM3: 3e-3 },
+          { process: "isochoric", targetPressurePa: 1e5 },
+        ],
+        isClosedCycle: true,
+      });
+      expect(unclosedOpenEnd.valid).toBe(false);
+      expect(unclosedOpenEnd.issues[0].code).toBe("CYCLE_NOT_CLOSED");
+      expect(unclosedOpenEnd.issues[0].message).toContain("100000");
+      expect(unclosedOpenEnd.issues[0].message).toContain("200000");
+      expect(unclosedOpenEnd.issues[0].message).toContain("closeToInitial");
+
+      // Missing material.specificHeatGasJPerKgK when finalTemperatureK > boilingPointK (test split Octane pattern)
+      const missingGasC = validateThermalScenario({
+        kind: "phase-change-curve",
+        material: {
+          name: "Octane",
+          massKg: 0.28,
+          meltingPointK: 184,
+          boilingPointK: 399,
+          specificHeatSolidJPerKgK: 1660,
+          specificHeatLiquidJPerKgK: 2240,
+          latentHeatFusionJPerKg: 68000,
+          latentHeatVaporizationJPerKg: 312000,
+        },
+        initialTemperatureK: 184,
+        finalTemperatureK: 410,
+      });
+      expect(missingGasC.valid).toBe(false);
+      expect(missingGasC.issues[0].path).toBe("material.specificHeatGasJPerKgK");
+      expect(missingGasC.issues[0].message).toContain(
+        "material.specificHeatGasJPerKgK > 0",
+      );
+      expect(missingGasC.issues[0].message).toContain("410");
+      expect(missingGasC.issues[0].message).toContain("399");
+    });
   });
 
   describe("5. CRITICAL INVARIANT: Zero hidden-quantity leakage in student SVGs", () => {

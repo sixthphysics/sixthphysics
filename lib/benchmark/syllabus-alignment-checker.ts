@@ -221,11 +221,15 @@ const IB_HL_ONLY_SPEC_KEYS = new Set<string>([
   // D.4 Induction (HL only)
   "fluxLinkageWb",
   "inducedEmfV",
-  // E.1 Structure of the atom (AHL: Bohr n, Fermi nuclear radius R_0, closest approach)
+  // E.1 Structure of the atom (AHL: Bohr quantization, Fermi nuclear radius R_0, closest approach)
+  // Note: `maxPrincipalN` is NOT listed here because it is a diagram/level-count parameter
+  // (valid on IB SL when `atomModel === "custom"`); Bohr `atomModel === "bohr-hydrogen"` is
+  // explicitly guarded as IB HL-only below.
   "bohrPrincipalN",
   "bohrN",
-  "maxPrincipalN",
   "bohrGroundStateEv",
+  "bohrOrbitRadiusM",
+  "angularMomentumJs",
   "fermiRadiusConstantM",
   "r0M",
   "r0Fm",
@@ -249,6 +253,739 @@ const IB_HL_ONLY_SPEC_KEYS = new Set<string>([
   "decayConstantPerS",
   "decayConstant",
 ]);
+
+/**
+ * Deterministic canonical `conceptId -> allowed scenarioSpec.kind[]` routing guard.
+ * Covers all 56 core `SYLLABUS_CROSSWALK` concepts plus all v3 specialist concepts
+ * verified across the 9,762-item live bank, `val.jsonl`, `test.jsonl`, and all 253
+ * registered scenario kinds while rejecting off-concept substitutions (e.g.,
+ * `capacitor-rc-decay -> motional-emf-rails`, `work-energy-power -> suvat-motion`,
+ * `radioactive-decay-half-life -> al-cg-iterative-rate-modelling`,
+ * `electric-potential-equipotentials -> two-charge-field-graph / charge-field`,
+ * `uncertainties-error-propagation -> hydrostatic-pressure-base-force`).
+ */
+const CONCEPT_ALLOWED_SCENARIO_KINDS_RAW: Readonly<
+  Record<string, readonly string[]>
+> = {
+  // --- 56 Canonical Crosswalk Concepts ---
+  "si-units-dimensional-analysis": [
+    "al-as-si-base-fermi-estimation",
+    "al-cg-units-repeatability-rp-polish",
+    "conceptual-classification",
+    "uncertainty-power-product",
+  ],
+  "uncertainties-error-propagation": [
+    "al-cg-units-repeatability-rp-polish",
+    "al-prac-instruments-cro",
+    "al-prac-worst-fit-error-bars",
+    "conceptual-classification",
+    "false-origin-gradient-experiment",
+    "ib-tools-paper1b-experiment-suite",
+    "piecewise-linear-graph",
+    "uncertainty-power-product",
+  ],
+  "graphical-linearization-gradients": [
+    "al-prac-log-linearization",
+    "al-prac-worst-fit-error-bars",
+    "false-origin-gradient-experiment",
+    "ib-tools-paper1b-experiment-suite",
+    "piecewise-linear-graph",
+    "rc-ln-linearization",
+  ],
+  "vectors-equilibrium-moments": [
+    "beam-single-pivot-moments",
+    "beam-two-support-overhang",
+    "conceptual-classification",
+    "hinged-rod-angled-wire",
+    "power-efficiency",
+    "suvat-motion",
+    "synoptic-density-statics-energy-10m",
+    "truck",
+    "two-wire-suspended-bar",
+  ],
+  "kinematics-suvat": [
+    "al-prac-rp3-freefall-g",
+    "al-xb-stopping-distance-springs",
+    "ib-a1-elevated-projectile-drag",
+    "lift-acceleration",
+    "projectile-flight",
+    "projectile-kinematics",
+    "rover-distance",
+    "shuttle-motion",
+    "suvat-motion",
+  ],
+  "motion-graphs": [
+    "al-cg-curved-tangent-quadratic-recoil",
+    "lift-acceleration",
+    "piecewise-linear-graph",
+    "rover-distance",
+    "shuttle-motion",
+  ],
+  "projectile-motion": [
+    "ib-a1-elevated-projectile-drag",
+    "projectile-flight",
+    "projectile-kinematics",
+  ],
+  "newtonian-dynamics-friction": [
+    "al-as-terminal-velocity-n3l-impulse",
+    "al-xb-stopping-distance-springs",
+    "conceptual-classification",
+    "ib-a2-fbd-buoyancy-stokes-var",
+    "incline-friction",
+    "ramp-resistance",
+    "short-ramp",
+    "truck",
+  ],
+  "fluid-drag-buoyancy": [
+    "al-as-terminal-velocity-n3l-impulse",
+    "al-xb-stokes-viscosity-flow",
+    "alloy-composite-density",
+    "conceptual-classification",
+    "hydrostatic-pressure-base-force",
+    "hydrostatic-tank-brownian",
+    "ib-a1-elevated-projectile-drag",
+    "ib-a2-fbd-buoyancy-stokes-var",
+    "uncertainty-power-product",
+  ],
+  "linear-momentum-impulse": [
+    "al-as-terminal-velocity-n3l-impulse",
+    "al-cg-curved-tangent-quadratic-recoil",
+    "al-xb-2d-momentum-p2-over-2m",
+    "cart-collision",
+    "collision-loss",
+    "conceptual-classification",
+    "elastic-rope",
+    "glider-momentum",
+    "momentum-impulse",
+    "pendulum-collision",
+    "pendulum-loss",
+    "piecewise-linear-graph",
+  ],
+  "work-energy-power": [
+    "cart-work",
+    "conceptual-classification",
+    "elastic-rope",
+    "ib-a3-sankey-fuel-energy-balance",
+    "pendulum-collision",
+    "pendulum-loss",
+    "piecewise-linear-graph",
+    "power-efficiency",
+    "ramp-heating",
+    "synoptic-density-statics-energy-10m",
+  ],
+  "elasticity-young-modulus": [
+    "al-as-stress-strain-materials",
+    "al-prac-rp4-young-modulus",
+    "al-xb-stopping-distance-springs",
+    "conceptual-classification",
+    "elastic-rope",
+    "piecewise-linear-graph",
+    "uncertainty-power-product",
+  ],
+  "rigid-body-rotational-dynamics": [
+    "al-og-eng-nonuniform-angular-graphs",
+    "al-opt-eng-angular-momentum-impulse",
+    "al-opt-eng-flywheel-kers",
+    "al-opt-eng-moment-inertia-suvat",
+    "ib-a4-rolling-rotational-dynamics",
+  ],
+  "uniform-circular-motion": [
+    "banked-curve",
+    "circle-bottom",
+    "circle-limit",
+    "conceptual-classification",
+    "conical-pendulum",
+    "flat-curve",
+    "pendulum-collision",
+    "vertical-circle",
+  ],
+  "gravitational-force-field": [
+    "al-a2-grav-vs-electric-fields",
+    "al-cg-radial-field-potential-graphs",
+    "circular-orbit-energy",
+    "equipotential-gradient",
+    "ib-d1-kepler-drag-launch-energetics",
+    "planetary-field-potential",
+    "two-body-gravitational-potential",
+    "two-body-null-point",
+    "zero-field-mass-ratio",
+  ],
+  "gravitational-potential-orbits": [
+    "al-a2-grav-vs-electric-fields",
+    "al-a2-satellite-orbits-comparison",
+    "al-cg-radial-field-potential-graphs",
+    "al-opt-astro-exoplanets-blackholes",
+    "al-xb-kepler-xray-mechanisms",
+    "circular-orbit-energy",
+    "equipotential-gradient",
+    "ib-d1-kepler-drag-launch-energetics",
+    "planetary-field-potential",
+    "two-body-gravitational-potential",
+    "two-body-null-point",
+    "zero-field-mass-ratio",
+  ],
+  "stellar-radiation-hr-diagram": [
+    "al-og-astro-hr-blackbody-aqa",
+    "al-og-astro-spectral-balmer",
+    "al-opt-astro-magnitude-supernovae",
+    "hr-diagram",
+    "ib-e5-hr-instability-stellar-evolution",
+    "stellar-parallax",
+    "stellar-radiation",
+  ],
+  "cosmology-hubble-law": [
+    "al-og-astro-bigbang-cmbr-binaries",
+    "al-opt-astro-magnitude-supernovae",
+    "al-xb-kepler-xray-mechanisms",
+    "cosmological-redshift",
+  ],
+  "specific-heat-latent-heat": [
+    "al-a2-continuous-flow-calorimetry",
+    "calorimetry-mixing",
+    "conceptual-classification",
+    "phase-change-curve",
+    "power-efficiency",
+    "thermal-phase-cooling-gas-10m",
+  ],
+  "thermal-conduction-radiation": [
+    "ib-b1-thermal-conduction-convection",
+    "thermal-radiation",
+  ],
+  "greenhouse-albedo-energy-balance": [
+    "ib-b2-greenhouse-albedo-balance",
+    "thermal-radiation",
+  ],
+  "ideal-gas-kinetic-theory": [
+    "al-a2-kinetic-theory-assumptions-lor",
+    "al-prac-rp8-boyle-charles",
+    "conceptual-classification",
+    "kinetic-theory",
+    "thermodynamic-process",
+  ],
+  "ideal-gas-pv-cycles": [
+    "al-opt-eng-first-law-adiabatic",
+    "al-prac-rp8-boyle-charles",
+    "carnot-cycle",
+    "thermodynamic-process",
+  ],
+  "thermodynamics-entropy-engines": [
+    "al-opt-eng-carnot-cop-heatpump",
+    "al-opt-eng-first-law-adiabatic",
+    "al-opt-eng-otto-diesel-engines",
+    "carnot-cycle",
+    "ib-b4-entropy-microstates-second-law",
+    "thermodynamic-process",
+  ],
+  "charge-current-potential-difference": [
+    "battery-energy",
+    "branch-heater",
+    "bypass-equivalent",
+    "charge-electron-count",
+    "conceptual-classification",
+    "dc-series-parallel",
+    "drift-velocity-conduction",
+    "lamp-failure",
+    "resistance-order",
+    "resistor-network",
+    "sensor-current",
+    "switched-power",
+  ],
+  "ohms-law-iv-characteristics": [
+    "al-as-nonohmic-iv-microscopic",
+    "component-iv-curve",
+    "conceptual-classification",
+    "ib-b5-cells-solar-nonohmic",
+    "piecewise-linear-graph",
+    "series-components",
+    "symbolic-resistor-ladder",
+  ],
+  "resistivity-ohmic-conductors": [
+    "al-as-superconductivity-tc",
+    "al-prac-rp5-rp6-resistivity-emf",
+    "branch-heater",
+    "bypass-equivalent",
+    "component-iv-curve",
+    "conceptual-classification",
+    "cuboid-remelt-resistivity",
+    "dc-series-parallel",
+    "lamp-failure",
+    "piecewise-linear-graph",
+    "resistance-order",
+    "resistor-network",
+    "sensor-current",
+    "switched-power",
+    "uncertainty-power-product",
+  ],
+  "kirchhoff-dc-circuits": [
+    "al-opt-elec-adc-pcm-comms",
+    "al-opt-elec-combinational-logic",
+    "al-opt-elec-discrete-semiconductors",
+    "al-opt-elec-lc-resonance-filters",
+    "al-opt-elec-opamp-inverting-noninv",
+    "al-opt-elec-opamp-summing-diff",
+    "al-opt-elec-sequential-counters",
+    "battery-energy",
+    "branch-heater",
+    "bypass-equivalent",
+    "conceptual-classification",
+    "dc-series-parallel",
+    "ib-b5-cells-solar-nonohmic",
+    "lamp-failure",
+    "ldr-divider",
+    "light-alarm",
+    "multi-loop-kirchhoff-cells",
+    "resistance-order",
+    "resistor-network",
+    "sensor-current",
+    "series-components",
+    "switched-power",
+    "symbolic-resistor-ladder",
+    "thermistor-divider",
+    "two-load-battery-bulb",
+  ],
+  "potential-divider-sensors": [
+    "conceptual-classification",
+    "dc-series-parallel",
+    "ib-b5-cells-solar-nonohmic",
+    "ldr-divider",
+    "light-alarm",
+    "thermistor-divider",
+  ],
+  "emf-internal-resistance": [
+    "al-prac-rp5-rp6-resistivity-emf",
+    "battery-energy",
+    "conceptual-classification",
+    "dc-series-parallel",
+    "ib-b5-cells-solar-nonohmic",
+    "internal-resistance",
+    "internal-resistance-experiment",
+    "multi-loop-kirchhoff-cells",
+    "piecewise-linear-graph",
+    "two-load-battery-bulb",
+  ],
+  "capacitor-networks-energy": [
+    "al-a2-capacitor-polar-dielectric",
+    "al-xb-spherical-capacitor",
+    "capacitor-breakdown-rating",
+    "capacitor-network",
+    "capacitor-qv-area",
+    "conceptual-classification",
+    "parallel-plate-capacitor",
+  ],
+  "capacitor-rc-decay": [
+    "al-opt-elec-timing-astable-555",
+    "al-prac-rp9-capacitor-rc-log",
+    "conceptual-classification",
+    "rc-ln-linearization",
+    "rc-transient",
+    "switched-rc-multistage",
+  ],
+  "electrostatic-coulomb-uniform-fields": [
+    "al-a2-grav-vs-electric-fields",
+    "al-cg-radial-field-potential-graphs",
+    "al-opt-tp-millikan-oildrop",
+    "charge-field",
+    "collinear-charges",
+    "electric-deflection",
+    "electric-superposition",
+    "field-line-choice",
+    "ib-d2-magnetic-fields-electrostatics",
+    "negative-probe",
+    "null-potential",
+    "parallel-plates-particle",
+    "piecewise-linear-graph",
+    "two-charge-field-graph",
+    "zero-field-mass-ratio",
+    "zero-field-stability",
+  ],
+  "electric-potential-equipotentials": [
+    "al-a2-grav-vs-electric-fields",
+    "al-cg-radial-field-potential-graphs",
+    "collinear-charges",
+    "equipotential-gradient",
+    "field-work",
+    "guided-bead",
+    "ib-d2-magnetic-fields-electrostatics",
+    "negative-probe",
+    "nuclear-potential",
+    "null-potential",
+    "parallel-plates-particle",
+  ],
+  "magnetic-force-charges-currents": [
+    "al-cg-cyclotron-cro-mains",
+    "al-opt-tp-thomson-em",
+    "al-prac-rp10-mag-force-balance",
+    "al-xb-linac-bubble-chamber",
+    "bainbridge-mass-spectrometer",
+    "ib-d3-wire-force-parallel-wires",
+    "magnetic-cyclotron",
+    "velocity-selector",
+  ],
+  "electromagnetic-induction-faraday-lenz": [
+    "ac-generator",
+    "al-a2-lenz-law-energy-conservation",
+    "al-prac-rp11-search-coil-hall",
+    "conceptual-classification",
+    "flux-faraday",
+    "ib-d4-induction-coil-entry-freq-self",
+    "motional-emf-rails",
+  ],
+  "ac-generators-transformers": [
+    "ac-generator",
+    "al-a2-oscilloscope-ac-rms",
+    "al-a2-transformer-losses-design",
+    "transformer",
+  ],
+  "simple-harmonic-motion": [
+    "al-cg-shm-time-domain-graphs",
+    "al-prac-rp7-shm-pendulum-spring",
+    "conceptual-classification",
+    "ib-c1-shm-phase-angle-graphs",
+    "kinematic-shm",
+    "mass-spring-shm",
+    "simple-pendulum-shm",
+  ],
+  "forced-oscillations-resonance": [
+    "al-a2-damped-oscillation-decay",
+    "al-a2-damping-resonance-curves",
+    "ib-c4-boundary-pipes-resonance-apps",
+  ],
+  "refraction-snell-tir": [
+    "al-as-optical-fibre-dispersion",
+    "multi-layer-slab",
+    "optical-fiber",
+    "planar-refraction",
+  ],
+  "thin-lenses-geometric-optics": [
+    "al-opt-astro-telescope-optics",
+    "al-opt-med-eye-defects",
+    "thin-lens",
+  ],
+  "progressive-waves-polarization": [
+    "al-as-polarisation-stationary-waves",
+    "al-opt-med-retina-ear-db",
+    "al-opt-med-ultrasound-ascan",
+    "al-opt-tp-light-hertz-maxwell",
+    "ib-c2-wave-model-em-sound",
+    "malus-polarization",
+    "progressive-wave",
+  ],
+  "double-slit-interference": [
+    "al-cg-white-light-interference-grating",
+    "al-prac-rp2-slits-grating",
+    "double-slit",
+    "ib-c3-wavefronts-diffraction-multislit",
+  ],
+  "single-slit-diffraction-gratings": [
+    "al-as-white-light-diffraction",
+    "al-cg-white-light-interference-grating",
+    "al-opt-astro-resolution-ccd",
+    "al-prac-rp2-slits-grating",
+    "diffraction-grating",
+    "ib-c3-wavefronts-diffraction-multislit",
+    "single-slit",
+  ],
+  "standing-waves-harmonics": [
+    "al-as-polarisation-stationary-waves",
+    "al-cg-stationary-wave-superposition",
+    "al-prac-rp1-stationary-string",
+    "ib-c4-boundary-pipes-resonance-apps",
+    "standing-wave",
+  ],
+  "doppler-effect": [
+    "al-xb-doppler-ultrasound-blood",
+    "doppler-effect",
+    "ib-c5-doppler-light-wavefronts",
+  ],
+  "atomic-spectra-energy-levels": [
+    "al-as-fluorescent-spectra-ediff",
+    "energy-levels",
+    "ib-e1-bohr-mvr-spectra-notation",
+  ],
+  "rutherford-scattering-nuclear-radius": [
+    "al-a2-electron-diffraction-vs-rutherford",
+    "al-a2-nz-nuclear-stability-curve",
+    "rutherford-scattering",
+  ],
+  "photoelectric-effect": [
+    "al-as-photoelectric-wave-failure",
+    "al-og-tp-uv-catastrophe-planck",
+    "al-xb-led-planck-constant",
+    "photoelectric-effect",
+  ],
+  "wave-particle-duality-de-broglie": [
+    "al-a2-electron-diffraction-vs-rutherford",
+    "al-opt-tp-electron-microscopy",
+    "ib-e2-compton-scattering-duality",
+    "matter-waves",
+  ],
+  "compton-scattering-heisenberg-uncertainty": [
+    "ib-e2-compton-scattering-duality",
+  ],
+  "radioactive-decay-half-life": [
+    "al-a2-nz-nuclear-stability-curve",
+    "al-cg-molar-decay-c14-critical-mass",
+    "al-cg-nuclear-energy-levels",
+    "al-cg-radiation-absorption-hazards",
+    "al-opt-med-nuclear-imaging",
+    "al-opt-med-xray-attenuation",
+    "al-prac-rp12-gamma-inverse-square",
+    "ib-e3-e4-nuclear-decay-fission-plant",
+    "nuclear-decay-chain",
+    "piecewise-linear-graph",
+    "radioactive-decay",
+  ],
+  "mass-defect-binding-energy": [
+    "al-cg-binding-energy-per-nucleon",
+    "ib-e3-e4-nuclear-decay-fission-plant",
+    "nuclear-binding",
+  ],
+  "nuclear-fission-fusion": [
+    "al-a2-thermal-nuclear-reactor-lor",
+    "al-cg-binding-energy-per-nucleon",
+    "al-cg-molar-decay-c14-critical-mass",
+    "ib-e3-e4-nuclear-decay-fission-plant",
+    "nuclear-binding",
+  ],
+  "fundamental-particles-quarks-leptons": [
+    "al-as-feynman-interactions",
+    "al-as-hadron-lepton-conservation",
+    "al-as-pair-prod-annihilation",
+    "al-as-specific-charge-nuclide",
+    "al-as-strong-nuclear-force",
+    "nuclear-decay-chain",
+  ],
+  "special-relativity-spacetime": [
+    "al-og-tp-discharge-rel-mass",
+    "al-opt-tp-michelson-relativity",
+    "ib-a5-minkowski-events-galilean",
+    "special-relativity",
+  ],
+
+  // --- v3 Specialist Concepts (A-Level Core/Options/Practicals/Crossboard & IB 2025) ---
+  "astro-bigbang-cmbr-binaries-telescopes": [
+    "al-og-astro-bigbang-cmbr-binaries",
+  ],
+  "astro-hr-diagram-blackbody-aqa": ["al-og-astro-hr-blackbody-aqa"],
+  "astro-spectral-classes-balmer": ["al-og-astro-spectral-balmer"],
+  "binding-energy-per-nucleon-curve": ["al-cg-binding-energy-per-nucleon"],
+  "compton-scattering-de-broglie-duality": [
+    "ib-e2-compton-scattering-duality",
+  ],
+  "curved-tangent-quadratic-recoil": [
+    "al-cg-curved-tangent-quadratic-recoil",
+  ],
+  "cyclotron-cro-mains": ["al-cg-cyclotron-cro-mains"],
+  "de-broglie-matter-waves": ["al-opt-tp-electron-microscopy"],
+  "doppler-ultrasound-blood-flow": ["al-xb-doppler-ultrasound-blood"],
+  "elec-comms-block-bode-amfm-waveforms": [
+    "al-og-elec-comms-bode-waveforms",
+  ],
+  "elec-hall-sensor-mosfet-photodiode": ["al-og-elec-hall-mosfet-curves"],
+  "eng-nonuniform-angular-graphs-analogy": [
+    "al-og-eng-nonuniform-angular-graphs",
+  ],
+  "ib-a1-elevated-projectile-fluid-drag": [
+    "ib-a1-elevated-projectile-drag",
+  ],
+  "ib-a2-fbd-buoyancy-stokes-variable-mass": [
+    "ib-a2-fbd-buoyancy-stokes-var",
+  ],
+  "ib-a3-sankey-fuel-energy-conservation": [
+    "ib-a3-sankey-fuel-energy-balance",
+  ],
+  "ib-b5-solar-cells-nonohmic-potentiometer": [
+    "ib-b5-cells-solar-nonohmic",
+  ],
+  "ib-bohr-quantization-nuclear-notation-spectra": [
+    "ib-e1-bohr-mvr-spectra-notation",
+  ],
+  "ib-c1-shm-phase-angle-energy-graphs": ["ib-c1-shm-phase-angle-graphs"],
+  "ib-c2-travelling-wave-sound-em-spectrum": ["ib-c2-wave-model-em-sound"],
+  "ib-c3-wavefronts-superposition-multislit": [
+    "ib-c3-wavefronts-diffraction-multislit",
+  ],
+  "ib-c4-boundary-standing-waves-resonance": [
+    "ib-c4-boundary-pipes-resonance-apps",
+  ],
+  "ib-d1-kepler-satellite-drag-launch": [
+    "ib-d1-kepler-drag-launch-energetics",
+  ],
+  "ib-d4-coil-flux-pulse-double-freq-self": [
+    "ib-d4-induction-coil-entry-freq-self",
+  ],
+  "ib-doppler-wavefronts-spectral-shifts": [
+    "ib-c5-doppler-light-wavefronts",
+  ],
+  "ib-e3-e4-nuclear-decay-fission-reactor": [
+    "ib-e3-e4-nuclear-decay-fission-plant",
+  ],
+  "ib-entropy-microstates-second-law": [
+    "ib-b4-entropy-microstates-second-law",
+  ],
+  "ib-greenhouse-albedo-balance": ["ib-b2-greenhouse-albedo-balance"],
+  "ib-hr-diagram-instability-stellar-evolution": [
+    "ib-e5-hr-instability-stellar-evolution",
+  ],
+  "ib-magnetic-fields-electrostatic-charging-equipotentials": [
+    "ib-d2-magnetic-fields-electrostatics",
+  ],
+  "ib-magnetic-force-conductor-parallel-wires": [
+    "ib-d3-wire-force-parallel-wires",
+  ],
+  "ib-minkowski-events-galilean": ["ib-a5-minkowski-events-galilean"],
+  "ib-rolling-rotational-dynamics": ["ib-a4-rolling-rotational-dynamics"],
+  "ib-thermal-conduction-convection": [
+    "ib-b1-thermal-conduction-convection",
+  ],
+  "ib-tools-paper-experiment-suite": ["ib-tools-paper1b-experiment-suite"],
+  "isolated-spherical-capacitor": ["al-xb-spherical-capacitor"],
+  "iterative-rate-modelling": ["al-cg-iterative-rate-modelling"],
+  "kepler-laws-cosmological-principle": ["al-xb-kepler-xray-mechanisms"],
+  "led-planck-constant-pag": ["al-xb-led-planck-constant"],
+  "linac-bubble-chamber-tracks": ["al-xb-linac-bubble-chamber"],
+  "log-linearization-false-origin": ["al-prac-log-linearization"],
+  "magnetic-forces-charged-particles": ["al-opt-tp-thomson-em"],
+  "medical-ear-ossicles-loudness": ["al-og-med-ear-ossicles-curves"],
+  "medical-ecg-waveform-action-potential": [
+    "al-og-med-ecg-action-potential",
+  ],
+  "medical-fibre-optic-endoscopy": ["al-og-med-fibre-endoscopy"],
+  "medical-mri-proton-precession-rf": ["al-og-med-mri-larmor-rf"],
+  "medical-tracers-pmt-radiotherapy": ["al-og-med-tracers-pmt-radiotherapy"],
+  "medical-xray-ftp-fluoroscopy-ct": ["al-og-med-xray-ftp-fluoroscopy"],
+  "molar-decay-radiocarbon-critical-mass": [
+    "al-cg-molar-decay-c14-critical-mass",
+  ],
+  "nuclear-energy-levels": ["al-cg-nuclear-energy-levels"],
+  "precision-instruments-cro": ["al-prac-instruments-cro"],
+  "precision-instruments-micrometer-vernier": ["al-prac-instruments-cro"],
+  "radial-field-potential-graphs": ["al-cg-radial-field-potential-graphs"],
+  "radiation-absorption-hazards": ["al-cg-radiation-absorption-hazards"],
+  "rp1-stationary-waves-string": ["al-prac-rp1-stationary-string"],
+  "rp10-magnetic-force-balance": ["al-prac-rp10-mag-force-balance"],
+  "rp11-search-coil-flux-linkage": ["al-prac-rp11-search-coil-hall"],
+  "rp12-gamma-inverse-square": ["al-prac-rp12-gamma-inverse-square"],
+  "rp2-diffraction-grating": ["al-prac-rp2-slits-grating"],
+  "rp2-young-double-slit": ["al-prac-rp2-slits-grating"],
+  "rp3-freefall-g-linearization": ["al-prac-rp3-freefall-g"],
+  "rp3-freefall-g-trapdoor": ["al-prac-rp3-freefall-g"],
+  "rp4-young-modulus-searle": ["al-prac-rp4-young-modulus"],
+  "rp5-resistivity-wire": ["al-prac-rp5-rp6-resistivity-emf"],
+  "rp6-emf-internal-resistance": ["al-prac-rp5-rp6-resistivity-emf"],
+  "rp7-shm-mass-spring": ["al-prac-rp7-shm-pendulum-spring"],
+  "rp7-shm-pendulum": ["al-prac-rp7-shm-pendulum-spring"],
+  "rp8-boyles-law-isothermal": ["al-prac-rp8-boyle-charles"],
+  "rp8-charles-law-absolute-zero": ["al-prac-rp8-boyle-charles"],
+  "rp9-capacitor-discharge-rc": ["al-prac-rp9-capacitor-rc-log"],
+  "rutherford-alpha-scattering": ["al-cg-radiation-absorption-hazards"],
+  "shm-time-domain-graphs": ["al-cg-shm-time-domain-graphs"],
+  "springs-series-parallel": ["al-xb-stopping-distance-springs"],
+  "stationary-wave-superposition": ["al-cg-stationary-wave-superposition"],
+  "stokes-law-viscosity-flow": ["al-xb-stokes-viscosity-flow"],
+  "turning-points-discharge-tube-relativistic-mass": [
+    "al-og-tp-discharge-rel-mass",
+  ],
+  "turning-points-uv-catastrophe-planck-light": [
+    "al-og-tp-uv-catastrophe-planck",
+  ],
+  "two-dimensional-momentum-energy": ["al-xb-2d-momentum-p2-over-2m"],
+  "uncertainties-error-bars-worst-fit": ["al-prac-worst-fit-error-bars"],
+  "uniform-electric-fields": ["al-opt-tp-millikan-oildrop"],
+  "units-repeatability-rp-polish": ["al-cg-units-repeatability-rp-polish"],
+  "vehicle-stopping-distance": ["al-xb-stopping-distance-springs"],
+  "white-light-interference-grating": [
+    "al-cg-white-light-interference-grating",
+  ],
+  "xray-attenuation-mechanisms": ["al-xb-kepler-xray-mechanisms"],
+};
+
+const CONCEPT_ALLOWED_SCENARIO_KINDS: Readonly<
+  Record<string, ReadonlySet<string>>
+> = Object.fromEntries(
+  Object.entries(CONCEPT_ALLOWED_SCENARIO_KINDS_RAW).map(([cid, kinds]) => [
+    cid,
+    new Set(kinds),
+  ]),
+);
+
+/**
+ * Syllabus-exclusive & cross-syllabus allow-list for syllabus-prefixed v3 kinds
+ * (`al-*`, `ib-*`, `ncuk-*`) and NCUK-only synoptic kinds.
+ *
+ * - Any `ib-*` kind is strictly `["ib"]`.
+ * - Any `ncuk-*` kind (and NCUK synoptic `*-10m` kinds) is strictly `["ncuk"]`.
+ * - Any `al-*` kind defaults to `["alevel"]` UNLESS explicitly listed below as
+ *   genuinely cross-syllabus (`["alevel", "ib"]`, `["alevel", "ncuk"]`, or
+ *   `["alevel", "ib", "ncuk"]`).
+ */
+const EXPLICIT_KIND_ALLOWED_SYLLABI: Readonly<
+  Record<string, readonly SyllabusId[]>
+> = {
+  // Cross-syllabus A-Level + IB + NCUK kinds
+  "al-a2-damped-oscillation-decay": ["alevel", "ib", "ncuk"],
+  "al-a2-damping-resonance-curves": ["alevel", "ib", "ncuk"],
+  "al-a2-grav-vs-electric-fields": ["alevel", "ib", "ncuk"],
+  "al-a2-lenz-law-energy-conservation": ["alevel", "ib", "ncuk"],
+  "al-a2-nz-nuclear-stability-curve": ["alevel", "ib", "ncuk"],
+  "al-a2-satellite-orbits-comparison": ["alevel", "ib", "ncuk"],
+  "al-a2-thermal-nuclear-reactor-lor": ["alevel", "ib", "ncuk"],
+  // Cross-syllabus A-Level + IB kinds (excluded from NCUK IFY)
+  "al-a2-continuous-flow-calorimetry": ["alevel", "ib"],
+  "al-a2-kinetic-theory-assumptions-lor": ["alevel", "ib"],
+  "al-as-photoelectric-wave-failure": ["alevel", "ib"],
+  "al-as-si-base-fermi-estimation": ["alevel", "ib"],
+  "al-as-white-light-diffraction": ["alevel", "ib"],
+  "al-cg-binding-energy-per-nucleon": ["alevel", "ib"],
+  "al-cg-iterative-rate-modelling": ["alevel", "ib"],
+  "al-cg-molar-decay-c14-critical-mass": ["alevel", "ib"],
+  "al-cg-nuclear-energy-levels": ["alevel", "ib"],
+  "al-cg-radial-field-potential-graphs": ["alevel", "ib"],
+  "al-cg-radiation-absorption-hazards": ["alevel", "ib"],
+  "al-cg-stationary-wave-superposition": ["alevel", "ib"],
+  "al-cg-white-light-interference-grating": ["alevel", "ib"],
+  "al-og-astro-hr-blackbody-aqa": ["alevel", "ib"],
+  "al-og-eng-nonuniform-angular-graphs": ["alevel", "ib"],
+  "al-opt-eng-angular-momentum-impulse": ["alevel", "ib"],
+  "al-opt-eng-moment-inertia-suvat": ["alevel", "ib"],
+  "al-opt-tp-electron-microscopy": ["alevel", "ib"],
+  "al-opt-tp-thomson-em": ["alevel", "ib"],
+  "al-prac-instruments-cro": ["alevel", "ib"],
+  "al-prac-log-linearization": ["alevel", "ib"],
+  "al-xb-2d-momentum-p2-over-2m": ["alevel", "ib"],
+  // Cross-syllabus A-Level + NCUK kinds (excluded from IB 2025)
+  "al-a2-electron-diffraction-vs-rutherford": ["alevel", "ncuk"],
+  "al-a2-transformer-losses-design": ["alevel", "ncuk"],
+  "al-prac-rp10-mag-force-balance": ["alevel", "ncuk"],
+  "al-prac-rp3-freefall-g": ["alevel", "ncuk"],
+  "al-prac-rp4-young-modulus": ["alevel", "ncuk"],
+  "al-prac-rp5-rp6-resistivity-emf": ["alevel", "ncuk"],
+  "al-prac-rp7-shm-pendulum-spring": ["alevel", "ncuk"],
+  "al-prac-rp9-capacitor-rc-log": ["alevel", "ncuk"],
+  "al-prac-worst-fit-error-bars": ["alevel", "ncuk"],
+  // NCUK-exclusive 10-mark synoptic kinds
+  "synoptic-density-statics-energy-10m": ["ncuk"],
+  "thermal-phase-cooling-gas-10m": ["ncuk"],
+};
+
+export function getAllowedScenarioKindsForConcept(
+  conceptId: string,
+): ReadonlySet<string> | undefined {
+  return CONCEPT_ALLOWED_SCENARIO_KINDS[conceptId.trim()];
+}
+
+export function getAllowedSyllabiForSpecKind(
+  specKind: string,
+): readonly SyllabusId[] | undefined {
+  const normalized = specKind.trim().toLowerCase();
+  if (!normalized) return undefined;
+  const explicit = EXPLICIT_KIND_ALLOWED_SYLLABI[normalized];
+  if (explicit) return explicit;
+  if (normalized.startsWith("ib-")) return ["ib"];
+  if (normalized.startsWith("al-")) return ["alevel"];
+  if (normalized.startsWith("ncuk-")) return ["ncuk"];
+  return undefined;
+}
 
 function buildAllowedFormatsByLevel(
   syllabus: SyllabusId,
@@ -375,6 +1112,22 @@ export function checkSyllabusAlignment(
     typeof input.scenarioSpec?.kind === "string"
       ? input.scenarioSpec.kind.trim().toLowerCase()
       : "";
+
+  // 0. Concept-to-ScenarioKind routing guard
+  const normalizedConceptId = input.conceptId?.trim() ?? "";
+  if (normalizedConceptId && specKind) {
+    const allowedKinds = getAllowedScenarioKindsForConcept(normalizedConceptId);
+    if (allowedKinds && !allowedKinds.has(specKind)) {
+      issues.push({
+        code: "concept-subtopic-mismatch",
+        message: `Scenario kind "${specKind}" does not align with conceptId "${normalizedConceptId}" (allowed kinds: ${[...allowedKinds].join(", ")})`,
+      });
+    }
+  }
+
+  const allowedSyllabiForKind = specKind
+    ? getAllowedSyllabiForSpecKind(specKind)
+    : undefined;
 
   for (const tag of input.syllabi) {
     const sylRaw: string = String(tag.syllabus ?? "");
@@ -582,6 +1335,20 @@ export function checkSyllabusAlignment(
       }
     }
 
+    // 3b. Syllabus-exclusive v3 ScenarioKind guard (e.g. al-cg-* / al-opt-* / ib-* leaks)
+    if (
+      specKind &&
+      allowedSyllabiForKind &&
+      !allowedSyllabiForKind.includes(syl)
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: syl,
+        level,
+        message: `Scenario kind "${specKind}" is restricted to [${allowedSyllabiForKind.join(", ")}] and is excluded from syllabus "${syl}"`,
+      });
+    }
+
     // 4. IB 2025 Retired Content & HL-into-SL Spec/Prose Guards
     if (syl === "ib") {
       if (specKind && RETIRED_IB_2016_SPEC_KINDS.has(specKind)) {
@@ -593,6 +1360,26 @@ export function checkSyllabusAlignment(
         });
       }
       if (input.scenarioSpec) {
+        if (level === "SL" && specKind === "energy-levels") {
+          const rawAtomModel =
+            typeof input.scenarioSpec.atomModel === "string"
+              ? input.scenarioSpec.atomModel.trim().toLowerCase()
+              : undefined;
+          const resolvedAtomModel =
+            rawAtomModel ??
+            (Array.isArray(input.scenarioSpec.levels)
+              ? "custom"
+              : "bohr-hydrogen");
+          if (resolvedAtomModel === "bohr-hydrogen") {
+            issues.push({
+              code: "level-leakage",
+              syllabus: "ib",
+              level: "SL",
+              message:
+                'energy-levels with atomModel="bohr-hydrogen" (quantitative Bohr E_n = -13.6/n^2 eV quantization) requires IB HL (E.1 AHL); IB SL must use atomModel="custom" with explicit discrete levels',
+            });
+          }
+        }
         for (const key of Object.keys(input.scenarioSpec)) {
           if (RETIRED_IB_2016_SPEC_KEYS.has(key)) {
             issues.push({

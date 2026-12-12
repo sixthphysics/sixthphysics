@@ -17,6 +17,191 @@ const SUPPORTED_KINDS: ReadonlySet<OpticsShmScenarioKind> = new Set([
   "kinematic-shm",
 ]);
 
+export interface OpticalMaterialIndexRange {
+  readonly id: string;
+  readonly label: string;
+  readonly pattern: RegExp;
+  readonly minN: number;
+  readonly maxN: number;
+  readonly typicalN: number;
+}
+
+/**
+ * Physical visible-spectrum refractive-index plausibility bounds for well-known
+ * optical media. Ordered from most specific to more general so compound names
+ * (e.g. "fused silica", "cubic zirconia", "crown glass", "flint glass") resolve
+ * cleanly before broader tokens.
+ */
+export const OPTICAL_MATERIAL_INDEX_RANGES: readonly OpticalMaterialIndexRange[] =
+  [
+    {
+      id: "vacuum",
+      label: "Vacuum",
+      pattern: /\bvacuum\b/i,
+      minN: 1.0,
+      maxN: 1.001,
+      typicalN: 1.0,
+    },
+    {
+      id: "air",
+      label: "Air",
+      pattern: /\bair\b/i,
+      minN: 1.0,
+      maxN: 1.005,
+      typicalN: 1.0,
+    },
+    {
+      id: "ice",
+      label: "Ice",
+      pattern: /\bice\b/i,
+      minN: 1.29,
+      maxN: 1.33,
+      typicalN: 1.31,
+    },
+    {
+      id: "water",
+      label: "Water",
+      pattern: /\bwater\b/i,
+      minN: 1.31,
+      maxN: 1.36,
+      typicalN: 1.33,
+    },
+    {
+      id: "ethanol",
+      label: "Ethanol",
+      pattern: /\b(?:ethanol|ethyl[\s-]+alcohol)\b/i,
+      minN: 1.345,
+      maxN: 1.38,
+      typicalN: 1.36,
+    },
+    {
+      id: "fused-silica",
+      label: "Fused silica",
+      pattern: /\bfused[\s-]+(?:silica|quartz)\b/i,
+      minN: 1.43,
+      maxN: 1.49,
+      typicalN: 1.46,
+    },
+    {
+      id: "silica",
+      label: "Silica",
+      pattern: /\bsilica\b/i,
+      minN: 1.43,
+      maxN: 1.49,
+      typicalN: 1.46,
+    },
+    {
+      id: "quartz",
+      label: "Quartz",
+      pattern: /\bquartz\b/i,
+      minN: 1.44,
+      maxN: 1.57,
+      typicalN: 1.54,
+    },
+    {
+      id: "acrylic",
+      label: "Perspex / Acrylic (PMMA)",
+      pattern: /\b(?:perspex|acrylic|pmma|plexiglass?|lucite)\b/i,
+      minN: 1.47,
+      maxN: 1.52,
+      typicalN: 1.49,
+    },
+    {
+      id: "crown-glass",
+      label: "Crown glass",
+      pattern: /\bcrown[\s-]+glass\b/i,
+      minN: 1.48,
+      maxN: 1.56,
+      typicalN: 1.52,
+    },
+    {
+      id: "polycarbonate",
+      label: "Polycarbonate",
+      pattern: /\bpolycarbonate\b/i,
+      minN: 1.55,
+      maxN: 1.62,
+      typicalN: 1.58,
+    },
+    {
+      id: "flint-glass",
+      label: "Flint glass",
+      pattern: /\bflint[\s-]+glass\b/i,
+      minN: 1.57,
+      maxN: 1.8,
+      typicalN: 1.65,
+    },
+    {
+      id: "sapphire",
+      label: "Sapphire",
+      pattern: /\bsapphire\b/i,
+      minN: 1.73,
+      maxN: 1.82,
+      typicalN: 1.77,
+    },
+    {
+      id: "cubic-zirconia",
+      label: "Cubic zirconia",
+      pattern: /\bcubic[\s-]+zirconia\b/i,
+      minN: 2.1,
+      maxN: 2.25,
+      typicalN: 2.15,
+    },
+    {
+      id: "zircon",
+      label: "Zircon",
+      pattern: /\bzircon\b/i,
+      minN: 1.88,
+      maxN: 2.02,
+      typicalN: 1.92,
+    },
+    {
+      id: "diamond",
+      label: "Diamond",
+      pattern: /\bdiamond\b/i,
+      minN: 2.35,
+      maxN: 2.48,
+      typicalN: 2.42,
+    },
+  ];
+
+export function findOpticalMaterialIndexRange(
+  mediumName: string,
+): OpticalMaterialIndexRange | undefined {
+  const trimmed = mediumName.trim();
+  if (!trimmed) return undefined;
+  for (const entry of OPTICAL_MATERIAL_INDEX_RANGES) {
+    if (entry.pattern.test(trimmed)) {
+      return entry;
+    }
+  }
+  return undefined;
+}
+
+function validateOpticalMaterialIndex(
+  mediumName: unknown,
+  refractiveIndex: number,
+  path: string,
+  issues: OpticsShmValidationIssue[],
+): void {
+  if (typeof mediumName !== "string" || !mediumName.trim()) {
+    return;
+  }
+  const match = findOpticalMaterialIndexRange(mediumName);
+  if (!match) {
+    return;
+  }
+  if (
+    refractiveIndex < match.minN - 1e-9 ||
+    refractiveIndex > match.maxN + 1e-9
+  ) {
+    issues.push({
+      code: "MATERIAL_REFRACTIVE_INDEX_MISMATCH",
+      message: `${path} = ${refractiveIndex} is physically inconsistent with medium "${mediumName.trim()}" (expected ${match.label} refractive index in [${match.minN}, ${match.maxN}], typically ~${match.typicalN})`,
+      path,
+    });
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -268,19 +453,35 @@ export function validateOpticsShmScenario(
 
   switch (kind) {
     case "planar-refraction": {
-      if (!isFiniteNumber(spec.n1) || spec.n1 < 1 || spec.n1 > 10) {
+      const n1Valid = isFiniteNumber(spec.n1) && spec.n1 >= 1 && spec.n1 <= 10;
+      const n2Valid = isFiniteNumber(spec.n2) && spec.n2 >= 1 && spec.n2 <= 10;
+      if (!n1Valid) {
         issues.push({
           code: "INVALID_REFRACTIVE_INDEX",
           message: "n1 must be a finite refractive index between 1 and 10",
           path: "n1",
         });
+      } else {
+        validateOpticalMaterialIndex(
+          spec.medium1Name,
+          spec.n1 as number,
+          "n1",
+          issues,
+        );
       }
-      if (!isFiniteNumber(spec.n2) || spec.n2 < 1 || spec.n2 > 10) {
+      if (!n2Valid) {
         issues.push({
           code: "INVALID_REFRACTIVE_INDEX",
           message: "n2 must be a finite refractive index between 1 and 10",
           path: "n2",
         });
+      } else {
+        validateOpticalMaterialIndex(
+          spec.medium2Name,
+          spec.n2 as number,
+          "n2",
+          issues,
+        );
       }
       if (
         !isFiniteNumber(spec.incidentAngleDeg) ||
@@ -347,6 +548,13 @@ export function validateOpticsShmScenario(
               message: `layers[${idx}].refractiveIndex must be between 1 and 10`,
               path: `layers[${idx}].refractiveIndex`,
             });
+          } else {
+            validateOpticalMaterialIndex(
+              layer.name,
+              layer.refractiveIndex,
+              `layers[${idx}].refractiveIndex`,
+              issues,
+            );
           }
           if (
             layer.thicknessM !== undefined &&

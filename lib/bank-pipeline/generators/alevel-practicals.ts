@@ -5938,7 +5938,7 @@ export function generateAlevelPracticalsCandidates(
         options: buildNumOptions(truth, unit, dists[i], seed, i === 3 ? 4 : 3),
         targetMode: "quantitative",
         targetQuantityKey: tKey,
-        workedSolution: `Using $\\Delta m \\cdot g = B I L$ with $g = 9.81$ m s⁻², gradient $= 1000 B L / g = ${f3(grad, "g A⁻¹")}$, $B = ${c.fluxDensityMT}$ mT, $F = B I L = ${f3(forceMax, "N")}$, and untared reading $= ${c.yokeMassG} + ${f3(numQ(q, "deltaMassAtMaxIG"))} = ${f4(readMax, "g")}$.`,
+        workedSolution: `Using $\\Delta m \\cdot g = B I L$ with $g = 9.81$ m s⁻², gradient $= 1000 B L / g = ${f3(grad, "g A⁻¹")}$, $B = ${c.fluxDensityMT}$ mT, $F = B I L = ${f3(forceMax, "N")}$, and ${c.tared ? `tared reading $= ${f4(readMax, "g")}$` : `untared reading $= ${c.yokeMassG} + ${f3(numQ(q, "deltaMassAtMaxIG"))} = ${f4(readMax, "g")}$`}.`,
         markScheme: [
           { code: "A1", criterion: `Correctly determines ${tKey} $= ${fmtSf(truth, i === 3 ? 4 : 3, unit)}$.`, marks: 1 },
         ],

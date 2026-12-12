@@ -164,12 +164,41 @@ export function solveSyntheticScenario(s: SyntheticScenario): NumericTargets {
       return { fieldNC, accelerationMs2: s.chargeC * fieldNC / s.massKg, finalSpeedMs: Math.sqrt(2 * s.chargeC * (s.potentialsV[1] - s.potentialsV[2]) / s.massKg) };
     }
     case "collision-loss": {
+      if (!Number.isFinite(s.massXKg) || s.massXKg <= 0) {
+        throw new Error("collision-loss requires positive finite massXKg");
+      }
+      if (!Number.isFinite(s.massYKg) || s.massYKg <= 0) {
+        throw new Error("collision-loss requires positive finite massYKg");
+      }
+      if (!Number.isFinite(s.initialXMs) || s.initialXMs <= 0) {
+        throw new Error(
+          "collision-loss requires positive finite initialXMs (cart X approaching stationary cart Y from the left)",
+        );
+      }
+      if (!Number.isFinite(s.finalYMs)) {
+        throw new Error("collision-loss requires finite finalYMs");
+      }
       const collision = solveMechanicsScenario({ ...s, kind: "cart-collision", initialYMs: 0 });
       const rawFinalXMs = Number(collision.finalXMs);
       const finalXMs = Math.abs(rawFinalXMs) < 1e-12 * Math.abs(s.initialXMs) ? 0 : rawFinalXMs;
       const initialEnergyJ = s.massXKg * s.initialXMs ** 2 / 2;
       const finalEnergyJ = (s.massXKg * finalXMs ** 2 + s.massYKg * s.finalYMs ** 2) / 2;
-      return { finalXMs, initialEnergyJ, finalEnergyJ, lostEnergyJ: initialEnergyJ - finalEnergyJ };
+      const rawLostEnergyJ = initialEnergyJ - finalEnergyJ;
+      const minFinalYMs = (s.massXKg / (s.massXKg + s.massYKg)) * s.initialXMs;
+      const maxFinalYMs = (2 * s.massXKg / (s.massXKg + s.massYKg)) * s.initialXMs;
+      if (rawLostEnergyJ < -1e-9) {
+        const restitution = (s.finalYMs - finalXMs) / s.initialXMs;
+        throw new Error(
+          `Unphysical passive collision: final kinetic energy (${finalEnergyJ.toPrecision(4)} J) exceeds initial kinetic energy (${initialEnergyJ.toPrecision(4)} J, lostEnergyJ = ${rawLostEnergyJ.toPrecision(4)} J < 0, e = ${restitution.toPrecision(3)} > 1); require finalYMs <= ${maxFinalYMs.toPrecision(4)} m s^-1`,
+        );
+      }
+      if (finalXMs > s.finalYMs + 1e-9) {
+        throw new Error(
+          `Unphysical 1D collision pass-through: cart X post-collision velocity finalXMs (${finalXMs.toPrecision(4)} m s^-1) exceeds cart Y velocity finalYMs (${s.finalYMs.toPrecision(4)} m s^-1); require finalYMs >= ${minFinalYMs.toPrecision(4)} m s^-1`,
+        );
+      }
+      const lostEnergyJ = rawLostEnergyJ < 0 ? 0 : rawLostEnergyJ;
+      return { finalXMs, initialEnergyJ, finalEnergyJ, lostEnergyJ };
     }
     case "circle-limit": return { safeSpeedMs: Math.sqrt((s.maxTensionN / s.massKg - s.gravityMs2) * s.radiusM) };
     case "ramp-heating": {

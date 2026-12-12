@@ -1092,6 +1092,85 @@ export const FALSE_ORIGIN_EXPERIMENT_TYPES = [
 export type FalseOriginExperimentType =
   (typeof FALSE_ORIGIN_EXPERIMENT_TYPES)[number];
 
+export interface FalseOriginAxisMetadata {
+  readonly xTitle: string;
+  readonly yTitle: string;
+  readonly xUnit: string;
+  readonly yUnit: string;
+  readonly gradientUnit: string;
+  readonly inverseGradientUnit: string;
+  readonly desc: string;
+}
+
+export const FALSE_ORIGIN_AXIS_META: Readonly<
+  Record<FalseOriginExperimentType, FalseOriginAxisMetadata>
+> = {
+  "loaded-spring-false-origin": {
+    xTitle: "Load F / N",
+    yTitle: "Length L / m",
+    xUnit: "N",
+    yUnit: "m",
+    gradientUnit: "m N⁻¹",
+    inverseGradientUnit: "N m⁻¹",
+    desc: "Suppressed-origin graph of spring length against load with cross data points, error bars, and best-fit line",
+  },
+  "pressure-temp-false-origin": {
+    xTitle: "Temperature θ / °C",
+    yTitle: "Pressure p / kPa",
+    xUnit: "°C",
+    yUnit: "kPa",
+    gradientUnit: "kPa °C⁻¹",
+    inverseGradientUnit: "°C kPa⁻¹",
+    desc: "Suppressed-origin graph of gas pressure against Celsius temperature with cross data points, error bars, and best-fit line",
+  },
+  "wire-extension-power-uncertainty": {
+    xTitle: "Tension F / N",
+    yTitle: "Gauge length L / mm",
+    xUnit: "N",
+    yUnit: "mm",
+    gradientUnit: "mm N⁻¹",
+    inverseGradientUnit: "N mm⁻¹",
+    desc: "Suppressed-origin graph of wire length against tension with cross data points, error bars, and best-fit line",
+  },
+};
+
+function normalizeUnitString(raw: string): string {
+  const trimmed = raw
+    .trim()
+    .replace(/⁻¹/g, "^-1")
+    .replace(/−/g, "-")
+    .replace(/[·*]/g, " ")
+    .replace(/\s+/g, " ");
+  if (trimmed.includes("/")) {
+    const parts = trimmed.split("/").map((p) => p.trim());
+    if (parts.length === 2 && parts[0] && parts[1]) {
+      return `${parts[0]} ${parts[1]}^-1`;
+    }
+  }
+  return trimmed;
+}
+
+const MALFORMED_DUPLICATE_LENGTH_UNIT_PATTERN =
+  /\b(?:m|mm|cm|km)\s+(?:m|mm|cm|km)\s+(?:m|mm|cm|km)(?:\^-1|⁻¹)\b|\b(m|mm|cm|km|N|kPa|Pa|°C|K|s)\s+\1(?:\^-1|⁻¹)\b/;
+
+function isMalformedUnitString(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  if (MALFORMED_DUPLICATE_LENGTH_UNIT_PATTERN.test(trimmed)) return true;
+  const normalized = normalizeUnitString(trimmed);
+  const tokens = normalized.split(" ").filter(Boolean);
+  if (tokens.length > 2) {
+    // Axis and linear gradient units have at most two unit tokens (e.g. "mm N^-1")
+    return true;
+  }
+  if (tokens.length === 2) {
+    const base0 = tokens[0].replace(/\^-1$/, "");
+    const base1 = tokens[1].replace(/\^-1$/, "");
+    if (base0 === base1) return true;
+  }
+  return false;
+}
+
 interface FalseOriginSpec {
   readonly kind: "false-origin-gradient-experiment";
   readonly experimentType: FalseOriginExperimentType;
@@ -1171,6 +1250,9 @@ function validateFalseOriginSpec(
   }
 
   const s = spec as unknown as FalseOriginSpec;
+  const meta = FALSE_ORIGIN_AXIS_META[s.experimentType];
+
+  if (s.xMin < 0) issues.push("xMin must be non-negative (>= 0)");
   if (s.xMax <= s.xMin) issues.push("xMax must exceed xMin");
   if (s.yMax <= s.yMin) issues.push("yMax must exceed yMin");
   if (s.yMin <= 0) {
@@ -1196,14 +1278,119 @@ function validateFalseOriginSpec(
     issues.push("sumReadingUncMm must be strictly positive");
   }
 
+  // Validate optional unit metadata if caller provides explicit unit fields
+  const optionalUnitChecks: ReadonlyArray<{
+    field: "xUnit" | "yUnit" | "gradientUnit" | "inverseGradientUnit";
+    expected: string;
+  }> = [
+    { field: "xUnit", expected: meta.xUnit },
+    { field: "yUnit", expected: meta.yUnit },
+    { field: "gradientUnit", expected: meta.gradientUnit },
+    { field: "inverseGradientUnit", expected: meta.inverseGradientUnit },
+  ];
+  for (const check of optionalUnitChecks) {
+    const rawVal = spec[check.field];
+    if (rawVal === undefined) continue;
+    if (typeof rawVal !== "string" || isMalformedUnitString(rawVal)) {
+      issues.push(
+        `${check.field} "${String(rawVal)}" is malformed; expected "${check.expected}" for ${s.experimentType}`,
+      );
+      continue;
+    }
+    if (
+      normalizeUnitString(rawVal) !== normalizeUnitString(check.expected)
+    ) {
+      issues.push(
+        `${check.field} "${rawVal}" contradicts ${s.experimentType} axis convention (expected "${check.expected}")`,
+      );
+    }
+  }
+
+  // Validate optional explicit worst-fit gradient overrides if supplied
+  if (spec.worstGradientShallow !== undefined) {
+    if (
+      !isFiniteNumber(spec.worstGradientShallow) ||
+      spec.worstGradientShallow <= 0 ||
+      spec.worstGradientShallow >= s.trueGradient
+    ) {
+      issues.push(
+        `worstGradientShallow (${String(spec.worstGradientShallow)}) must satisfy 0 < worstGradientShallow < trueGradient (${s.trueGradient})`,
+      );
+    }
+  }
+  if (spec.worstGradientSteep !== undefined) {
+    if (
+      !isFiniteNumber(spec.worstGradientSteep) ||
+      spec.worstGradientSteep <= s.trueGradient
+    ) {
+      issues.push(
+        `worstGradientSteep (${String(spec.worstGradientSteep)}) must satisfy worstGradientSteep > trueGradient (${s.trueGradient})`,
+      );
+    }
+  }
+
+  if (issues.length > 0) {
+    return { valid: false, issues };
+  }
+
+  // Check best-fit gradient-triangle endpoints and rendered line segment lie inside [yMin, yMax]
+  const spanXTotal = s.xMax - s.xMin;
+  const yRead1 = s.trueGradient * s.xRead1 + s.trueIntercept;
+  const yRead2 = s.trueGradient * s.xRead2 + s.trueIntercept;
+  if (yRead1 < s.yMin || yRead1 > s.yMax || yRead2 < s.yMin || yRead2 > s.yMax) {
+    issues.push(
+      `Best-fit gradient-triangle endpoints yRead1=${yRead1.toFixed(3)} and yRead2=${yRead2.toFixed(3)} must lie inside [yMin=${s.yMin}, yMax=${s.yMax}]`,
+    );
+  }
+  const yLineStart =
+    s.trueGradient * (s.xMin + 0.04 * spanXTotal) + s.trueIntercept;
+  const yLineEnd =
+    s.trueGradient * (s.xMax - 0.04 * spanXTotal) + s.trueIntercept;
+  if (yLineStart < s.yMin || yLineEnd > s.yMax) {
+    issues.push(
+      `Rendered best-fit line [${yLineStart.toFixed(3)}, ${yLineEnd.toFixed(3)}] exits plotted y-axis domain [yMin=${s.yMin}, yMax=${s.yMax}]`,
+    );
+  }
+
   const pts = buildFalseOriginPoints(s);
+  const minBarY = Math.min(...pts.map((p) => p.y - s.errY));
+  const maxBarY = Math.max(...pts.map((p) => p.y + s.errY));
   for (const p of pts) {
     if (p.y - s.errY < s.yMin || p.y + s.errY > s.yMax) {
       issues.push(
-        `Plotted point (${p.x.toFixed(2)}, ${p.y.toFixed(3)}) with error bar ±${s.errY} exits [yMin, yMax]`,
+        `Plotted point (${p.x.toFixed(2)}, ${p.y.toFixed(3)}) with error bar ±${s.errY} exits [yMin=${s.yMin}, yMax=${s.yMax}] (error bars span [${minBarY.toFixed(3)}, ${maxBarY.toFixed(3)}]; widen [yMin, yMax] or adjust trueGradient/trueIntercept)`,
       );
       break;
     }
+  }
+
+  // Verify plotted points remain strictly increasing along y for positive linear relation
+  for (let i = 1; i < pts.length; i += 1) {
+    if (pts[i].y <= pts[i - 1].y) {
+      issues.push(
+        `Error-bar scatter errY=${s.errY} overwhelms trueGradient=${s.trueGradient} across x-span [${s.xMin}, ${s.xMax}], inverting monotonic y ordering between plotted points`,
+      );
+      break;
+    }
+  }
+
+  // Verify strict worst-fit gradient ordering: 0 < worstGradientShallow < bestGradient < worstGradientSteep
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+  const dataSpanX = last.x - first.x;
+  const bestGradient = (yRead2 - yRead1) / (s.xRead2 - s.xRead1);
+  const worstGradientSteep =
+    (last.y + s.errY - (first.y - s.errY)) / dataSpanX;
+  const worstGradientShallow =
+    (last.y - s.errY - (first.y + s.errY)) / dataSpanX;
+
+  if (
+    worstGradientShallow <= 0 ||
+    !(worstGradientShallow < bestGradient && bestGradient < worstGradientSteep)
+  ) {
+    issues.push(
+      `Worst-fit gradient ordering invalid: require 0 < worstGradientShallow (${worstGradientShallow.toPrecision(4)}) < bestGradient (${bestGradient.toPrecision(4)}) < worstGradientSteep (${worstGradientSteep.toPrecision(4)}); reduce errY or increase trueGradient * (xMax - xMin)`,
+    );
   }
 
   return { valid: issues.length === 0, issues };
@@ -1215,6 +1402,7 @@ function solveFalseOriginSpec(spec: Record<string, unknown>): DomainSolveOutput 
     throw new Error(check.issues.join("; "));
   }
   const s = spec as unknown as FalseOriginSpec;
+  const meta = FALSE_ORIGIN_AXIS_META[s.experimentType];
   const pts = buildFalseOriginPoints(s);
   const yRead1 = s.trueGradient * s.xRead1 + s.trueIntercept;
   const yRead2 = s.trueGradient * s.xRead2 + s.trueIntercept;
@@ -1229,6 +1417,7 @@ function solveFalseOriginSpec(spec: Record<string, unknown>): DomainSolveOutput 
     (last.y - s.errY - (first.y + s.errY)) / spanX;
   const diffSteep = Math.abs(worstGradientSteep - bestGradient);
   const diffShallow = Math.abs(worstGradientShallow - bestGradient);
+  const worstGradientType = diffSteep >= diffShallow ? "steepest" : "shallowest";
   const worstGradient =
     diffSteep >= diffShallow ? worstGradientSteep : worstGradientShallow;
   const gradientUncertainty = Math.max(diffSteep, diffShallow);
@@ -1247,10 +1436,17 @@ function solveFalseOriginSpec(spec: Record<string, unknown>): DomainSolveOutput 
 
   const quantities: VerifiedQuantityMap = {
     experimentType: s.experimentType,
+    xAxisLabel: meta.xTitle,
+    yAxisLabel: meta.yTitle,
+    xUnit: meta.xUnit,
+    yUnit: meta.yUnit,
+    gradientUnit: meta.gradientUnit,
+    inverseGradientUnit: meta.inverseGradientUnit,
     yRead1,
     yRead2,
     bestGradient,
     worstGradient,
+    worstGradientType,
     worstGradientSteep,
     worstGradientShallow,
     gradientUncertainty,
@@ -1300,30 +1496,7 @@ function renderFalseOriginSvg(
   const mapY = (y: number): number =>
     bottom - ((y - s.yMin) / (s.yMax - s.yMin)) * plotH;
 
-  const axisMeta: Readonly<
-    Record<
-      FalseOriginExperimentType,
-      { xTitle: string; yTitle: string; desc: string }
-    >
-  > = {
-    "loaded-spring-false-origin": {
-      xTitle: "Load F / N",
-      yTitle: "Length L / m",
-      desc: "Suppressed-origin graph of spring length against load with cross data points, error bars, and best-fit line",
-    },
-    "pressure-temp-false-origin": {
-      xTitle: "Temperature θ / °C",
-      yTitle: "Pressure p / kPa",
-      desc: "Suppressed-origin graph of gas pressure against Celsius temperature with cross data points, error bars, and best-fit line",
-    },
-    "wire-extension-power-uncertainty": {
-      xTitle: "Tension F / N",
-      yTitle: "Gauge length L / mm",
-      desc: "Suppressed-origin graph of wire length against tension with cross data points, error bars, and best-fit line",
-    },
-  };
-
-  const meta = axisMeta[s.experimentType];
+  const meta = FALSE_ORIGIN_AXIS_META[s.experimentType];
   const publicNumbers: number[] = [];
   const publicLabels: string[] = [meta.xTitle, meta.yTitle, "False origin"];
 

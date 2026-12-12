@@ -646,6 +646,136 @@ describe("lib/visuals/optics-shm deterministic solver, validator, and SVG render
         ),
       ).toThrow("dimensions");
     });
+
+    it("rejects physically inconsistent material-to-refractive-index pairings (Audit #19, #21, 11x10 seed 0)", () => {
+      const mismatchedCases: OpticsShmScenarioSpec[] = [
+        // 11x10 optics-shm Seed 0: diamond block with fused-silica n1 = 1.46
+        {
+          kind: "planar-refraction",
+          n1: 1.46,
+          n2: 1.33,
+          medium1Name: "Diamond",
+          medium2Name: "Water",
+          incidentAngleDeg: 51,
+        },
+        // Audit #19 (optics-shm__seed7): sapphire with n1 = 1.66 (real ~1.77)
+        {
+          kind: "planar-refraction",
+          n1: 1.66,
+          n2: 1.0,
+          medium1Name: "Sapphire",
+          medium2Name: "Air",
+          incidentAngleDeg: 52,
+        },
+        // Audit #21 (novel-ncuk-0454): polycarbonate with n1 = 1.46 (real ~1.58)
+        {
+          kind: "planar-refraction",
+          n1: 1.46,
+          n2: 1.33,
+          medium1Name: "Polycarbonate",
+          medium2Name: "Water",
+          incidentAngleDeg: 52,
+        },
+        // Mismatched medium2Name and multi-layer-slab layer name
+        {
+          kind: "planar-refraction",
+          n1: 1.0,
+          n2: 1.5,
+          medium1Name: "Air",
+          medium2Name: "Diamond block",
+          incidentAngleDeg: 35,
+        },
+        {
+          kind: "multi-layer-slab",
+          incidentAngleDeg: 35,
+          layers: [
+            { name: "Air", refractiveIndex: 1.0 },
+            { name: "Diamond", refractiveIndex: 1.52, thicknessM: 0.04 },
+            { name: "Air", refractiveIndex: 1.0 },
+          ],
+        },
+      ];
+
+      for (const bad of mismatchedCases) {
+        const res = validateOpticsShmScenario(bad);
+        expect(res.valid).toBe(false);
+        expect(
+          res.issues.some(
+            (issue) => issue.code === "MATERIAL_REFRACTIVE_INDEX_MISMATCH",
+          ),
+        ).toBe(true);
+        expect(() => solveOpticsShmScenario(bad)).toThrow(
+          /physically inconsistent/i,
+        );
+      }
+
+      // Physically consistent well-known optical materials and generic names pass
+      const validCases: OpticsShmScenarioSpec[] = [
+        {
+          kind: "planar-refraction",
+          n1: 2.42,
+          n2: 1.33,
+          medium1Name: "Diamond",
+          medium2Name: "Water",
+          incidentAngleDeg: 30,
+        },
+        {
+          kind: "planar-refraction",
+          n1: 1.77,
+          n2: 1.0,
+          medium1Name: "Sapphire",
+          medium2Name: "Air",
+          incidentAngleDeg: 30,
+        },
+        {
+          kind: "planar-refraction",
+          n1: 1.58,
+          n2: 1.46,
+          medium1Name: "Polycarbonate",
+          medium2Name: "Fused silica",
+          incidentAngleDeg: 30,
+        },
+        {
+          kind: "planar-refraction",
+          n1: 1.49,
+          n2: 1.31,
+          medium1Name: "Perspex",
+          medium2Name: "Ice",
+          incidentAngleDeg: 25,
+        },
+        {
+          kind: "planar-refraction",
+          n1: 2.16,
+          n2: 1.92,
+          medium1Name: "Cubic zirconia",
+          medium2Name: "Zircon",
+          incidentAngleDeg: 25,
+        },
+        {
+          kind: "planar-refraction",
+          n1: 1.65,
+          n2: 1.52,
+          medium1Name: "Flint glass",
+          medium2Name: "Crown glass",
+          incidentAngleDeg: 25,
+        },
+        {
+          kind: "planar-refraction",
+          n1: 1.46,
+          n2: 1.77,
+          medium1Name: "Optical core block",
+          medium2Name: "Test sample",
+          incidentAngleDeg: 25,
+        },
+      ];
+
+      for (const good of validCases) {
+        expect(validateOpticsShmScenario(good)).toEqual({
+          valid: true,
+          issues: [],
+        });
+      }
+    });
   });
 
   describe("Zero answer leakage and visibility controls", () => {
