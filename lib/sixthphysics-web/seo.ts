@@ -21,6 +21,9 @@ export const SIXTHPHYSICS_SITE_NAME = 'SixthPhysics';
 export const SIXTHPHYSICS_OG_IMAGE_PATH = '/og-image.png';
 export const SIXTHPHYSICS_LEGAL_EMAIL = 'legal@sixthphysics.co.uk';
 export const SIXTHPHYSICS_LEGAL_PATH = '/legal/' as const;
+export const SIXTHPHYSICS_AGENT_API_URL = 'https://api.sixthphysics.co.uk';
+export const SIXTHPHYSICS_LLMS_TXT_PATH = '/llms.txt' as const;
+export const SIXTHPHYSICS_SKILL_MD_PATH = '/skill.md' as const;
 
 export const SIXTHPHYSICS_EXTERNAL_LINKS = {
   githubOrg: 'https://github.com/sixthphysics',
@@ -624,6 +627,19 @@ export function buildRootJsonLd(totalItems = DEFAULT_TOTAL_BANK_ITEMS) {
           name: cfg.title,
           url: buildCanonicalUrl(cfg.path),
         })),
+      },
+      {
+        '@type': 'WebAPI',
+        '@id': `${SIXTHPHYSICS_AGENT_API_URL}/#api`,
+        name: 'SixthPhysics Zero-Auth Agentic Practice Paper API',
+        url: SIXTHPHYSICS_AGENT_API_URL,
+        documentation: `${SIXTHPHYSICS_SITE_URL}${SIXTHPHYSICS_LLMS_TXT_PATH}`,
+        termsOfService: `${SIXTHPHYSICS_SITE_URL}${SIXTHPHYSICS_LEGAL_PATH}`,
+        provider: {
+          '@id': `${SIXTHPHYSICS_SITE_URL}/#organization`,
+        },
+        description:
+          'Zero-authentication REST API for AI agents to discover syllabi, fetch solver-verified sixth-form physics questions, and generate print-ready HTML/MathML/SVG practice papers and mark schemes.',
       },
     ],
   };

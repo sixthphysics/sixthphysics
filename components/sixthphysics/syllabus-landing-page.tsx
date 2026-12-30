@@ -520,6 +520,12 @@ export function SyllabusLandingPage({
                 {SIXTHPHYSICS_LEGAL_EMAIL}
               </a>
               <a
+                href="/llms.txt"
+                className="font-semibold hover:text-[var(--sp-accent)]"
+              >
+                Agent API
+              </a>
+              <a
                 href={SIXTHPHYSICS_EXTERNAL_LINKS.githubRepo}
                 target="_blank"
                 rel="noopener noreferrer"

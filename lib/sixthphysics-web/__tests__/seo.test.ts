@@ -5,13 +5,16 @@ import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { SyllabusLandingPage } from '@/components/sixthphysics/syllabus-landing-page';
 import {
+  SIXTHPHYSICS_AGENT_API_URL,
   SIXTHPHYSICS_IBO_VERBATIM_DISCLAIMER,
   SIXTHPHYSICS_INDEPENDENCE_DISCLAIMER,
   SIXTHPHYSICS_LEGAL_EMAIL,
   SIXTHPHYSICS_LEGAL_PATH,
   SIXTHPHYSICS_LICENSE_NOTICE,
   SIXTHPHYSICS_LICENSE_URLS,
+  SIXTHPHYSICS_LLMS_TXT_PATH,
   SIXTHPHYSICS_SITE_URL,
+  SIXTHPHYSICS_SKILL_MD_PATH,
   SYLLABUS_SEO_CONFIGS,
   SYLLABUS_SEO_LIST,
   buildRootJsonLd,
@@ -59,7 +62,7 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
     });
   });
 
-  it('emits sitemap.xml covering the home page, all three syllabus hubs, and /legal/', () => {
+  it('emits sitemap.xml covering the home page, all three syllabus hubs, agent discovery docs, and /legal/', () => {
     const entries = sitemap();
     const urls = entries.map((entry) => entry.url);
     expect(urls).toEqual([
@@ -67,11 +70,18 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
       `${SIXTHPHYSICS_SITE_URL}/ib-physics/`,
       `${SIXTHPHYSICS_SITE_URL}/a-level-physics/`,
       `${SIXTHPHYSICS_SITE_URL}/ncuk-ify-physics/`,
+      `${SIXTHPHYSICS_SITE_URL}${SIXTHPHYSICS_LLMS_TXT_PATH}`,
+      `${SIXTHPHYSICS_SITE_URL}${SIXTHPHYSICS_SKILL_MD_PATH}`,
       `${SIXTHPHYSICS_SITE_URL}${SIXTHPHYSICS_LEGAL_PATH}`,
     ]);
     for (const entry of entries) {
       if (entry.url.endsWith(SIXTHPHYSICS_LEGAL_PATH)) {
         expect(entry.priority).toBe(0.5);
+      } else if (
+        entry.url.endsWith(SIXTHPHYSICS_LLMS_TXT_PATH) ||
+        entry.url.endsWith(SIXTHPHYSICS_SKILL_MD_PATH)
+      ) {
+        expect(entry.priority).toBeGreaterThanOrEqual(0.7);
       } else {
         expect(entry.priority).toBeGreaterThanOrEqual(0.9);
       }
@@ -93,7 +103,7 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
     expect(result.icons?.some((icon) => icon.src === '/icon.svg')).toBe(true);
   });
 
-  it('builds root schema.org JSON-LD graph linking GitHub, Hugging Face, and all syllabi', () => {
+  it('builds root schema.org JSON-LD graph linking GitHub, Hugging Face, syllabi, and the zero-auth WebAPI', () => {
     const jsonLd = buildRootJsonLd(7643);
     expect(jsonLd['@context']).toBe('https://schema.org');
     const types = jsonLd['@graph'].map((node) => node['@type']);
@@ -102,6 +112,7 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
       'WebSite',
       'WebApplication',
       'ItemList',
+      'WebAPI',
     ]);
     const webApp = jsonLd['@graph'][2] as {
       isAccessibleForFree: boolean;
@@ -113,6 +124,12 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
     expect(webApp.license).toBe(SIXTHPHYSICS_LICENSE_URLS.code);
     expect(webApp.offers.price).toBe('0');
     expect(webApp.description).toContain('7,643');
+    const webApi = jsonLd['@graph'][4] as {
+      url: string;
+      documentation: string;
+    };
+    expect(webApi.url).toBe(SIXTHPHYSICS_AGENT_API_URL);
+    expect(webApi.documentation).toBe(`${SIXTHPHYSICS_SITE_URL}${SIXTHPHYSICS_LLMS_TXT_PATH}`);
   });
 
   it.each(SYLLABUS_SEO_LIST)(

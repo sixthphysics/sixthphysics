@@ -117,6 +117,25 @@ export default function RootLayout({
       className={`${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
     >
       <head>
+        <link
+          rel="alternate"
+          type="text/plain"
+          title="SixthPhysics LLM & Agent Quickstart"
+          href="/llms.txt"
+        />
+        <link
+          rel="alternate"
+          type="application/json"
+          title="SixthPhysics Agent Card"
+          href="/.well-known/agent.json"
+        />
+        <link
+          rel="describedby"
+          type="application/openapi+json"
+          title="SixthPhysics OpenAPI Spec"
+          href="https://api.sixthphysics.co.uk/api/v1/openapi.json"
+        />
+        <meta name="agent-api" content="https://api.sixthphysics.co.uk" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen bg-[var(--sp-bg)] font-sans text-[var(--sp-ink)] antialiased selection:bg-blue-500/20">

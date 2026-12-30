@@ -1291,6 +1291,12 @@ export function SixthPhysicsShell() {
                 {SIXTHPHYSICS_LEGAL_EMAIL}
               </a>
               <a
+                href="/llms.txt"
+                className="font-semibold transition-colors hover:text-[var(--sp-accent)]"
+              >
+                Agent API
+              </a>
+              <a
                 href={SIXTHPHYSICS_EXTERNAL_LINKS.githubRepo}
                 target="_blank"
                 rel="noopener noreferrer"

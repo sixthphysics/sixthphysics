@@ -1,7 +1,9 @@
 import type { MetadataRoute } from 'next';
 import {
   SIXTHPHYSICS_LEGAL_PATH,
+  SIXTHPHYSICS_LLMS_TXT_PATH,
   SIXTHPHYSICS_SITE_URL,
+  SIXTHPHYSICS_SKILL_MD_PATH,
   SYLLABUS_SEO_LIST,
   buildCanonicalUrl,
 } from '@/lib/sixthphysics-web/seo';
@@ -26,6 +28,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly' as const,
       priority: 0.95,
     })),
+    {
+      url: buildCanonicalUrl(SIXTHPHYSICS_LLMS_TXT_PATH),
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+    {
+      url: buildCanonicalUrl(SIXTHPHYSICS_SKILL_MD_PATH),
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    },
     {
       url: buildCanonicalUrl(SIXTHPHYSICS_LEGAL_PATH),
       lastModified,
