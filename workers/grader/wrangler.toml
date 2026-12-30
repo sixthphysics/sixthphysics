@@ -1,0 +1,39 @@
+name = "sixthphysics-grader"
+main = "src/index.ts"
+compatibility_date = "2026-04-01"
+workers_dev = false
+
+routes = [
+  { pattern = "grade.sixthphysics.co.uk", custom_domain = true }
+]
+
+[vars]
+GROQ_MODEL = "qwen/qwen3.8-27b"
+GROQ_FALLBACK_MODEL = "qwen/qwen3.6-27b"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+GRADER_ALLOWED_ORIGINS = "https://sixthphysics.co.uk,https://www.sixthphysics.co.uk,https://sixthphysics.github.io"
+GRADER_REQUIRE_ORIGIN = "true"
+GRADER_IP_RPM = "10"
+GRADER_IP_RPD = "40"
+GROQ_RPM_LIMIT = "30"
+GROQ_RPD_LIMIT = "1000"
+GROQ_TPM_LIMIT = "24000"
+GROQ_TPD_LIMIT = "1000000"
+GROQ_TPM_RESERVE = "1200"
+GEMINI_RPM_LIMIT = "14"
+GEMINI_RPD_LIMIT = "480"
+GRADER_MAX_OUTPUT_TOKENS = "1024"
+GRADER_PROVIDER_TIMEOUT = "15.0"
+
+[[kv_namespaces]]
+binding = "GRADING_RATE_LIMITS"
+id = "18635c98dad14e959ed23b87a11d6b9f"
+
+[[kv_namespaces]]
+binding = "GRADER_CATALOG"
+id = "b997dffd93ec475187a4887000ec4cf7"
+
+[[ratelimits]]
+name = "RL_IP_RPM"
+namespace_id = "1004"
+simple = { limit = 10, period = 60 }

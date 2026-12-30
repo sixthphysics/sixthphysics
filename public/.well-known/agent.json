@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "sixthphysics-agent-card/1.0.0",
+  "name": "SixthPhysics",
+  "description": "Zero-auth solver-verified sixth-form physics question bank and print-ready practice paper generator (IB, UK A-Level, NCUK IFY).",
+  "version": "1.0.0",
+  "bankVersion": "2026-11-22-c5f0bc7c3d62",
+  "auth": {
+    "required": false,
+    "type": "none"
+  },
+  "license": "CC-BY-NC-SA-4.0",
+  "unofficialNotice": "UNOFFICIAL SYNTHETIC PRACTICE RESOURCE — Independently generated and solver-verified by SixthPhysics (sixthphysics.co.uk) for non-commercial study practice only. Not affiliated with or endorsed by IBO, AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC / Eduqas, or NCUK.",
+  "urls": {
+    "site": "https://sixthphysics.co.uk",
+    "apiBase": "https://api.sixthphysics.co.uk",
+    "llmsTxt": "https://api.sixthphysics.co.uk/llms.txt",
+    "skillMd": "https://api.sixthphysics.co.uk/skill.md",
+    "catalog": "https://api.sixthphysics.co.uk/api/v1/catalog.json",
+    "openapi": "https://api.sixthphysics.co.uk/api/v1/openapi.json"
+  },
+  "endpoints": {
+    "catalog": "GET /api/v1/catalog.json?board={board}",
+    "questions": "GET /api/v1/questions?board={board}&topics={csv}&format={mcq|structured}&limit={1..25}",
+    "paperGet": "GET /api/v1/paper?board={board}&topics={csv}&mcq={n}&structured={n}&seed={int}&format={json|html}&mode={paper|markscheme|both}",
+    "paperPost": "POST /api/v1/paper"
+  },
+  "availableBoards": [
+    "ib",
+    "alevel",
+    "ncuk"
+  ],
+  "limits": {
+    "maxQuestionsPerRequest": 25,
+    "maxTopicsPerRequest": 10,
+    "maxExcludeIdsGet": 50,
+    "maxExcludeIdsPost": 200,
+    "maxPostBodyBytes": 16384,
+    "rateLimitsPerMinute": {
+      "paper": 60,
+      "questions": 120,
+      "discovery": 300
+    }
+  }
+}
