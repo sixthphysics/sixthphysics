@@ -71,20 +71,16 @@ export function SyllabusLandingPage({
           >
             <span
               aria-hidden="true"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[var(--sp-accent)] text-white shadow-[0_3px_0_var(--sp-accent-lip)] transition-transform duration-100 group-hover:-translate-y-px"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[11px] shadow-[0_3px_0_var(--sp-accent-lip)] transition-transform duration-100 group-hover:-translate-y-px"
             >
-              <svg
-                viewBox="0 0 20 20"
-                fill="none"
-                className="h-5 w-5"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="10" cy="10" r="6.5" strokeOpacity="0.45" />
-                <path d="M4.2 10c1.8-3.4 3.9-3.4 5.8 0s4 3.4 5.8 0" />
-              </svg>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/sixthphysics-mark.png"
+                alt=""
+                width={36}
+                height={36}
+                className="h-9 w-9 object-cover"
+              />
             </span>
             <span className="text-[17px] font-extrabold tracking-tight text-[var(--sp-ink)]">
               SixthPhysics

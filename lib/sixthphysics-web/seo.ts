@@ -566,7 +566,7 @@ export function buildRootJsonLd(totalItems = DEFAULT_TOTAL_BANK_ITEMS) {
         '@id': `${SIXTHPHYSICS_SITE_URL}/#organization`,
         name: SIXTHPHYSICS_SITE_NAME,
         url: `${SIXTHPHYSICS_SITE_URL}/`,
-        logo: `${SIXTHPHYSICS_SITE_URL}/icon.svg`,
+        logo: `${SIXTHPHYSICS_SITE_URL}/icon-512.png`,
         sameAs: [
           SIXTHPHYSICS_EXTERNAL_LINKS.githubOrg,
           SIXTHPHYSICS_EXTERNAL_LINKS.githubRepo,
