@@ -1,6 +1,10 @@
 import {
   ALEVEL_PHYSICS_SYLLABUS,
+  AP_PHYSICS_1_SYLLABUS,
+  AP_PHYSICS_2_SYLLABUS,
+  CAIE_PHYSICS_SYLLABUS,
   CROSSWALK_BY_CONCEPT_ID,
+  EDEXCEL_IAL_PHYSICS_SYLLABUS,
   getCompatibleSyllabiForConcept,
   getCrosswalkEntriesByVisualFamily,
   getCrosswalkEntry,
@@ -10,6 +14,7 @@ import {
   getTopicById,
   getTopicsBySyllabus,
   IB_PHYSICS_SYLLABUS,
+  LEGACY_CORE_SYLLABUS_IDS,
   NCUK_DATA_BOOKLET_CONSTANTS,
   NCUK_PHYSICS_SYLLABUS,
   QUESTION_FORMATS,
@@ -21,8 +26,17 @@ import {
 
 describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
   describe('Barrel exports and global identifier uniqueness', () => {
-    it('exposes all three syllabi, 10 deterministic visual families, and 2 question formats', () => {
-      expect(SYLLABUS_IDS).toEqual(['ib', 'alevel', 'ncuk']);
+    it('exposes all seven syllabi, 10 deterministic visual families, and 2 question formats', () => {
+      expect(SYLLABUS_IDS).toEqual([
+        'ib',
+        'alevel',
+        'ncuk',
+        'caie',
+        'edexcel-ial',
+        'ap1',
+        'ap2',
+      ]);
+      expect(LEGACY_CORE_SYLLABUS_IDS).toEqual(['ib', 'alevel', 'ncuk']);
       expect(VISUAL_FAMILY_HINTS).toEqual([
         'graphs',
         'circuits',
@@ -40,6 +54,12 @@ describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
       expect(getSyllabusCatalogue('ib')).toBe(IB_PHYSICS_SYLLABUS);
       expect(getSyllabusCatalogue('alevel')).toBe(ALEVEL_PHYSICS_SYLLABUS);
       expect(getSyllabusCatalogue('ncuk')).toBe(NCUK_PHYSICS_SYLLABUS);
+      expect(getSyllabusCatalogue('caie')).toBe(CAIE_PHYSICS_SYLLABUS);
+      expect(getSyllabusCatalogue('edexcel-ial')).toBe(
+        EDEXCEL_IAL_PHYSICS_SYLLABUS,
+      );
+      expect(getSyllabusCatalogue('ap1')).toBe(AP_PHYSICS_1_SYLLABUS);
+      expect(getSyllabusCatalogue('ap2')).toBe(AP_PHYSICS_2_SYLLABUS);
     });
 
     it('guarantees globally unique paper, topic, subtopic, equation, and concept IDs', () => {
@@ -463,16 +483,20 @@ describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
     it('narrows syllabus compatibility via getCompatibleSyllabiForConcept', () => {
       expect(getCompatibleSyllabiForConcept('unknown-concept')).toEqual([]);
 
-      // Option-topic filtering removes AQA Option 3.11 while keeping IB HL
+      // Option-topic filtering removes AQA Option 3.11 while keeping IB HL and AP1
       const rotWithOpt = getCompatibleSyllabiForConcept(
         'rigid-body-rotational-dynamics',
       );
-      expect(rotWithOpt.map((m) => m.syllabus)).toEqual(['ib', 'alevel']);
+      expect(rotWithOpt.map((m) => m.syllabus)).toEqual([
+        'ib',
+        'alevel',
+        'ap1',
+      ]);
       const rotCoreOnly = getCompatibleSyllabiForConcept(
         'rigid-body-rotational-dynamics',
         { excludeOptionTopics: true },
       );
-      expect(rotCoreOnly.map((m) => m.syllabus)).toEqual(['ib']);
+      expect(rotCoreOnly.map((m) => m.syllabus)).toEqual(['ib', 'ap1']);
 
       // Mixed core + option trims option subtopic while retaining core subtopic
       const dcCore = getCompatibleSyllabiForConcept('kirchhoff-dc-circuits', {
@@ -486,7 +510,13 @@ describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
         'stellar-radiation-hr-diagram',
         { format: 'mcq' },
       );
-      expect(stellarMcq.map((m) => m.syllabus)).toEqual(['ib', 'ncuk']);
+      expect(stellarMcq.map((m) => m.syllabus)).toEqual([
+        'ib',
+        'ncuk',
+        'caie',
+        'edexcel-ial',
+        'ap2',
+      ]);
 
       const dragMcq = getCompatibleSyllabiForConcept('fluid-drag-buoyancy', {
         format: 'mcq',
@@ -505,12 +535,12 @@ describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
       expect(vectorsSl[0]?.levels).toEqual(['SL']);
       expect(vectorsSl[0]?.subtopicIds).toEqual(['ib-a2-forces-momentum']);
 
-      // Non-calculus and non-relativistic guards
+      // Non-calculus guard: AP2 treats RC circuits algebraically without calculus while calculus boards filter out
       expect(
         getCompatibleSyllabiForConcept('capacitor-rc-decay', {
           requireNonCalculus: true,
-        }),
-      ).toEqual([]);
+        }).map((m) => m.syllabus),
+      ).toEqual(['ap2']);
       expect(
         getCompatibleSyllabiForConcept('special-relativity-spacetime', {
           requireNonRelativistic: true,
@@ -519,8 +549,19 @@ describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
     });
 
     it('enumerates deduplicated, valid generation slices via getGeneratableSlices', () => {
+      const legacyDefaultSlices = getGeneratableSlices({
+        syllabus: LEGACY_CORE_SYLLABUS_IDS,
+      });
+      expect(legacyDefaultSlices).toHaveLength(537);
+
+      const legacyCoreOnlySlices = getGeneratableSlices({
+        syllabus: LEGACY_CORE_SYLLABUS_IDS,
+        includeOptionTopics: false,
+      });
+      expect(legacyCoreOnlySlices).toHaveLength(530);
+
       const defaultSlices = getGeneratableSlices();
-      expect(defaultSlices).toHaveLength(537);
+      expect(defaultSlices).toHaveLength(939);
 
       const seenTuples = new Set<string>();
       for (const slice of defaultSlices) {
@@ -540,7 +581,7 @@ describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
       }
 
       const coreOnlySlices = getGeneratableSlices({ includeOptionTopics: false });
-      expect(coreOnlySlices).toHaveLength(530);
+      expect(coreOnlySlices).toHaveLength(932);
       expect(
         coreOnlySlices.every((sl) => !getSubtopicById(sl.subtopicId)?.isOption),
       ).toBe(true);

@@ -328,6 +328,7 @@ function resolveSyllabiTags(
   config: SyllabusFilterConfig,
 ): SyllabusTag[] {
   const compatible = getCompatibleSyllabiForConcept(conceptId, {
+    syllabi: ["ib", "alevel", "ncuk"],
     format,
     excludeOptionTopics: true,
   });

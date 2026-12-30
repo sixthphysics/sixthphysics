@@ -202,11 +202,12 @@ function selectStratifiedSlicesForSyllabus(
 export function generateNovelBenchmarkPrompts(
   perSyllabusCount = TARGET_PER_SYLLABUS,
   baseSeed = NOVEL_BASE_SEED,
+  targetSyllabi: readonly SyllabusId[] = ["ib", "alevel", "ncuk"],
 ): NovelBenchmarkPromptRecord[] {
   const records: NovelBenchmarkPromptRecord[] = [];
   let globalIndex = 0;
 
-  for (const syllabus of SYLLABUS_IDS) {
+  for (const syllabus of targetSyllabi) {
     const slices = selectStratifiedSlicesForSyllabus(
       syllabus,
       perSyllabusCount,

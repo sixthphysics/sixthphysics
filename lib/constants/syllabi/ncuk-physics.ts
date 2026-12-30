@@ -704,7 +704,8 @@ export const NCUK_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             siUnitsSummary: 'ΔU, ΔQ, ΔW in J',
             inDataBooklet: true,
             level: 'IFY-S1',
-            notes: 'NCUK uses ΔW = work done ON the system (matching AQA A-Level; opposite sign to IB Q = ΔU + W).',
+            notes:
+              'NCUK uses ΔW = work done ON the system (matching CAIE 9702 ΔU = q + W and AP Physics 2 ΔU = Q + W; opposite sign to IB 2025 and AQA Option 3.11 Q = ΔU + W).',
           },
           {
             id: 'ncuk-eq-kelvin-conversion',

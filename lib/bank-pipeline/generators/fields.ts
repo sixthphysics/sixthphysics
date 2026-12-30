@@ -353,6 +353,7 @@ export function buildFieldsSyllabusTags(
   variantIndex: number,
 ): SyllabusTag[] {
   const mappings = getCompatibleSyllabiForConcept(spec.conceptId, {
+    syllabi: ["ib", "alevel", "ncuk"],
     format,
     excludeOptionTopics: true,
   });

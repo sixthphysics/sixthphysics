@@ -11,7 +11,15 @@ export const WORK_ORDER_MANIFEST_SCHEMA_VERSION =
 export const COMPILED_BANK_SUMMARY_SCHEMA_VERSION =
   "sixthphysics-compiled-summary/1.0.0" as const;
 
-export const SYLLABUS_IDS = ["ib", "alevel", "ncuk"] as const;
+export const SYLLABUS_IDS = [
+  "ib",
+  "alevel",
+  "ncuk",
+  "caie",
+  "edexcel-ial",
+  "ap1",
+  "ap2",
+] as const;
 export type SyllabusId = (typeof SYLLABUS_IDS)[number];
 
 export const QUESTION_FORMATS = ["mcq", "structured"] as const;

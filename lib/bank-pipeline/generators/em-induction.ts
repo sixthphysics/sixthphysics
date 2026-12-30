@@ -522,6 +522,7 @@ function resolveArchetypeSyllabi(
   variantIndex: number,
 ): SyllabusTag[] {
   const compatible = getCompatibleSyllabiForConcept(descriptor.conceptId, {
+    syllabi: ["ib", "alevel", "ncuk"],
     format,
     excludeOptionTopics: true,
   });

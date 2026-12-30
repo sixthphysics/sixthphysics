@@ -358,7 +358,10 @@ export function resolveWavesSyllabiTags(
   policy: WavesSyllabusScopePolicy,
   variantIndex: number,
 ): SyllabusTag[] {
-  const compatible = getCompatibleSyllabiForConcept(conceptId, { format });
+  const compatible = getCompatibleSyllabiForConcept(conceptId, {
+    syllabi: ["ib", "alevel", "ncuk"],
+    format,
+  });
   const tags: SyllabusTag[] = [];
 
   for (const mapping of compatible) {

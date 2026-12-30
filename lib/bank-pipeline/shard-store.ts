@@ -1005,46 +1005,36 @@ export function compileBankFromShards(
       fileReceipts,
     );
 
-    const syllabusCatalog: Record<
+    const syllabusCatalog = Object.fromEntries(
+      SYLLABUS_IDS.map((sid) => [
+        sid,
+        {
+          bundlePath: `bank/by-syllabus/${sid}.json`,
+          count: 0,
+          topics: {} as Record<string, { bundlePath: string; count: number }>,
+        },
+      ]),
+    ) as Record<
       SyllabusId,
       {
         bundlePath: string;
         count: number;
         topics: Record<string, { bundlePath: string; count: number }>;
       }
-    > = {
-      ib: { bundlePath: "bank/by-syllabus/ib.json", count: 0, topics: {} },
-      alevel: {
-        bundlePath: "bank/by-syllabus/alevel.json",
-        count: 0,
-        topics: {},
-      },
-      ncuk: { bundlePath: "bank/by-syllabus/ncuk.json", count: 0, topics: {} },
-    };
+    >;
 
-    const coverageBySyllabus: CompiledBankSummary["coverageBySyllabus"] = {
-      ib: {
-        total: 0,
-        byLevel: {},
-        byFormat: { mcq: 0, structured: 0 },
-        byDifficulty: { foundation: 0, standard: 0, higher: 0 },
-        byTopic: {},
-      },
-      alevel: {
-        total: 0,
-        byLevel: {},
-        byFormat: { mcq: 0, structured: 0 },
-        byDifficulty: { foundation: 0, standard: 0, higher: 0 },
-        byTopic: {},
-      },
-      ncuk: {
-        total: 0,
-        byLevel: {},
-        byFormat: { mcq: 0, structured: 0 },
-        byDifficulty: { foundation: 0, standard: 0, higher: 0 },
-        byTopic: {},
-      },
-    };
+    const coverageBySyllabus = Object.fromEntries(
+      SYLLABUS_IDS.map((sid) => [
+        sid,
+        {
+          total: 0,
+          byLevel: {},
+          byFormat: { mcq: 0, structured: 0 },
+          byDifficulty: { foundation: 0, standard: 0, higher: 0 },
+          byTopic: {},
+        },
+      ]),
+    ) as CompiledBankSummary["coverageBySyllabus"];
 
     for (const syllabus of SYLLABUS_IDS) {
       const itemsForSyllabus = allBankItems.filter((item) =>

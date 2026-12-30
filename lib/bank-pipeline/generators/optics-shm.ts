@@ -36,6 +36,7 @@ import {
   QuestionFormat,
   RequiredGivenSpec,
   StructuredQuestionPart,
+  SyllabusId,
   SyllabusTag,
 } from "../types";
 
@@ -359,7 +360,7 @@ function buildNumericMcqOptions(params: {
 interface SyllabusFilterConfig {
   readonly conceptId: OpticsShmFamilySpec["conceptId"];
   readonly rng: SeededRng;
-  readonly allowedSyllabi?: ReadonlyArray<"ib" | "alevel" | "ncuk">;
+  readonly allowedSyllabi?: ReadonlyArray<SyllabusId>;
   readonly ibLevelMode?: "both" | "hl-only";
   readonly thinLensSubtopic?:
     | "alevel-3-9-astrophysics"
@@ -371,6 +372,7 @@ function selectCompatibleSyllabiTags(
 ): SyllabusTag[] {
   const compatible: CrosswalkSyllabusMapping[] = getCompatibleSyllabiForConcept(
     config.conceptId,
+    { syllabi: ["ib", "alevel", "ncuk"] },
   );
   const allowedSet = config.allowedSyllabi
     ? new Set(config.allowedSyllabi)

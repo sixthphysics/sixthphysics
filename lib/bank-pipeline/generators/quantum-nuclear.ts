@@ -295,6 +295,7 @@ function resolveSyllabusTagsFromCrosswalk(
   const compatible: CrosswalkSyllabusMapping[] = getCompatibleSyllabiForConcept(
     conceptId,
     {
+      syllabi: ["ib", "alevel", "ncuk"],
       format: policy.format,
       excludeOptionTopics: policy.excludeOptionTopics ?? false,
     },

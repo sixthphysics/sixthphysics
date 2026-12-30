@@ -3,13 +3,13 @@ import path from 'node:path';
 import { getFallbackQuestions } from '@/lib/sixthphysics-web';
 
 const FORBIDDEN_COPYRIGHT_REGEX =
-  /©\s*(IBO|AQA|Pearson|OCR|Cambridge|WJEC|Eduqas|NCUK)|International Baccalaureate Organization|\b(SPECIMEN PAPER|EXAMINATION PAPER)\b/i;
+  /©\s*(IBO|AQA|Pearson|OCR|Cambridge|WJEC|Eduqas|NCUK|College\s*Board)|International Baccalaureate Organization|\b(SPECIMEN PAPER|EXAMINATION PAPER)\b/i;
 
 const FORBIDDEN_SERIAL_HEADER_REGEX =
-  /\b([MN](?:1[0-9]|2[0-9])\/\d\/[A-Z0-9]+|740[78]\/[123]|H[15]56\/\d{2}|9PH0\/\d{2}|9702\/\d{2})\b/;
+  /\b([MN](?:1[0-9]|2[0-9])\/\d\/[A-Z0-9]+|740[78]\/[123]|H[15]5[67]\/\d{2}|9PH0\/\d{2}|9702\/\d{2}|WPH1[1-6]\/\d{2})\b/;
 
 const FORBIDDEN_SVG_EXTERNAL_OR_RASTER_REGEX =
-  /<image\b|xlink:href\s*=|https?:\/\/[^"'>]*?(ibo|aqa|pearson|ocr|cambridge|wjec|eduqas|ncuk)/i;
+  /<image\b|xlink:href\s*=|https?:\/\/[^"'>]*?(ibo|aqa|pearson|ocr|cambridge|wjec|eduqas|ncuk|collegeboard)/i;
 
 interface BankItemLike {
   id: string;

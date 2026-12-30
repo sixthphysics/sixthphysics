@@ -1,21 +1,44 @@
 /**
  * Shared strict TypeScript types for SixthPhysics multi-syllabus mapping:
  * - IB Physics (First Assessment 2025, SL & HL)
- * - UK GCE A-Level Physics (DfE Core + AQA 7408 / OCR H556 / CIE 9702, Y12 & Y13)
+ * - UK GCE A-Level Physics (DfE Core + AQA 7408 / OCR H556/H557 / Edexcel 9PH0, Y12 & Y13)
  * - NCUK International Foundation Year Physics (IFYPH005)
+ * - Cambridge International AS & A Level Physics (CAIE 9702, AS & A2)
+ * - Pearson Edexcel International Advanced Level Physics (WPH11–WPH16, IAS & IA2)
+ * - College Board AP Physics 1: Algebra-Based (Fall 2024 CED Units 1–8 incl. Fluids)
+ * - College Board AP Physics 2: Algebra-Based (Fall 2024 CED Units 9–15)
  */
 
-export const SYLLABUS_IDS = ['ib', 'alevel', 'ncuk'] as const;
+export const SYLLABUS_IDS = [
+  'ib',
+  'alevel',
+  'ncuk',
+  'caie',
+  'edexcel-ial',
+  'ap1',
+  'ap2',
+] as const;
 export type SyllabusId = (typeof SYLLABUS_IDS)[number];
+
+export const LEGACY_CORE_SYLLABUS_IDS = ['ib', 'alevel', 'ncuk'] as const;
+export type LegacyCoreSyllabusId = (typeof LEGACY_CORE_SYLLABUS_IDS)[number];
 
 export type IBSyllabusLevel = 'SL' | 'HL';
 export type ALevelSyllabusLevel = 'Y12' | 'Y13';
 export type NCUKSyllabusLevel = 'IFY' | 'IFY-S1' | 'IFY-S2';
+export type CAIESyllabusLevel = 'AS' | 'A2';
+export type EdexcelIALSyllabusLevel = 'IAS' | 'IA2';
+export type AP1SyllabusLevel = 'AP1';
+export type AP2SyllabusLevel = 'AP2';
 
 export type SyllabusLevel =
   | IBSyllabusLevel
   | ALevelSyllabusLevel
-  | NCUKSyllabusLevel;
+  | NCUKSyllabusLevel
+  | CAIESyllabusLevel
+  | EdexcelIALSyllabusLevel
+  | AP1SyllabusLevel
+  | AP2SyllabusLevel;
 
 export const VISUAL_FAMILY_HINTS = [
   'graphs',

@@ -16,6 +16,7 @@ import {
   PhysicsDomainId,
   QuestionDifficulty,
   QuestionFormat,
+  SYLLABUS_IDS,
   SyllabusId,
   WORK_ORDER_MANIFEST_SCHEMA_VERSION,
   WorkOrderManifest,
@@ -246,7 +247,7 @@ export function planWorkOrders(
       : DEFAULT_SIXTHPHYSICS_CONCEPT_CATALOGUE);
 
   const allowedSyllabi = new Set<SyllabusId>(
-    options.syllabi ?? ["ib", "alevel", "ncuk"],
+    options.syllabi ?? SYLLABUS_IDS,
   );
   const allowedLevels = options.levels ? new Set<string>(options.levels) : null;
   const allowedConcepts = options.concepts

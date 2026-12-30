@@ -16,12 +16,21 @@
  */
 
 import { ALEVEL_PHYSICS_SYLLABUS, ALEVEL_PHYSICS_TOPICS } from '@/lib/constants/syllabi/a-level-physics';
+import { AP_PHYSICS_1_SYLLABUS, AP_PHYSICS_1_TOPICS } from '@/lib/constants/syllabi/ap-physics-1';
+import { AP_PHYSICS_2_SYLLABUS, AP_PHYSICS_2_TOPICS } from '@/lib/constants/syllabi/ap-physics-2';
+import { CAIE_PHYSICS_SYLLABUS, CAIE_PHYSICS_TOPICS } from '@/lib/constants/syllabi/caie-physics';
+import {
+  EDEXCEL_IAL_PHYSICS_SYLLABUS,
+  EDEXCEL_IAL_PHYSICS_TOPICS,
+} from '@/lib/constants/syllabi/edexcel-ial-physics';
 import { IB_PHYSICS_SYLLABUS, IB_PHYSICS_TOPICS } from '@/lib/constants/syllabi/ib-physics';
+import { MULTIBOARD_CROSSWALK_EXTENSIONS } from '@/lib/constants/syllabi/multiboard-crosswalk-extensions';
 import { NCUK_PHYSICS_SYLLABUS, NCUK_PHYSICS_TOPICS } from '@/lib/constants/syllabi/ncuk-physics';
 import {
   CrosswalkEntry,
   CrosswalkSyllabusMapping,
   GeneratableSlice,
+  LegacyCoreSyllabusId,
   QuestionFormat,
   SubtopicSpec,
   SYLLABUS_IDS,
@@ -31,6 +40,10 @@ import {
   SyllabusTopicSpec,
   VisualFamilyHint,
 } from '@/lib/constants/syllabi/types';
+
+type RawCoreCrosswalkEntry = Omit<CrosswalkEntry, 'mappings'> & {
+  mappings: Record<LegacyCoreSyllabusId, CrosswalkSyllabusMapping>;
+};
 
 function excludedMapping(
   syllabus: SyllabusId,
@@ -56,9 +69,13 @@ export const SYLLABUS_CATALOGUES: Readonly<
   ib: IB_PHYSICS_SYLLABUS,
   alevel: ALEVEL_PHYSICS_SYLLABUS,
   ncuk: NCUK_PHYSICS_SYLLABUS,
+  caie: CAIE_PHYSICS_SYLLABUS,
+  'edexcel-ial': EDEXCEL_IAL_PHYSICS_SYLLABUS,
+  ap1: AP_PHYSICS_1_SYLLABUS,
+  ap2: AP_PHYSICS_2_SYLLABUS,
 };
 
-export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
+const CORE_SYLLABUS_CROSSWALK: readonly RawCoreCrosswalkEntry[] = [
   // ============================================================================
   // DOMAIN 1: MEASUREMENT, UNCERTAINTIES & GRAPHICAL ANALYSIS ('graphs')
   // ============================================================================
@@ -3375,6 +3392,27 @@ export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = [
   },
 ];
 
+export const SYLLABUS_CROSSWALK: readonly CrosswalkEntry[] = Object.freeze(
+  CORE_SYLLABUS_CROSSWALK.map((coreEntry): CrosswalkEntry => {
+    const ext = MULTIBOARD_CROSSWALK_EXTENSIONS[coreEntry.conceptId];
+    if (!ext) {
+      throw new Error(
+        `Missing multiboard crosswalk extension for conceptId "${coreEntry.conceptId}"`,
+      );
+    }
+    return {
+      ...coreEntry,
+      mappings: {
+        ...coreEntry.mappings,
+        ...ext.mappings,
+      },
+      divergenceNotes: ext.additionalDivergenceNotes
+        ? [...coreEntry.divergenceNotes, ...ext.additionalDivergenceNotes]
+        : coreEntry.divergenceNotes,
+    };
+  }),
+);
+
 // ============================================================================
 // INDEXED LOOKUPS & DETERMINISTIC QUERY HELPERS
 // ============================================================================
@@ -3386,25 +3424,25 @@ export const CROSSWALK_BY_CONCEPT_ID: Readonly<Record<string, CrosswalkEntry>> =
     ),
   );
 
+const ALL_SYLLABUS_TOPICS: readonly SyllabusTopicSpec[] = [
+  ...IB_PHYSICS_TOPICS,
+  ...ALEVEL_PHYSICS_TOPICS,
+  ...NCUK_PHYSICS_TOPICS,
+  ...CAIE_PHYSICS_TOPICS,
+  ...EDEXCEL_IAL_PHYSICS_TOPICS,
+  ...AP_PHYSICS_1_TOPICS,
+  ...AP_PHYSICS_2_TOPICS,
+];
+
 const TOPIC_BY_ID: Readonly<Record<string, SyllabusTopicSpec>> = Object.freeze(
-  Object.fromEntries(
-    [
-      ...IB_PHYSICS_TOPICS,
-      ...ALEVEL_PHYSICS_TOPICS,
-      ...NCUK_PHYSICS_TOPICS,
-    ].map((topic) => [topic.id, topic]),
-  ),
+  Object.fromEntries(ALL_SYLLABUS_TOPICS.map((topic) => [topic.id, topic])),
 );
 
 const SUBTOPIC_BY_ID: Readonly<
   Record<string, { topic: SyllabusTopicSpec; subtopic: SubtopicSpec }>
 > = Object.freeze(
   Object.fromEntries(
-    [
-      ...IB_PHYSICS_TOPICS,
-      ...ALEVEL_PHYSICS_TOPICS,
-      ...NCUK_PHYSICS_TOPICS,
-    ].flatMap((topic) =>
+    ALL_SYLLABUS_TOPICS.flatMap((topic) =>
       topic.subtopics.map((subtopic) => [subtopic.id, { topic, subtopic }]),
     ),
   ),
@@ -3437,6 +3475,10 @@ const LEVEL_ASSESSED_FORMATS: Readonly<
   ib: buildLevelFormatsForSyllabus('ib'),
   alevel: buildLevelFormatsForSyllabus('alevel'),
   ncuk: buildLevelFormatsForSyllabus('ncuk'),
+  caie: buildLevelFormatsForSyllabus('caie'),
+  'edexcel-ial': buildLevelFormatsForSyllabus('edexcel-ial'),
+  ap1: buildLevelFormatsForSyllabus('ap1'),
+  ap2: buildLevelFormatsForSyllabus('ap2'),
 });
 
 export interface GetTopicsBySyllabusOptions {
@@ -3445,6 +3487,7 @@ export interface GetTopicsBySyllabusOptions {
 }
 
 export interface GetCompatibleSyllabiOptions {
+  syllabi?: readonly SyllabusId[];
   level?: SyllabusLevel;
   format?: QuestionFormat;
   excludeOptionTopics?: boolean;
@@ -3550,6 +3593,7 @@ export function getCompatibleSyllabiForConcept(
   }
 
   const {
+    syllabi,
     level,
     format,
     excludeOptionTopics = false,
@@ -3558,8 +3602,9 @@ export function getCompatibleSyllabiForConcept(
   } = options;
 
   const compatible: CrosswalkSyllabusMapping[] = [];
+  const candidateSyllabi = syllabi ?? SYLLABUS_IDS;
 
-  for (const syllabusId of SYLLABUS_IDS) {
+  for (const syllabusId of candidateSyllabi) {
     const mapping = entry.mappings[syllabusId];
     if (!mapping.included) {
       continue;

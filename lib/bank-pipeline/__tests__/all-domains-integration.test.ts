@@ -780,7 +780,21 @@ describe("Wave 1 unified 10-domain + 3-syllabus harness integration", () => {
     }
   });
 
-  it("plans spec-accurate 3-syllabus work orders across all 10 visual domains and never assigns excluded topics", () => {
+  it("plans spec-accurate 7-syllabus work orders across all 10 visual domains and never assigns excluded topics", () => {
+    const legacyFullManifest = planWorkOrders({
+      syllabi: ["ib", "alevel", "ncuk"],
+      itemsPerSlice: 10,
+      baseSeed: 100_000,
+    });
+    const legacyCoreManifest = planWorkOrders({
+      syllabi: ["ib", "alevel", "ncuk"],
+      itemsPerSlice: 10,
+      baseSeed: 100_000,
+      includeOptionTopics: false,
+    });
+    expect(legacyFullManifest.totalSlices).toBe(537);
+    expect(legacyCoreManifest.totalSlices).toBe(530);
+
     const fullManifest = planWorkOrders({ itemsPerSlice: 10, baseSeed: 100_000 });
     const coreManifest = planWorkOrders({
       itemsPerSlice: 10,
@@ -791,11 +805,11 @@ describe("Wave 1 unified 10-domain + 3-syllabus harness integration", () => {
     expect(fullManifest.totalSlices).toBe(
       getGeneratableSlices({ includeOptionTopics: true }).length,
     );
-    expect(fullManifest.totalSlices).toBe(537);
+    expect(fullManifest.totalSlices).toBe(939);
     expect(coreManifest.totalSlices).toBe(
       getGeneratableSlices({ includeOptionTopics: false }).length,
     );
-    expect(coreManifest.totalSlices).toBe(530);
+    expect(coreManifest.totalSlices).toBe(932);
 
     // Every one of the 10 visual domains is planned
     const plannedDomains = new Set(fullManifest.slices.map((s) => s.domain));
@@ -844,16 +858,24 @@ describe("Wave 1 unified 10-domain + 3-syllabus harness integration", () => {
     }
 
     // Explicit syllabus-boundary exclusion guards:
-    // 1. Thin lenses NEVER assigned to IB 2025 or NCUK IFY (only UK A-Level Y13)
+    // 1. Thin lenses NEVER assigned to IB 2025, NCUK IFY, CAIE 9702, Edexcel IAL, or AP1 (only UK A-Level Y13 and AP2)
     const thinLensSlices = fullManifest.slices.filter(
       (s) => s.conceptId === "thin-lenses-geometric-optics",
     );
     expect(thinLensSlices.length).toBeGreaterThan(0);
-    expect(thinLensSlices.every((s) => s.syllabus === "alevel")).toBe(true);
+    expect(
+      thinLensSlices.every((s) =>
+        ["alevel", "ap2"].includes(s.syllabus),
+      ),
+    ).toBe(true);
     expect(
       fullManifest.slices.filter(
         (s) =>
-          (s.syllabus === "ib" || s.syllabus === "ncuk") &&
+          (s.syllabus === "ib" ||
+            s.syllabus === "ncuk" ||
+            s.syllabus === "caie" ||
+            s.syllabus === "edexcel-ial" ||
+            s.syllabus === "ap1") &&
           s.conceptId === "thin-lenses-geometric-optics",
       ),
     ).toEqual([]);

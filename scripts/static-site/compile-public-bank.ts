@@ -13,6 +13,10 @@ import {
 } from "../../lib/bank-pipeline/types";
 import {
   ALEVEL_PHYSICS_SYLLABUS,
+  AP_PHYSICS_1_SYLLABUS,
+  AP_PHYSICS_2_SYLLABUS,
+  CAIE_PHYSICS_SYLLABUS,
+  EDEXCEL_IAL_PHYSICS_SYLLABUS,
   IB_PHYSICS_SYLLABUS,
   NCUK_PHYSICS_SYLLABUS,
   type SyllabusLevel,
@@ -64,6 +68,10 @@ const SYLLABUS_CATALOGUES: Record<SyllabusId, SyllabusSpecificationCatalogue> =
     ib: IB_PHYSICS_SYLLABUS,
     alevel: ALEVEL_PHYSICS_SYLLABUS,
     ncuk: NCUK_PHYSICS_SYLLABUS,
+    caie: CAIE_PHYSICS_SYLLABUS,
+    "edexcel-ial": EDEXCEL_IAL_PHYSICS_SYLLABUS,
+    ap1: AP_PHYSICS_1_SYLLABUS,
+    ap2: AP_PHYSICS_2_SYLLABUS,
   };
 
 const SYLLABUS_META: Record<
@@ -88,6 +96,26 @@ const SYLLABUS_META: Record<
     shortLabel: "NCUK IFY",
     gravityConvention: "g = 9.81 m s⁻²",
     levels: ["IFY", "IFY-S1", "IFY-S2"],
+  },
+  caie: {
+    shortLabel: "CAIE 9702",
+    gravityConvention: "g = 9.81 m s⁻²",
+    levels: ["AS", "A2"],
+  },
+  "edexcel-ial": {
+    shortLabel: "Edexcel IAL",
+    gravityConvention: "g = 9.81 m s⁻²",
+    levels: ["IAS", "IA2"],
+  },
+  ap1: {
+    shortLabel: "AP Physics 1",
+    gravityConvention: "g = 9.8 m s⁻²",
+    levels: ["AP1"],
+  },
+  ap2: {
+    shortLabel: "AP Physics 2",
+    gravityConvention: "g = 9.8 m s⁻²",
+    levels: ["AP2"],
   },
 };
 
@@ -937,14 +965,12 @@ function selectFamilyItemsPerSyllabusCap(
   // multi-syllabus items first to avoid redundant slots.
   const selectedIds = new Set<string>();
   const selected: CompiledPublicRecord[] = [];
-  const countsBySyllabus: Record<
+  const countsBySyllabus = Object.fromEntries(
+    SYLLABUS_IDS.map((sid) => [sid, { total: 0, mcq: 0, structured: 0 }]),
+  ) as Record<
     SyllabusId,
     { total: number; mcq: number; structured: number }
-  > = {
-    ib: { total: 0, mcq: 0, structured: 0 },
-    alevel: { total: 0, mcq: 0, structured: 0 },
-    ncuk: { total: 0, mcq: 0, structured: 0 },
-  };
+  >;
 
   const getUniqueSyllabi = (rec: CompiledPublicRecord): SyllabusId[] => {
     const set = new Set<SyllabusId>();
@@ -1117,11 +1143,9 @@ function buildInterleavedFamilyTracks(
     rawSlices.push(nonIbSlice);
   }
 
-  const usedRoundsBySyllabus: Record<SyllabusId, Set<number>> = {
-    ib: new Set<number>(),
-    alevel: new Set<number>(),
-    ncuk: new Set<number>(),
-  };
+  const usedRoundsBySyllabus = Object.fromEntries(
+    SYLLABUS_IDS.map((sid) => [sid, new Set<number>()]),
+  ) as Record<SyllabusId, Set<number>>;
 
   const tracks: FamilyInterleaveTrack[] = [];
   for (let idx = 0; idx < rawSlices.length; idx += 1) {
@@ -1529,11 +1553,12 @@ export async function compilePublicBank(
     fullBankTotalItems,
     maxItemsPerFamily: effectiveMaxPerFamily,
     chunkCounts,
-    syllabusCounts: {
-      ib: manifest.syllabi.ib.questionCount,
-      alevel: manifest.syllabi.alevel.questionCount,
-      ncuk: manifest.syllabi.ncuk.questionCount,
-    },
+    syllabusCounts: Object.fromEntries(
+      SYLLABUS_IDS.map((sid) => [
+        sid,
+        manifest.syllabi[sid]?.questionCount ?? 0,
+      ]),
+    ) as Record<SyllabusId, number>,
     seedFallbackCount,
   };
 }

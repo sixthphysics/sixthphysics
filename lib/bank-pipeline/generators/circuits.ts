@@ -270,6 +270,7 @@ function buildSyllabusTags(
   slotIndex: number,
 ): SyllabusTag[] {
   const compatible = getCompatibleSyllabiForConcept(conceptId, {
+    syllabi: ["ib", "alevel", "ncuk"],
     format,
     excludeOptionTopics: true,
   });

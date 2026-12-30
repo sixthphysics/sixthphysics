@@ -241,7 +241,10 @@ function resolveThermalSyllabi(
   policy: ArchetypeSyllabusPolicy = {},
   syllabiFilter?: readonly SyllabusId[],
 ): SyllabusTag[] {
-  const mappings = getCompatibleSyllabiForConcept(conceptId, { format });
+  const mappings = getCompatibleSyllabiForConcept(conceptId, {
+    syllabi: ["ib", "alevel", "ncuk"],
+    format,
+  });
   const tags: SyllabusTag[] = [];
 
   for (const mapping of mappings) {
