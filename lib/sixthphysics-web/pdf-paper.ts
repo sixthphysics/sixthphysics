@@ -487,6 +487,83 @@ export const EXAM_PAPER_PRESETS: readonly ExamPaperPreset[] = [
     structuredCount: 2,
     durationMinutes: 25,
   },
+  // --- CAIE 9702, Edexcel IAL, AP Physics 1 & 2 PDF Paper Presets ---
+  {
+    id: 'pdf-caie-9702-p1-p2',
+    syllabus: 'caie',
+    level: 'AS',
+    shortTitle: 'CAIE 9702 AS Paper',
+    paperLabel: 'Paper 1 & Paper 2',
+    description:
+      'Cambridge International AS Physics 9702 combined practice paper with 20 AS MCQs and 5 structured questions (g = 9.81 m s⁻², +273.15 K).',
+    badgeLabel: '25 Qs · 90 min',
+    formatMode: 'mixed',
+    mcqCount: 20,
+    structuredCount: 5,
+    durationMinutes: 90,
+    recommended: true,
+  },
+  {
+    id: 'pdf-caie-9702-p4-a2',
+    syllabus: 'caie',
+    level: 'A2',
+    shortTitle: 'CAIE 9702 Paper 4',
+    paperLabel: 'Paper 4 (A2 Structured)',
+    description:
+      '100-mark Cambridge International A2 structured paper covering Topics 12–25 (no MCQs on A2 topics).',
+    badgeLabel: '100 marks · 120 min',
+    formatMode: 'structured',
+    mcqCount: 0,
+    structuredCount: 12,
+    targetTotalMarks: 100,
+    durationMinutes: 120,
+  },
+  {
+    id: 'pdf-edexcel-ial-unit-paper',
+    syllabus: 'edexcel-ial',
+    level: 'IAS',
+    shortTitle: 'Edexcel IAL Unit Paper',
+    paperLabel: 'Unit Examination',
+    description:
+      '80-mark Pearson Edexcel IAL unit paper opening with 10 Section A MCQs followed by Section B structured & conclusion-driven questions.',
+    badgeLabel: '80 marks · 90 min',
+    formatMode: 'mixed',
+    mcqCount: 10,
+    structuredCount: 8,
+    targetTotalMarks: 80,
+    durationMinutes: 90,
+    recommended: true,
+  },
+  {
+    id: 'pdf-ap1-full-exam',
+    syllabus: 'ap1',
+    level: 'AP1',
+    shortTitle: 'AP Physics 1 Exam',
+    paperLabel: 'Section I & Section II',
+    description:
+      'College Board AP Physics 1 practice paper (Units 1–8 including Unit 8 Fluids) with single-select MCQs and MR/TBR/EDA/QQT free-response questions.',
+    badgeLabel: '44 Qs · 180 min',
+    formatMode: 'mixed',
+    mcqCount: 40,
+    structuredCount: 4,
+    durationMinutes: 180,
+    recommended: true,
+  },
+  {
+    id: 'pdf-ap2-full-exam',
+    syllabus: 'ap2',
+    level: 'AP2',
+    shortTitle: 'AP Physics 2 Exam',
+    paperLabel: 'Section I & Section II',
+    description:
+      'College Board AP Physics 2 practice paper (Units 9–15, ΔU = Q + W with W = −PΔV) with single-select MCQs and MR/TBR/EDA/QQT free-response questions.',
+    badgeLabel: '44 Qs · 180 min',
+    formatMode: 'mixed',
+    mcqCount: 40,
+    structuredCount: 4,
+    durationMinutes: 180,
+    recommended: true,
+  },
 ];
 
 export function getExamPaperPresetsForSyllabus(
@@ -499,7 +576,7 @@ export function getDefaultPresetForSyllabus(
   syllabus: SyllabusId
 ): ExamPaperPreset {
   const presets = getExamPaperPresetsForSyllabus(syllabus);
-  return presets.find((p) => p.recommended) ?? presets[0];
+  return presets.find((p) => p.recommended) ?? presets[0] ?? EXAM_PAPER_PRESETS[0];
 }
 
 function createMulberry32(seed: number): () => number {
@@ -538,7 +615,15 @@ export function generatePaperCode(syllabus: SyllabusId, seed: number): string {
       ? 'SP-IB25'
       : syllabus === 'alevel'
         ? 'SP-AL74'
-        : 'SP-NC05';
+        : syllabus === 'caie'
+          ? 'SP-CA97'
+          : syllabus === 'edexcel-ial'
+            ? 'SP-EI11'
+            : syllabus === 'ap1'
+              ? 'SP-AP01'
+              : syllabus === 'ap2'
+                ? 'SP-AP02'
+                : 'SP-NC05';
   const token = ((seed >>> 0) % 1679616)
     .toString(36)
     .toUpperCase()
@@ -560,6 +645,22 @@ export function formatLevelDisplay(
     if (norm === 'Y12' || norm === 'AS') return 'AS / Year 12';
     if (norm === 'Y13') return 'A-Level / Year 13';
     return 'AS & A-Level';
+  }
+  if (syllabus === 'caie') {
+    if (norm === 'AS') return 'AS Level (Topics 1–11)';
+    if (norm === 'A2') return 'Full A Level (Topics 1–25)';
+    return 'AS & A Level (9702)';
+  }
+  if (syllabus === 'edexcel-ial') {
+    if (norm === 'IAS' || norm === 'AS') return 'International AS (Units 1–3)';
+    if (norm === 'IA2' || norm === 'IAL') return 'International A-Level (Units 1–6)';
+    return 'IAS & IAL (WPH11–16)';
+  }
+  if (syllabus === 'ap1') {
+    return 'AP Physics 1 (Units 1–8)';
+  }
+  if (syllabus === 'ap2') {
+    return 'AP Physics 2 (Units 9–15)';
   }
   if (norm === 'IFY-S1' || norm === 'S1') return 'Semester 1 (IFY-S1)';
   if (norm === 'IFY-S2' || norm === 'S2') return 'Semester 2 (IFY-S2)';
@@ -603,6 +704,56 @@ export function buildDefaultPaperTitle(
     return ['A-Level Physics', levelToken, paperSuffix]
       .filter(Boolean)
       .join(' · ');
+  }
+
+  if (syllabus === 'caie') {
+    const paperSuffix =
+      presetPaperLabel ??
+      (formatMode === 'mcq'
+        ? 'Paper 1 (MCQ)'
+        : formatMode === 'structured'
+          ? normLevel === 'A2'
+            ? 'Paper 4 (Structured)'
+            : 'Paper 2 (Structured)'
+          : 'Practice Paper');
+    return ['CAIE 9702 Physics', levelToken, paperSuffix]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  if (syllabus === 'edexcel-ial') {
+    const paperSuffix =
+      presetPaperLabel ??
+      (formatMode === 'mcq'
+        ? 'Section A (MCQ)'
+        : formatMode === 'structured'
+          ? 'Section B (Structured)'
+          : 'Unit Examination');
+    return ['Edexcel IAL Physics', levelToken, paperSuffix]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  if (syllabus === 'ap1') {
+    const paperSuffix =
+      presetPaperLabel ??
+      (formatMode === 'mcq'
+        ? 'Section I (MCQ)'
+        : formatMode === 'structured'
+          ? 'Section II (FRQ)'
+          : 'Practice Exam');
+    return ['AP Physics 1', paperSuffix].filter(Boolean).join(' · ');
+  }
+
+  if (syllabus === 'ap2') {
+    const paperSuffix =
+      presetPaperLabel ??
+      (formatMode === 'mcq'
+        ? 'Section I (MCQ)'
+        : formatMode === 'structured'
+          ? 'Section II (FRQ)'
+          : 'Practice Exam');
+    return ['AP Physics 2', paperSuffix].filter(Boolean).join(' · ');
   }
 
   const paperSuffix =

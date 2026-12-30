@@ -752,11 +752,8 @@ const RAW_OVERRIDES: Readonly<
     'edexcel-ial':
       'AC r.m.s. equations (I_rms = I_0 / sqrt(2)) and transformers (N_s / N_p = V_s / V_p) are excluded from Pearson Edexcel IAL WPH11–WPH16 (2018 Spec Issue 3).',
     ap1: 'Electromagnetic induction belongs to AP Physics 2 Unit 12.',
-    ap2: {
-      equationsUsed: ['|ε| = |ΔΦ_B / Δt|'],
-      assumptionAndSignNotes:
-        'SCOPE NOTE: AP Physics 2 Unit 12 covers induced emf in rotating/moving coils via Faraday’s law; r.m.s. AC impedance and transformer turns-ratio equations are not on the AP2 Equations Sheet.',
-    },
+    ap2:
+      'AC r.m.s. circuits and ideal transformers (N_s / N_p = V_s / V_p) are excluded from AP Physics 2 (Fall 2024 CED Unit 12 covers DC Faraday/motional emf only).',
   },
   'simple-harmonic-motion': {
     caie: {
@@ -822,8 +819,9 @@ const RAW_OVERRIDES: Readonly<
     },
     ap1: 'Wave mechanics and physical optics moved entirely to AP Physics 2 Unit 14.',
     ap2: {
-      equationsUsed: ['v = λf', 'I = I_0 cos^2 θ'],
-      assumptionAndSignNotes: 'AP Physics 2 Unit 14 covers mechanical/EM progressive waves and quantitative Malus’s law I = I_0 cos^2 θ.',
+      equationsUsed: ['v = λf'],
+      assumptionAndSignNotes:
+        'AP Physics 2 Unit 14 (CED 14.1–14.3) covers mechanical/EM progressive waves and qualitative linear polarization only (quantitative Malus’s law I = I_0 cos^2 θ is excluded).',
     },
   },
   'double-slit-interference': {
@@ -831,10 +829,8 @@ const RAW_OVERRIDES: Readonly<
       equationsUsed: ['x = λD / a'],
       assumptionAndSignNotes: 'CAIE 9702 Topic 8 (AS+A2) writes fringe separation as x = λD / a (where a is slit separation).',
     },
-    'edexcel-ial': {
-      equationsUsed: ['Δφ = (2π / λ) Δx'],
-      assumptionAndSignNotes: 'Edexcel IAL WPH12 assesses two-source path/phase difference superposition and Young’s slits.',
-    },
+    'edexcel-ial':
+      'Young’s double-slit fringe-spacing equation (w = λD / s) is excluded from Pearson Edexcel IAL WPH12 (2018 Spec Issue 3 assesses diffraction gratings nλ = d sin θ in Core Practical 5; 0/116 QPs examine double-slit fringe spacing).',
     ap1: 'Wave interference belongs to AP Physics 2 Unit 14.',
     ap2: {
       equationsUsed: ['d sin θ = mλ', 'Δy ≈ mλL / d'],

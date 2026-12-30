@@ -378,8 +378,11 @@ const NCUK_SYMBOL_LATEX_MAP: Record<string, string> = {
   m_p: 'm_{\\text{p}}',
   m_n: 'm_{\\text{n}}',
   '1 eV': '1\\,\\text{eV}',
+  '1 atm': '1\\,\\text{atm}',
   ε_0: '\\varepsilon_0',
+  μ_0: '\\mu_0',
   k_e: 'k_{\\text{e}}',
+  k_B: 'k_{\\text{B}}',
   N_A: 'N_{\\text{A}}',
   σ: '\\sigma',
 };
@@ -487,6 +490,20 @@ function equationMatchesPaperLevel(
       return eq.level === 'IFY-S2' || eq.level === 'IFY';
     }
     return true;
+  }
+  if (syllabus === 'caie') {
+    if (normalized === 'AS') return eq.level === 'AS';
+    return true; // A2 includes both AS and A2 equations
+  }
+  if (syllabus === 'edexcel-ial') {
+    if (normalized === 'IAS' || normalized === 'AS') return eq.level === 'IAS';
+    return true; // IA2 includes both IAS and IA2 equations
+  }
+  if (syllabus === 'ap1') {
+    return eq.level === 'AP1';
+  }
+  if (syllabus === 'ap2') {
+    return eq.level === 'AP2';
   }
   return true;
 }

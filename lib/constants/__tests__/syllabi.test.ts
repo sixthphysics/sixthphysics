@@ -513,7 +513,6 @@ describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
       expect(stellarMcq.map((m) => m.syllabus)).toEqual([
         'ib',
         'ncuk',
-        'caie',
         'edexcel-ial',
         'ap2',
       ]);
@@ -561,7 +560,7 @@ describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
       expect(legacyCoreOnlySlices).toHaveLength(530);
 
       const defaultSlices = getGeneratableSlices();
-      expect(defaultSlices).toHaveLength(939);
+      expect(defaultSlices).toHaveLength(910);
 
       const seenTuples = new Set<string>();
       for (const slice of defaultSlices) {
@@ -581,7 +580,7 @@ describe('SixthPhysics Multi-Syllabus Catalogues & Unified Crosswalk', () => {
       }
 
       const coreOnlySlices = getGeneratableSlices({ includeOptionTopics: false });
-      expect(coreOnlySlices).toHaveLength(932);
+      expect(coreOnlySlices).toHaveLength(903);
       expect(
         coreOnlySlices.every((sl) => !getSubtopicById(sl.subtopicId)?.isOption),
       ).toBe(true);

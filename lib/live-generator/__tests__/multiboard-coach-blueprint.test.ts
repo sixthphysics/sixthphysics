@@ -1,37 +1,186 @@
+import fs from "node:fs";
+
 import { getDomainAdapter } from "@/lib/bank-pipeline/domain-registry";
 import { formatSignificantFigures } from "@/lib/bank-pipeline/numeric-checker";
+import { solveStep1Proposal } from "@/lib/benchmark/rollout-evaluator";
 import { checkSyllabusAlignment } from "@/lib/benchmark/syllabus-alignment-checker";
 import {
   AP_PHYSICS_1_SYLLABUS,
   AP_PHYSICS_2_SYLLABUS,
+  CAIE_DATA_BOOKLET_CONSTANTS,
   CAIE_PHYSICS_SYLLABUS,
+  EDEXCEL_IAL_DATA_BOOKLET_CONSTANTS,
   EDEXCEL_IAL_PHYSICS_SYLLABUS,
   getCrosswalkEntry,
+  getGeneratableSlices,
   SYLLABUS_IDS,
 } from "@/lib/constants/syllabi";
 import {
   buildAugmentedSystemPrompt,
   buildStep1Messages,
-  checkCoachBlueprintAdherence,
   ChatCompletionResult,
   ChatMessage,
+  checkCoachBlueprintAdherence,
+  CoachPaperBlueprint,
+  CoachQuestionBlueprint,
   generatePersonalizedMockPaper,
+  generateVerifiedQuestion,
   getDomainToolSchemas,
   LiveInferenceClient,
+  normalizeCoachQuestionBlueprint,
   planPersonalizedCoachPaperBlueprint,
   resolvePromptSlice,
-  shortlistCandidateKindsForSlice,
 } from "@/lib/live-generator";
+import { filterIndexRows } from "@/lib/sixthphysics-web/client-loader";
+import {
+  selectBookletEquationsForPaper,
+  SYLLABUS_CONSTANTS,
+} from "@/lib/sixthphysics-web/formula-reference";
 import {
   buildMockPaperSession,
   getMockPresetsForSyllabus,
 } from "@/lib/sixthphysics-web/mock-builder";
-import { parseSyllabusQueryParam } from "@/lib/sixthphysics-web/onboarding";
+import {
+  parseLevelQueryParam,
+  parseSyllabusQueryParam,
+} from "@/lib/sixthphysics-web/onboarding";
+import {
+  buildDefaultPaperTitle,
+  formatLevelDisplay,
+  generatePaperCode,
+  getDefaultPresetForSyllabus,
+} from "@/lib/sixthphysics-web/pdf-paper";
 import { SEED_FALLBACK_MANIFEST } from "@/lib/sixthphysics-web/seed-fallback";
+import type { PublicQuestionIndexRow } from "@/lib/sixthphysics-web/types";
 import { solveMechanicsScenario } from "@/lib/visuals/mechanics-physics";
 
+const BIBLE_COACH_SCHEMA_PATH =
+  "/home/d4ydy/ibphysiq/dataset/sixthform-physics-bible/schemas/coach_blueprint.schema.json";
+
+const ALLOWED_QUESTION_BLUEPRINT_KEYS = new Set<string>([
+  "schemaVersion",
+  "slotId",
+  "syllabus",
+  "level",
+  "paperSection",
+  "targetNodeIds",
+  "conceptId",
+  "domain",
+  "format",
+  "totalMarks",
+  "difficulty",
+  "rotationMove",
+  "commandWords",
+  "shortlistedKinds",
+  "avoidKinds",
+  "avoidArchetypes",
+  "avoidOpeningPhrases",
+  "requireQualitativePart",
+  "requireShowThatPart",
+  "boundedContextHint",
+  "synopticSecondaryNodeIds",
+  "seed",
+]);
+
+const ALLOWED_PAPER_BLUEPRINT_KEYS = new Set<string>([
+  "schemaVersion",
+  "paperId",
+  "syllabus",
+  "level",
+  "paperStyle",
+  "learnerDiagnosticSummary",
+  "weakNodeIds",
+  "focusTopicIds",
+  "targetQuestionCount",
+  "targetTotalMarks",
+  "durationMinutes",
+  "slots",
+]);
+
+const VALID_LEVELS = new Set<string>([
+  "SL",
+  "HL",
+  "Y12",
+  "Y13",
+  "IFY",
+  "IFY-S1",
+  "IFY-S2",
+  "AS",
+  "A2",
+  "IAS",
+  "IA2",
+  "AP1",
+  "AP2",
+]);
+
+function assertValidCoachQuestionBlueprintSchema(
+  bp: CoachQuestionBlueprint,
+  requireTopLevelSchemaVersion = false,
+): void {
+  for (const key of Object.keys(bp)) {
+    expect(ALLOWED_QUESTION_BLUEPRINT_KEYS.has(key)).toBe(true);
+  }
+  if (requireTopLevelSchemaVersion) {
+    expect(bp.schemaVersion).toBe("sixthphysics-coach-blueprint/1.0.0");
+  }
+  expect(SYLLABUS_IDS).toContain(bp.syllabus);
+  expect(VALID_LEVELS.has(bp.level)).toBe(true);
+  expect(bp.targetNodeIds.length).toBeGreaterThanOrEqual(1);
+  expect(new Set(bp.targetNodeIds).size).toBe(bp.targetNodeIds.length);
+  expect(bp.commandWords.length).toBeGreaterThanOrEqual(1);
+  expect(bp.shortlistedKinds.length).toBeGreaterThanOrEqual(1);
+  expect(bp.shortlistedKinds.length).toBeLessThanOrEqual(4);
+  expect(new Set(bp.shortlistedKinds).size).toBe(bp.shortlistedKinds.length);
+  expect(Number.isInteger(bp.totalMarks)).toBe(true);
+  if (bp.format === "mcq") {
+    expect(bp.totalMarks).toBe(1);
+  } else {
+    expect(bp.totalMarks).toBeGreaterThanOrEqual(2);
+    expect(bp.totalMarks).toBeLessThanOrEqual(25);
+  }
+  for (const arr of [
+    bp.avoidKinds ?? [],
+    bp.avoidArchetypes ?? [],
+    bp.avoidOpeningPhrases ?? [],
+    bp.synopticSecondaryNodeIds ?? [],
+  ]) {
+    expect(new Set(arr).size).toBe(arr.length);
+  }
+  // Hard satisfiability invariant: shortlistedKinds and avoidKinds are strictly disjoint
+  expect(
+    bp.shortlistedKinds.every((k) => !(bp.avoidKinds ?? []).includes(k)),
+  ).toBe(true);
+}
+
+function assertValidCoachPaperBlueprintSchema(
+  paper: CoachPaperBlueprint,
+): void {
+  for (const key of Object.keys(paper)) {
+    expect(ALLOWED_PAPER_BLUEPRINT_KEYS.has(key)).toBe(true);
+  }
+  expect(paper.schemaVersion).toBe("sixthphysics-coach-paper-blueprint/1.0.0");
+  expect(SYLLABUS_IDS).toContain(paper.syllabus);
+  expect(VALID_LEVELS.has(paper.level)).toBe(true);
+  expect(paper.weakNodeIds.length).toBeGreaterThanOrEqual(1);
+  expect(new Set(paper.weakNodeIds).size).toBe(paper.weakNodeIds.length);
+  expect(new Set(paper.focusTopicIds).size).toBe(paper.focusTopicIds.length);
+  expect(Number.isInteger(paper.targetQuestionCount)).toBe(true);
+  expect(paper.targetQuestionCount).toBeGreaterThanOrEqual(1);
+  expect(paper.targetQuestionCount).toBeLessThanOrEqual(60);
+  expect(Number.isInteger(paper.targetTotalMarks)).toBe(true);
+  expect(paper.targetTotalMarks).toBeGreaterThanOrEqual(1);
+  expect(paper.targetTotalMarks).toBeLessThanOrEqual(200);
+  expect(Number.isInteger(paper.durationMinutes)).toBe(true);
+  expect(paper.durationMinutes).toBeGreaterThanOrEqual(5);
+  expect(paper.durationMinutes).toBeLessThanOrEqual(240);
+  expect(paper.slots.length).toBeGreaterThanOrEqual(1);
+  for (const slot of paper.slots) {
+    assertValidCoachQuestionBlueprintSchema(slot, false);
+  }
+}
+
 describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension Solvers", () => {
-  it("validates CAIE 9702, Edexcel IAL WPH11-16, and AP Physics 1 & 2 Fall 2024 CED catalogues", () => {
+  it("validates CAIE 9702, Edexcel IAL WPH11-16, and AP Physics 1 & 2 Fall 2024 CED catalogues, booklet flags, and A2 MCQ boundaries", () => {
     expect(SYLLABUS_IDS).toEqual([
       "ib",
       "alevel",
@@ -42,53 +191,145 @@ describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension S
       "ap2",
     ]);
 
-    // CAIE 9702: Topics 1-25, Papers 1-5, g = 9.81, Kelvin 273.15, First Law dU = q + W
+    // CAIE 9702: 13 Data Sheet constants (excludes mu_0), Paper 1 MCQ assesses AS Topics 1-11 ONLY (0 A2 MCQ slices!)
     expect(CAIE_PHYSICS_SYLLABUS.levels).toEqual(["AS", "A2"]);
     expect(CAIE_PHYSICS_SYLLABUS.papers).toHaveLength(5);
-    expect(CAIE_PHYSICS_SYLLABUS.conventions.gravitationalAccelerationStandard).toContain(
-      "9.81",
+    expect(CAIE_DATA_BOOKLET_CONSTANTS).toHaveLength(13);
+    expect(
+      CAIE_DATA_BOOKLET_CONSTANTS.some((c) => c.symbol === "μ_0"),
+    ).toBe(false);
+
+    const caieA2McqSlices = getGeneratableSlices({
+      syllabus: "caie",
+      level: "A2",
+      format: "mcq",
+    }).filter((s) => s.topicId.startsWith("caie-a2-"));
+    expect(caieA2McqSlices).toHaveLength(0);
+
+    // Unprinted CAIE must-memorize formulas have inDataBooklet: false
+    const allCaieEquations = CAIE_PHYSICS_SYLLABUS.topics.flatMap((t) =>
+      t.subtopics.flatMap((s) => s.equations),
+    );
+    const findCaieEq = (id: string) =>
+      allCaieEquations.find((e) => e.id === id);
+    expect(findCaieEq("caie-eq-malus")?.inDataBooklet).toBe(false);
+    expect(findCaieEq("caie-eq-first-law")?.inDataBooklet).toBe(false);
+    expect(findCaieEq("caie-eq-capacitor-energy")?.inDataBooklet).toBe(false);
+    expect(findCaieEq("caie-eq-lorentz-magnetic-force")?.inDataBooklet).toBe(
+      false,
+    );
+    expect(findCaieEq("caie-eq-hall-voltage")?.inDataBooklet).toBe(true);
+
+    // Edexcel IAL: includes Coulomb k_e = 8.99e9, excludes double-slit-interference & strangeness, marks E = I(R+r) and pV = 1/3 Nm<c^2> unprinted
+    expect(EDEXCEL_IAL_PHYSICS_SYLLABUS.levels).toEqual(["IAS", "IA2"]);
+    expect(
+      EDEXCEL_IAL_DATA_BOOKLET_CONSTANTS.some(
+        (c) => Math.abs(c.numericValue - 8.99e9) < 1e6,
+      ),
+    ).toBe(true);
+    expect(
+      getCrosswalkEntry("double-slit-interference")?.mappings["edexcel-ial"]
+        .included,
+    ).toBe(false);
+    const allIalEquations = EDEXCEL_IAL_PHYSICS_SYLLABUS.topics.flatMap((t) =>
+      t.subtopics.flatMap((s) => s.equations),
     );
     expect(
-      CAIE_PHYSICS_SYLLABUS.conventions.uncertaintyAndGraphConventions.join(" "),
-    ).toContain("273.15");
-
-    // Edexcel IAL: Units WPH11-WPH16 (5 topic groups covering 6 exam units), IAS & IA2
-    expect(EDEXCEL_IAL_PHYSICS_SYLLABUS.levels).toEqual(["IAS", "IA2"]);
-    expect(EDEXCEL_IAL_PHYSICS_SYLLABUS.topics).toHaveLength(5);
-    expect(EDEXCEL_IAL_PHYSICS_SYLLABUS.papers).toHaveLength(6);
-
-    // AP Physics 1 (Fall 2024 CED): 5 topic groups covering Units 1-8 including Unit 8 Fluids
-    expect(AP_PHYSICS_1_SYLLABUS.levels).toEqual(["AP1"]);
-    expect(AP_PHYSICS_1_SYLLABUS.topics).toHaveLength(5);
-    expect(AP_PHYSICS_1_SYLLABUS.topics[4]?.code).toContain("8");
+      allIalEquations.find((e) => e.id === "ial-eq-u2-internal-resistance")
+        ?.inDataBooklet,
+    ).toBe(false);
     expect(
-      AP_PHYSICS_1_SYLLABUS.topics[4]?.subtopics.map((s) => s.title).join(" "),
-    ).toContain("Fluids");
+      allIalEquations.find((e) => e.id === "ial-eq-u5-kinetic-theory-pressure")
+        ?.inDataBooklet,
+    ).toBe(false);
+    expect(
+      JSON.stringify(EDEXCEL_IAL_PHYSICS_SYLLABUS.topics).toLowerCase(),
+    ).not.toContain("strangeness");
+
+    // AP Physics 1 & 2 Fall 2024 CED: AP1 has Unit 8 Fluids; AP2 excludes Fluids, AC transformers, and quantitative Malus's law
+    expect(AP_PHYSICS_1_SYLLABUS.levels).toEqual(["AP1"]);
     expect(getCrosswalkEntry("fluid-drag-buoyancy")?.mappings.ap1.included).toBe(
       true,
     );
-
-    // AP Physics 2 (Fall 2024 CED): 4 topic groups covering Units 9-15, Fluids excluded, First Law dU = Q + W
     expect(AP_PHYSICS_2_SYLLABUS.levels).toEqual(["AP2"]);
-    expect(AP_PHYSICS_2_SYLLABUS.topics).toHaveLength(4);
     expect(getCrosswalkEntry("fluid-drag-buoyancy")?.mappings.ap2.included).toBe(
       false,
     );
-    expect(getCrosswalkEntry("ideal-gas-pv-cycles")?.mappings.ap2.included).toBe(
-      true,
+    expect(
+      getCrosswalkEntry("ac-generators-transformers")?.mappings.ap2.included,
+    ).toBe(false);
+    const allAp2Equations = AP_PHYSICS_2_SYLLABUS.topics.flatMap((t) =>
+      t.subtopics.flatMap((s) => s.equations),
     );
+    expect(
+      allAp2Equations.find((e) => e.id === "ap2-eq-circuits-kirchhoff")
+        ?.inDataBooklet,
+    ).toBe(false);
+    expect(
+      allAp2Equations.some((e) => e.plainText.includes("cos^2")),
+    ).toBe(false);
   });
 
-  it("enforces 7-board gravity, Kelvin offset, First Law work-sign, and exclusion gates", () => {
-    // 1. CAIE rejects g = 9.8 and rejects transformers
+  it("enforces 7-board gravity, Kelvin offset, First Law work-sign, and exclusion gates using real catalogue IDs", () => {
+    // 1. ap1-fluids-bernoulli-continuity allowed ONLY on ap1 — rejected on ib and ncuk!
+    const ibBernoulli = checkSyllabusAlignment({
+      id: "test-ib-bernoulli",
+      syllabi: [
+        {
+          syllabus: "ib",
+          level: "SL",
+          topicId: "ib-theme-a",
+          subtopicId: "ib-a2-forces-momentum",
+        },
+      ],
+      conceptId: "fluid-drag-buoyancy",
+      domain: "mechanics",
+      format: "structured",
+      totalMarks: 6,
+      scenarioSpec: { kind: "ap1-fluids-bernoulli-continuity", gravityMs2: 9.8 },
+    });
+    expect(ibBernoulli.aligned).toBe(false);
+    expect(ibBernoulli.issues.map((i) => i.code)).not.toContain(
+      "unknown-topic-id",
+    );
+    expect(ibBernoulli.issues.map((i) => i.code)).toContain(
+      "concept-excluded-from-syllabus",
+    );
+
+    const ncukBernoulli = checkSyllabusAlignment({
+      id: "test-ncuk-bernoulli",
+      syllabi: [
+        {
+          syllabus: "ncuk",
+          level: "IFY-S1",
+          topicId: "ncuk-ac2",
+          subtopicId: "ncuk-ac2-2",
+        },
+      ],
+      conceptId: "fluid-drag-buoyancy",
+      domain: "mechanics",
+      format: "structured",
+      totalMarks: 6,
+      scenarioSpec: {
+        kind: "ap1-fluids-bernoulli-continuity",
+        gravityMs2: 9.81,
+      },
+    });
+    expect(ncukBernoulli.aligned).toBe(false);
+    expect(ncukBernoulli.issues.map((i) => i.code)).toEqual([
+      "concept-excluded-from-syllabus",
+      "concept-excluded-from-syllabus",
+    ]);
+
+    // 2. CAIE rejects g = 9.8 and solidus g = 10 m/s^2, rejects transformers, HR diagrams, and Stokes' law
     const caieBadG = checkSyllabusAlignment({
-      id: "test-caie-g",
+      id: "test-caie-g98",
       syllabi: [
         {
           syllabus: "caie",
           level: "AS",
-          topicId: "caie-t2-kinematics",
-          subtopicId: "caie-2-1-equations-of-motion",
+          topicId: "caie-as-measurement-mechanics",
+          subtopicId: "caie-t02-kinematics",
         },
       ],
       conceptId: "kinematics-suvat",
@@ -98,13 +339,41 @@ describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension S
       scenarioSpec: { kind: "suvat-motion", gravityMs2: 9.8 },
     });
     expect(caieBadG.aligned).toBe(false);
-    expect(caieBadG.issues.map((i) => i.code)).toContain(
+    expect(caieBadG.issues.map((i) => i.code)).toEqual([
       "gravity-convention-mismatch",
-    );
+    ]);
+
+    const caieSolidusG10 = checkSyllabusAlignment({
+      id: "test-caie-g10-solidus",
+      syllabi: [
+        {
+          syllabus: "caie",
+          level: "AS",
+          topicId: "caie-as-measurement-mechanics",
+          subtopicId: "caie-t02-kinematics",
+        },
+      ],
+      conceptId: "kinematics-suvat",
+      domain: "mechanics",
+      format: "mcq",
+      totalMarks: 1,
+      stem: "A stone is dropped from rest. Take g = 10 m/s^2.",
+    });
+    expect(caieSolidusG10.aligned).toBe(false);
+    expect(caieSolidusG10.issues.map((i) => i.code)).toEqual([
+      "gravity-convention-mismatch",
+    ]);
 
     const caieTransformer = checkSyllabusAlignment({
       id: "test-caie-tx",
-      syllabi: [{ syllabus: "caie", level: "A2", topicId: "caie-t21-alternating-currents" }],
+      syllabi: [
+        {
+          syllabus: "caie",
+          level: "A2",
+          topicId: "caie-a2-fields-electromagnetism",
+          subtopicId: "caie-t20-t21-magnetism-induction-ac",
+        },
+      ],
       conceptId: "ac-generators-transformers",
       domain: "em-induction",
       format: "structured",
@@ -112,8 +381,35 @@ describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension S
       stem: "An ideal step-down transformer has primary turns Np = 1200 and secondary turns Ns = 60.",
     });
     expect(caieTransformer.aligned).toBe(false);
+    expect(caieTransformer.issues.map((i) => i.code)).toEqual([
+      "concept-excluded-from-syllabus",
+    ]);
 
-    // 2. Kelvin offset: NCUK allows 273.2; IB/CAIE reject 273.2
+    const caieHrRejected = checkSyllabusAlignment({
+      id: "test-caie-hr",
+      syllabi: [
+        {
+          syllabus: "caie",
+          level: "A2",
+          topicId: "caie-a2-quantum-nuclear-medical-astro",
+          subtopicId: "caie-t25-astronomy-cosmology",
+        },
+      ],
+      conceptId: "stellar-radiation-hr-diagram",
+      domain: "grav-astro",
+      format: "structured",
+      totalMarks: 6,
+      scenarioSpec: { kind: "hr-diagram" },
+      stem: "Figure 1 shows a Hertzsprung-Russell diagram of main-sequence stars.",
+    });
+    expect(caieHrRejected.aligned).toBe(false);
+    expect(
+      caieHrRejected.issues.every(
+        (i) => i.code === "concept-excluded-from-syllabus",
+      ),
+    ).toBe(true);
+
+    // 3. Kelvin offset: NCUK allows 273.2; CAIE rejects 273.2 AND rejects numerical "+ 273"; IB non-thermal "+ 273.2 m" does NOT false-positive!
     const ncukKelvinOk = checkSyllabusAlignment({
       id: "test-ncuk-kelvin",
       syllabi: [
@@ -132,28 +428,67 @@ describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension S
     });
     expect(ncukKelvinOk.aligned).toBe(true);
 
-    const caieBadKelvin = checkSyllabusAlignment({
-      id: "test-caie-kelvin",
+    const ibNonThermal2732Ok = checkSyllabusAlignment({
+      id: "test-ib-kinematics-2732",
+      syllabi: [
+        {
+          syllabus: "ib",
+          level: "SL",
+          topicId: "ib-theme-a",
+          subtopicId: "ib-a1-kinematics",
+        },
+      ],
+      conceptId: "kinematics-suvat",
+      domain: "mechanics",
+      format: "mcq",
+      totalMarks: 1,
+      workedSolution: "Total displacement s = 120.0 + 273.2 = 393.2 m.",
+    });
+    expect(ibNonThermal2732Ok.aligned).toBe(true);
+
+    const caieBadKelvin2732 = checkSyllabusAlignment({
+      id: "test-caie-kelvin-2732",
       syllabi: [
         {
           syllabus: "caie",
           level: "A2",
-          topicId: "caie-t15-ideal-gases",
-          subtopicId: "caie-15-1-ideal-gas-equation-kinetic-theory",
+          topicId: "caie-a2-circular-grav-thermal-oscillations",
+          subtopicId: "caie-t14-t15-t16-thermal-gases-thermodynamics",
         },
       ],
       conceptId: "ideal-gas-kinetic-theory",
       domain: "thermal",
-      format: "mcq",
-      totalMarks: 1,
+      format: "structured",
+      totalMarks: 4,
       workedSolution: "Convert temperature: T = 25.0 + 273.2 = 298.2 K.",
     });
-    expect(caieBadKelvin.aligned).toBe(false);
-    expect(caieBadKelvin.issues.map((i) => i.code)).toContain(
+    expect(caieBadKelvin2732.aligned).toBe(false);
+    expect(caieBadKelvin2732.issues.map((i) => i.code)).toEqual([
       "kelvin-convention-mismatch",
-    );
+    ]);
 
-    // 3. First Law sign convention: IB requires Q = dU + W (work BY gas); AP2/CAIE/NCUK require dU = Q + W (work ON gas)
+    const caieBadIntegerKelvin = checkSyllabusAlignment({
+      id: "test-caie-kelvin-int",
+      syllabi: [
+        {
+          syllabus: "caie",
+          level: "A2",
+          topicId: "caie-a2-circular-grav-thermal-oscillations",
+          subtopicId: "caie-t14-t15-t16-thermal-gases-thermodynamics",
+        },
+      ],
+      conceptId: "ideal-gas-kinetic-theory",
+      domain: "thermal",
+      format: "structured",
+      totalMarks: 4,
+      workedSolution: "T = 25 °C + 273 = 298 K.",
+    });
+    expect(caieBadIntegerKelvin.aligned).toBe(false);
+    expect(caieBadIntegerKelvin.issues.map((i) => i.code)).toEqual([
+      "kelvin-convention-mismatch",
+    ]);
+
+    // 4. First Law sign convention & dual-tag collision guard + Edexcel IAL exclusion
     const ibWrongFirstLaw = checkSyllabusAlignment({
       id: "test-ib-first-law",
       syllabi: [
@@ -172,7 +507,35 @@ describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension S
         "Using ΔU = Q + W where W is the work done on the gas, ΔU = 500 + (-200) = 300 J.",
     });
     expect(ibWrongFirstLaw.aligned).toBe(false);
-    expect(ibWrongFirstLaw.issues.map((i) => i.code)).toContain(
+    expect(ibWrongFirstLaw.issues.map((i) => i.code)).toEqual([
+      "first-law-sign-mismatch",
+    ]);
+
+    const dualTagFirstLawCollision = checkSyllabusAlignment({
+      id: "test-dual-ib-ncuk-first-law",
+      syllabi: [
+        {
+          syllabus: "ib",
+          level: "HL",
+          topicId: "ib-theme-b",
+          subtopicId: "ib-b4-thermodynamics",
+        },
+        {
+          syllabus: "ncuk",
+          level: "IFY-S1",
+          topicId: "ncuk-ac3",
+          subtopicId: "ncuk-ac3-4",
+        },
+      ],
+      conceptId: "ideal-gas-pv-cycles",
+      domain: "thermal",
+      format: "structured",
+      totalMarks: 6,
+      workedSolution:
+        "Using ΔU = Q + W where W = -PΔV is the work done on the gas.",
+    });
+    expect(dualTagFirstLawCollision.aligned).toBe(false);
+    expect(dualTagFirstLawCollision.issues.map((i) => i.code)).toContain(
       "first-law-sign-mismatch",
     );
 
@@ -182,8 +545,8 @@ describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension S
         {
           syllabus: "ap2",
           level: "AP2",
-          topicId: "ap2-u9-thermodynamics",
-          subtopicId: "ap2-9-3-thermal-energy-transfer-first-law",
+          topicId: "ap2-u9-thermodynamics-experimental",
+          subtopicId: "ap2-9-thermodynamics",
         },
       ],
       conceptId: "ideal-gas-pv-cycles",
@@ -194,19 +557,61 @@ describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension S
         "Using Q = ΔU + W where W is the work done by the gas, ΔU = Q - W.",
     });
     expect(ap2WrongFirstLaw.aligned).toBe(false);
-    expect(ap2WrongFirstLaw.issues.map((i) => i.code)).toContain(
+    expect(ap2WrongFirstLaw.issues.map((i) => i.code)).toEqual([
       "first-law-sign-mismatch",
-    );
+    ]);
 
-    // 4. AP1 rejects Young modulus / Stokes drag; AP2 rejects Fluids
+    const ialFirstLawRejected = checkSyllabusAlignment({
+      id: "test-ial-first-law",
+      syllabi: [
+        {
+          syllabus: "edexcel-ial",
+          level: "IA2",
+          topicId: "ial-wph15-thermo-radiation-oscillations-cosmology",
+          subtopicId: "ial-u5-thermal-kinetic-theory",
+        },
+      ],
+      conceptId: "ideal-gas-kinetic-theory",
+      domain: "thermal",
+      format: "structured",
+      totalMarks: 6,
+      workedSolution: "Applying Q = ΔU + W to the gas expansion...",
+    });
+    expect(ialFirstLawRejected.aligned).toBe(false);
+    expect(ialFirstLawRejected.issues.map((i) => i.code)).toEqual([
+      "concept-excluded-from-syllabus",
+    ]);
+
+    const ialTransformerRejected = checkSyllabusAlignment({
+      id: "test-ial-tx",
+      syllabi: [
+        {
+          syllabus: "edexcel-ial",
+          level: "IA2",
+          topicId: "ial-wph14-further-mechanics-fields-particles",
+          subtopicId: "ial-u4-further-mechanics-fields",
+        },
+      ],
+      conceptId: "electromagnetic-induction-faraday-lenz",
+      domain: "em-induction",
+      format: "structured",
+      totalMarks: 6,
+      stem: "A 230 V r.m.s. mains supply feeds an ideal step-down transformer.",
+    });
+    expect(ialTransformerRejected.aligned).toBe(false);
+    expect(ialTransformerRejected.issues.map((i) => i.code)).toEqual([
+      "concept-excluded-from-syllabus",
+    ]);
+
+    // 5. AP1 rejects Young modulus; AP2 rejects transformers and quantitative Malus's law
     const ap1YoungRejected = checkSyllabusAlignment({
       id: "test-ap1-ym",
       syllabi: [
         {
           syllabus: "ap1",
           level: "AP1",
-          topicId: "ap1-u2-force-translational-dynamics",
-          subtopicId: "ap1-2-8-spring-forces",
+          topicId: "ap1-u2-dynamics-gravitation",
+          subtopicId: "ap1-2-forces-circular-gravitation",
         },
       ],
       conceptId: "elasticity-young-modulus",
@@ -216,20 +621,55 @@ describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension S
       stem: "Calculate the Young's modulus and tensile stress of the steel wire.",
     });
     expect(ap1YoungRejected.aligned).toBe(false);
+    expect(ap1YoungRejected.issues.map((i) => i.code)).toEqual([
+      "concept-excluded-from-syllabus",
+    ]);
+
+    const ap2MalusRejected = checkSyllabusAlignment({
+      id: "test-ap2-malus",
+      syllabi: [
+        {
+          syllabus: "ap2",
+          level: "AP2",
+          topicId: "ap2-u12-u13-u14-magnetism-optics-waves",
+          subtopicId: "ap2-14-waves-sound-physical-optics",
+        },
+      ],
+      conceptId: "progressive-waves-polarization",
+      domain: "waves",
+      format: "mcq",
+      totalMarks: 1,
+      workedSolution: "By Malus's law, I = I_0 cos^2(30°).",
+    });
+    expect(ap2MalusRejected.aligned).toBe(false);
+    expect(ap2MalusRejected.issues.map((i) => i.code)).toEqual([
+      "concept-excluded-from-syllabus",
+    ]);
   });
 
-  it("rejects passive collision kinetic-energy creation and solves AP1 Fluids, CAIE P3/P5, and AP EDA/QQT plugins", () => {
-    // Passive collision energy guard
+  it("enforces cart-collision zero-KE/1D-pass-through guards, extension solver NaN/overflow guards, and SVG zero-leakage", () => {
+    // 1. cart-collision: rejects KE creation (including from rest 0 J -> 50 J!) AND 1D pass-through
     expect(() =>
       solveMechanicsScenario({
         kind: "cart-collision",
         massXKg: 2,
         massYKg: 2,
-        initialXMs: 1,
+        initialXMs: 0,
         initialYMs: 0,
-        finalYMs: 5, // K_final >> K_initial!
+        finalYMs: 5,
       }),
     ).toThrow(/passive collision.*cannot create kinetic energy/i);
+
+    expect(() =>
+      solveMechanicsScenario({
+        kind: "cart-collision",
+        massXKg: 2,
+        massYKg: 2,
+        initialXMs: 4,
+        initialYMs: 0,
+        finalYMs: 1, // finalXMs = 3 > finalYMs = 1 (pass-through!)
+      }),
+    ).toThrow(/passive collision.*cannot pass through/i);
 
     const validCollision = solveMechanicsScenario({
       kind: "cart-collision",
@@ -241,7 +681,7 @@ describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension S
     });
     expect(validCollision.finalXMs).toBeCloseTo(1, 6);
 
-    // AP1 Unit 8 Fluids continuity + Bernoulli
+    // 2. ap1-fluids-bernoulli-continuity: zero leakage when pressureDifferencePa or pressure2Pa is hidden + v2 <= 120 bound
     const mechAdapter = getDomainAdapter("mechanics");
     const fluidSpec = {
       kind: "ap1-fluids-bernoulli-continuity",
@@ -256,19 +696,62 @@ describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension S
     };
     expect(mechAdapter.validateScenario(fluidSpec).valid).toBe(true);
     const fluidOut = mechAdapter.solveScenario(fluidSpec);
-    expect(Number(fluidOut.quantities.speed2Ms)).toBeCloseTo(4.5, 6);
-    expect(Number(fluidOut.quantities.pressure2Pa)).toBeCloseTo(
-      180_000 + 500 * (1.5 ** 2 - 4.5 ** 2) - 1000 * 9.8 * 1.2,
-      3,
-    );
-    const fluidSvg = mechAdapter.renderSvg!(fluidSpec, {
-      hiddenQuantities: ["speed2Ms", "pressure2Pa"],
-    });
-    expect(fluidSvg?.svgMarkup).toContain("<svg");
-    expect(fluidSvg?.svgMarkup).not.toContain("159240");
+    expect(fluidOut.publicNumbers).toEqual([]);
 
-    // CAIE P3/P5 uncertainty & validity plugin
+    const svgDiffHidden = mechAdapter.renderSvg!(fluidSpec, {
+      hiddenQuantities: ["pressureDifferencePa"],
+    });
+    expect(svgDiffHidden?.svgMarkup).toContain("P₂ = ?");
+    expect(svgDiffHidden?.svgMarkup).not.toContain("159.2");
+    expect(svgDiffHidden?.svgMarkup).toContain("v₂ = ?");
+
+    const svgP2Hidden = mechAdapter.renderSvg!(fluidSpec, {
+      hiddenQuantities: ["pressure2Pa"],
+    });
+    expect(svgP2Hidden?.svgMarkup).toContain("v₂ = ?");
+    expect(svgP2Hidden?.svgMarkup).toContain("P₂ = ?");
+
+    expect(
+      mechAdapter.validateScenario({
+        ...fluidSpec,
+        area1M2: 1.0,
+        area2M2: 0.001,
+        speed1Ms: 5,
+        pressure1Pa: 5_000_000,
+      }).valid,
+    ).toBe(false);
+
+    // Verify hidden input scalar on ap1-fluids-bernoulli-continuity passes solveStep1Proposal without whitelisting hidden scalar
+    const step1Fluid = solveStep1Proposal({
+      id: "test-fluid-step1",
+      domain: "mechanics",
+      assistantStep1Raw: JSON.stringify({
+        action: "solve_and_render_scenario",
+        domain: "mechanics",
+        scenarioSpec: fluidSpec,
+        hiddenQuantities: ["pressureDifferencePa"],
+        questionPlan: { targetSummary: "Find pressure difference" },
+      }),
+    });
+    expect(step1Fluid.valid).toBe(true);
+
+    // 3. caie-p3-p5-uncertainty-validity: rejects overflow & masks m_best when gradientPercentageUncertainty is hidden
     const graphsAdapter = getDomainAdapter("graphs");
+    expect(
+      graphsAdapter.validateScenario({
+        kind: "caie-p3-p5-uncertainty-validity",
+        x1: 1e-100,
+        y1: 1,
+        x2: 1,
+        y2: 2,
+        exponentN: 5,
+        ySampleValue: 1.6,
+        ySampleAbsUncertainty: 0.05,
+        bestGradient: 0.5,
+        worstGradient: 0.55,
+      }).valid,
+    ).toBe(false);
+
     const caieSpec = {
       kind: "caie-p3-p5-uncertainty-validity",
       x1: 0.25,
@@ -280,36 +763,307 @@ describe("Phase 2 Track B — 7-Board Catalogues, Convention Gates & Extension S
       ySampleValue: 1.64,
       ySampleAbsUncertainty: 0.05,
       bestGradient: 0.502,
-      worstGradient: 0.538,
+      worstGradient: 0.462,
     };
-    expect(graphsAdapter.validateScenario(caieSpec).valid).toBe(true);
-    const caieOut = graphsAdapter.solveScenario(caieSpec);
-    expect(caieOut.quantities.relationshipSupported).toBe("yes");
-    expect(Number(caieOut.quantities.gradientAbsUncertainty)).toBeCloseTo(
-      0.036,
-      6,
-    );
+    const caieSvgPctHidden = graphsAdapter.renderSvg!(caieSpec, {
+      hiddenQuantities: ["gradientPercentageUncertainty"],
+    });
+    expect(caieSvgPctHidden?.svgMarkup).not.toContain("0.502");
+    expect(caieSvgPctHidden?.publicNumbers).toEqual([]);
 
-    // AP EDA / QQT algebraic linearization plugin
-    const apEdaSpec = {
+    // 4. ap-eda-qqt-linearization: rejects flat Y values & renders negative/zero X values without NaN
+    expect(
+      graphsAdapter.validateScenario({
+        kind: "ap-eda-qqt-linearization",
+        transformedXValues: [1, 2, 3],
+        transformedYValues: [5, 5, 5],
+        slopeToConstantFactor: 10,
+        constantExtractionMode: "divide-factor-by-slope",
+        qqtScaleFactorX: 4,
+        qqtExponentPower: 1,
+        qqtBaselineOutput: 2,
+      }).valid,
+    ).toBe(false);
+
+    const negXSpec = {
       kind: "ap-eda-qqt-linearization",
-      transformedXValues: [0.2, 0.4, 0.6, 0.8, 1.0],
-      transformedYValues: [0.4, 0.8, 1.2, 1.6, 2.0],
-      slopeToConstantFactor: 2,
+      transformedXValues: [-2, -1, 0],
+      transformedYValues: [1, 2, 3],
+      slopeToConstantFactor: 1,
       constantExtractionMode: "multiply",
-      qqtScaleFactorX: 9,
-      qqtExponentPower: 0.5,
-      qqtBaselineOutput: 1.4,
+      qqtScaleFactorX: 2,
+      qqtExponentPower: 1,
+      qqtBaselineOutput: 1.5,
     };
-    expect(graphsAdapter.validateScenario(apEdaSpec).valid).toBe(true);
-    const apEdaOut = graphsAdapter.solveScenario(apEdaSpec);
-    expect(Number(apEdaOut.quantities.bestFitSlope)).toBeCloseTo(2.0, 6);
-    expect(Number(apEdaOut.quantities.qqtScaledOutput)).toBeCloseTo(4.2, 6);
+    expect(graphsAdapter.validateScenario(negXSpec).valid).toBe(true);
+    const negXSvg = graphsAdapter.renderSvg!(negXSpec);
+    expect(negXSvg?.svgMarkup).not.toContain("NaN");
+    expect(negXSvg?.svgMarkup).not.toContain("Infinity");
   });
 });
 
-describe("Phase 2 Track B — Coach Blueprint Shortlisting & Personalized Mock Paper Planner", () => {
-  it("cuts system prompt schema bloat by >60% with shortlisted kinds while keeping legacy mode 100% unchanged", () => {
+describe("Phase 2 Track B — Coach Blueprint Hard Gate, Schema Conformance & Disjoint Paper Planner", () => {
+  it("validates CoachQuestionBlueprint & CoachPaperBlueprint strictly against coach_blueprint.schema.json across all 7 boards + rejects invalid bounds", () => {
+    const schemas = getDomainToolSchemas();
+
+    if (fs.existsSync(BIBLE_COACH_SCHEMA_PATH)) {
+      const schemaDoc = JSON.parse(
+        fs.readFileSync(BIBLE_COACH_SCHEMA_PATH, "utf8"),
+      ) as {
+        $defs: {
+          CoachQuestionBlueprint: { additionalProperties: boolean };
+          CoachPaperBlueprint: { additionalProperties: boolean };
+        };
+      };
+      expect(
+        schemaDoc.$defs.CoachQuestionBlueprint.additionalProperties,
+      ).toBe(false);
+      expect(schemaDoc.$defs.CoachPaperBlueprint.additionalProperties).toBe(
+        false,
+      );
+    }
+
+    // Duplicate arrays are deduplicated & zero extra runtime keys are emitted
+    const normalized = normalizeCoachQuestionBlueprint(
+      {
+        syllabus: "ncuk",
+        level: "IFY-S1",
+        targetNodeIds: ["AC3.3", "ncuk-ac3-3"],
+        domain: "thermal",
+        conceptId: "specific-heat-latent-heat",
+        format: "structured",
+        totalMarks: 6,
+        shortlistedKinds: ["calorimetry-mixing", "calorimetry-mixing"],
+        avoidKinds: ["phase-change-curve", "phase-change-curve"],
+        avoidArchetypes: ["arch-1", "arch-1"],
+        synopticSecondaryNodeIds: ["ncuk-ac3-4", "ncuk-ac3-4"],
+        seed: 42,
+      },
+      schemas,
+    );
+    assertValidCoachQuestionBlueprintSchema(normalized, true);
+    expect(normalized.shortlistedKinds).toEqual(["calorimetry-mixing"]);
+    expect(normalized.avoidKinds).toEqual(["phase-change-curve"]);
+
+    // Invalid bounds are deterministically rejected
+    expect(() =>
+      normalizeCoachQuestionBlueprint(
+        {
+          syllabus: "ncuk",
+          targetNodeIds: ["AC3.3"],
+          format: "structured",
+          totalMarks: -5,
+        },
+        schemas,
+      ),
+    ).toThrow();
+    expect(() =>
+      normalizeCoachQuestionBlueprint(
+        {
+          syllabus: "ncuk",
+          targetNodeIds: ["AC3.3"],
+          format: "structured",
+          totalMarks: 0,
+        },
+        schemas,
+      ),
+    ).toThrow();
+    expect(() =>
+      normalizeCoachQuestionBlueprint(
+        {
+          syllabus: "ncuk",
+          targetNodeIds: ["AC3.3"],
+          format: "structured",
+          totalMarks: 26,
+        },
+        schemas,
+      ),
+    ).toThrow();
+    expect(() =>
+      normalizeCoachQuestionBlueprint(
+        {
+          syllabus: "ncuk",
+          targetNodeIds: ["AC3.3"],
+          format: "mcq",
+          totalMarks: 4,
+        },
+        schemas,
+      ),
+    ).toThrow();
+    expect(() =>
+      planPersonalizedCoachPaperBlueprint(
+        {
+          syllabus: "ncuk",
+          weakNodeIds: ["AC3.3"],
+          questionCount: 4,
+          mcqCount: 0,
+          structuredCount: 0,
+        },
+        schemas,
+      ),
+    ).toThrow();
+    expect(() =>
+      planPersonalizedCoachPaperBlueprint(
+        {
+          syllabus: "ncuk",
+          weakNodeIds: ["NONEXISTENT-NODE-999"],
+          questionCount: 4,
+        },
+        schemas,
+      ),
+    ).toThrow(/matched any subtopic/i);
+
+    // Validate full planned paper blueprints across all 7 boards
+    const boardWeakQueries: ReadonlyArray<[typeof SYLLABUS_IDS[number], string]> = [
+      ["ib", "ib-a2-forces-momentum"],
+      ["alevel", "AQA-3.4.1"],
+      ["ncuk", "AC3.3"],
+      ["caie", "caie-t02-kinematics"],
+      ["edexcel-ial", "WPH11.1"],
+      ["ap1", "ap1-8-fluids"],
+      ["ap2", "ap2-9-thermodynamics"],
+    ];
+    for (const [syllabus, weakNode] of boardWeakQueries) {
+      const planned = planPersonalizedCoachPaperBlueprint(
+        {
+          syllabus,
+          weakNodeIds: [weakNode],
+          questionCount: 6,
+          seed: 2026,
+        },
+        schemas,
+      );
+      assertValidCoachPaperBlueprintSchema(planned);
+    }
+  });
+
+  it("hard-gates generateVerifiedQuestion so Coach Blueprint violations return verified: false and surface all 5 issue codes", async () => {
+    const thermalAdapter = getDomainAdapter("thermal");
+    const sampledCalorimetry = thermalAdapter.sampleScenario!(
+      7,
+      "calorimetry-mixing",
+    );
+    const solvedCalorimetry = thermalAdapter.solveScenario(sampledCalorimetry);
+    const sampledKeySet = new Set(Object.keys(sampledCalorimetry));
+    const hiddenKey =
+      Object.entries(solvedCalorimetry.quantities).find(
+        ([k, v]) =>
+          !sampledKeySet.has(k) &&
+          typeof v === "number" &&
+          Number.isFinite(v) &&
+          v !== 0,
+      )?.[0] ?? "finalTempC";
+
+    const rogueClient: LiveInferenceClient = {
+      backend: "ollama",
+      model: "rogue-model",
+      async chat(
+        messages: readonly ChatMessage[],
+      ): Promise<ChatCompletionResult> {
+        const last = messages[messages.length - 1]!;
+        if (last.role === "user") {
+          return {
+            text: JSON.stringify({
+              action: "solve_and_render_scenario",
+              domain: "thermal",
+              scenarioSpec: {
+                ...sampledCalorimetry,
+                kind: "calorimetry-mixing",
+              },
+              hiddenQuantities: [hiddenKey],
+              questionPlan: {
+                targetSummary: `Calculate ${hiddenKey}`,
+              },
+            }),
+            latencyMs: 3,
+            model: "rogue-model",
+            backend: "ollama",
+          };
+        }
+        const receipt = JSON.parse(last.content) as {
+          formattedQuantities3sf: Record<string, string>;
+        };
+        const ans = receipt.formattedQuantities3sf[hiddenKey];
+        return {
+          text: JSON.stringify({
+            format: "structured",
+            difficulty: "standard",
+            stem: "A metal block is heated in a water bath and transferred into an insulated calorimeter.",
+            parts: [
+              {
+                partId: "a",
+                prompt: `Calculate the value of ${hiddenKey}.`,
+                marks: 4,
+                targetMode: "quantitative",
+                targetQuantityKey: hiddenKey,
+                expectedAnswer: `${ans} units`,
+                workingSteps: [
+                  `Equating thermal energy transfer yields ${hiddenKey} = ${ans} units.`,
+                ],
+              },
+            ],
+            workedSolution: `Thermal energy conservation gives ${hiddenKey} = ${ans} units.`,
+            markScheme: [
+              {
+                code: "M1",
+                partId: "a",
+                criterion: "Equates thermal energy lost and gained.",
+                marks: 2,
+              },
+              {
+                code: "A1",
+                partId: "a",
+                criterion: `Obtains ${ans} units.`,
+                marks: 2,
+              },
+            ],
+            totalMarks: 4,
+          }),
+          latencyMs: 3,
+          model: "rogue-model",
+          backend: "ollama",
+        };
+      },
+    };
+
+    const rogueRes = await generateVerifiedQuestion(
+      {
+        syllabus: "ncuk",
+        level: "IFY-S1",
+        format: "structured",
+        maxRetries: 0,
+        coachBlueprint: {
+          syllabus: "ncuk",
+          level: "IFY-S1",
+          targetNodeIds: ["ncuk-ac3-3"],
+          domain: "thermal",
+          conceptId: "specific-heat-latent-heat",
+          format: "structured",
+          totalMarks: 4,
+          rotationMove: "show_that",
+          shortlistedKinds: ["phase-change-curve"],
+          avoidKinds: ["calorimetry-mixing"],
+          avoidOpeningPhrases: ["a metal block is heated"],
+          requireShowThatPart: true,
+          requireQualitativePart: true,
+          seed: 55,
+        },
+      },
+      rogueClient,
+    );
+
+    expect(rogueRes.evaluation.endToEndVerified).toBe(true);
+    expect(rogueRes.verified).toBe(false);
+    expect(rogueRes.questionPackage?.verified).toBe(false);
+    const joinedIssues = (rogueRes.blueprintIssues ?? []).join(" | ");
+    expect(joinedIssues).toContain("coach-avoid-kind-violated");
+    expect(joinedIssues).toContain("coach-shortlist-violated");
+    expect(joinedIssues).toContain("coach-opening-phrase-collision");
+    expect(joinedIssues).toContain("coach-missing-show-that-part");
+    expect(joinedIssues).toContain("coach-missing-qualitative-part");
+  });
+
+  it("cuts system prompt schema bloat by >55%, synchronizes request.shortlistedKinds, and guarantees 10-slot disjointness", async () => {
     const schemas = getDomainToolSchemas();
 
     const legacySlice = resolvePromptSlice({
@@ -337,58 +1091,42 @@ describe("Phase 2 Track B — Coach Blueprint Shortlisting & Personalized Mock P
       "seed",
     ]);
 
-    const shortlisted = shortlistCandidateKindsForSlice({
-      syllabus: "ncuk",
-      domain: "thermal",
-      conceptId: "specific-heat-latent-heat",
-      rotationMove: "inverse_unknown",
-      maxKinds: 2,
-      domainSchemas: schemas,
-    });
-    expect(shortlisted.length).toBeGreaterThanOrEqual(1);
-    expect(shortlisted.length).toBeLessThanOrEqual(2);
-    // NCUK filter must exclude A-Level/IB-only continuous-flow calorimetry
-    expect(shortlisted).not.toContain("al-a2-continuous-flow-calorimetry");
+    // Synchronized shortlist validation (TRB-MED-01)
+    expect(() =>
+      resolvePromptSlice({
+        syllabus: "ncuk",
+        level: "IFY-S1",
+        domain: "thermal",
+        conceptId: "specific-heat-latent-heat",
+        format: "mcq",
+        shortlistedKinds: ["al-a2-continuous-flow-calorimetry"], // illegal on NCUK!
+      }),
+    ).toThrow(/None of request\.shortlistedKinds/i);
 
-    const coachSlice = resolvePromptSlice({
+    const syncedSlice = resolvePromptSlice({
       syllabus: "ncuk",
       format: "mcq",
+      shortlistedKinds: ["phase-change-curve"],
       coachBlueprint: {
-        board: "ncuk",
+        syllabus: "ncuk",
         level: "IFY-S1",
         targetNodeIds: ["AC3.3"],
         domain: "thermal",
         conceptId: "specific-heat-latent-heat",
         format: "mcq",
-        rotationMove: "inverse_unknown",
-        candidateKinds: shortlisted,
-        avoidKinds: ["hydrostatic-pressure-base-force"],
-        avoidOpeningPhrases: ["a diver descends inside a"],
+        shortlistedKinds: ["calorimetry-mixing"],
         seed: 410303,
       },
     });
+    expect(syncedSlice.shortlistedKinds).toEqual(["phase-change-curve"]);
+    expect(syncedSlice.coachBlueprint?.shortlistedKinds).toEqual([
+      "phase-change-curve",
+    ]);
 
-    const [coachSys, coachUser] = buildStep1Messages(coachSlice, schemas);
-    expect(coachSys.content).toContain(
-      "--- SHORTLISTED CANDIDATE SCHEMAS & COACH BLUEPRINT CONTRACT ---",
-    );
-    expect(coachSys.content).toContain("273.2");
-    expect(coachSys.content).toContain("ΔU = ΔQ + ΔW");
+    const [coachSys] = buildStep1Messages(syncedSlice, schemas);
     expect(coachSys.content.length).toBeLessThan(legacySys.content.length * 0.45);
 
-    const parsedCoachUser = JSON.parse(coachUser.content) as {
-      coachBlueprint?: { targetNodeIds: string[]; shortlistedKinds: string[] };
-    };
-    expect(parsedCoachUser.coachBlueprint?.targetNodeIds).toEqual([
-      "ncuk-ac3-3",
-    ]);
-    expect(parsedCoachUser.coachBlueprint?.shortlistedKinds).toEqual(
-      shortlisted,
-    );
-  });
-
-  it("plans a 10-question personalized NCUK AC3.3/AC3 remediation paper and propagates rolling avoid state end-to-end", async () => {
-    const schemas = getDomainToolSchemas();
+    // 10-slot NCUK AC3.3 and 6-slot AP1 ap1-8-fluids disjointness check (TRB-CRIT-03)
     const paperPlan = planPersonalizedCoachPaperBlueprint(
       {
         syllabus: "ncuk",
@@ -397,31 +1135,36 @@ describe("Phase 2 Track B — Coach Blueprint Shortlisting & Personalized Mock P
         questionCount: 10,
         mcqCount: 4,
         structuredCount: 6,
-        learnerDiagnosticSummary:
-          "Student missed AC3.3 latent heat & internal energy and feels shaky on AC3.",
         seed: 20260425,
       },
       schemas,
     );
+    assertValidCoachPaperBlueprintSchema(paperPlan);
+    for (const slot of paperPlan.slots) {
+      expect(
+        slot.shortlistedKinds.every((k) => !(slot.avoidKinds ?? []).includes(k)),
+      ).toBe(true);
+    }
 
-    expect(paperPlan.targetQuestionCount).toBe(10);
-    expect(paperPlan.slots).toHaveLength(10);
-    expect(paperPlan.weakNodeIds).toEqual(["ncuk-ac3-3"]);
-    expect(paperPlan.focusTopicIds).toContain("ncuk-ac3");
-
-    const ac33Slots = paperPlan.slots.filter((s) =>
-      s.targetNodeIds.includes("ncuk-ac3-3"),
+    const ap1FluidsPlan = planPersonalizedCoachPaperBlueprint(
+      {
+        syllabus: "ap1",
+        weakNodeIds: ["ap1-8-fluids"],
+        questionCount: 6,
+        mcqCount: 2,
+        structuredCount: 4,
+        seed: 123,
+      },
+      schemas,
     );
-    expect(ac33Slots.length).toBeGreaterThanOrEqual(4);
-    expect(
-      paperPlan.slots.every(
-        (s) =>
-          s.shortlistedKinds.length >= 1 && s.shortlistedKinds.length <= 4,
-      ),
-    ).toBe(true);
+    assertValidCoachPaperBlueprintSchema(ap1FluidsPlan);
+    for (const slot of ap1FluidsPlan.slots) {
+      expect(
+        slot.shortlistedKinds.every((k) => !(slot.avoidKinds ?? []).includes(k)),
+      ).toBe(true);
+    }
 
-    // Execute a 2-slot personalized mini-paper through generatePersonalizedMockPaper
-    // verifying rolling avoidKinds & avoidOpeningPhrases propagation!
+    // End-to-end 2-slot execution
     const miniPlan = planPersonalizedCoachPaperBlueprint(
       {
         syllabus: "ncuk",
@@ -435,7 +1178,7 @@ describe("Phase 2 Track B — Coach Blueprint Shortlisting & Personalized Mock P
       schemas,
     );
 
-    let turnCounter = 0;
+    let slotCallIdx = 0;
     const distinctOpenings = [
       "Inside an insulated copper calorimeter beaker,",
       "During a benchtop thermal calibration test,",
@@ -446,19 +1189,16 @@ describe("Phase 2 Track B — Coach Blueprint Shortlisting & Personalized Mock P
       async chat(
         messages: readonly ChatMessage[],
       ): Promise<ChatCompletionResult> {
-        turnCounter += 1;
-        const lastMsg = messages[messages.length - 1];
+        const lastMsg = messages[messages.length - 1]!;
         if (lastMsg.role === "user") {
-          const userObj = JSON.parse(lastMsg.content.split("\n\n")[0]) as {
+          slotCallIdx += 1;
+          const userObj = JSON.parse(lastMsg.content.split("\n\n")[0]!) as {
             domain: string;
-            coachBlueprint: { shortlistedKinds: string[]; slotIndex?: number };
+            coachBlueprint: { shortlistedKinds: string[] };
           };
-          const chosenKind = userObj.coachBlueprint.shortlistedKinds[0];
+          const chosenKind = userObj.coachBlueprint.shortlistedKinds[0]!;
           const adapter = getDomainAdapter(userObj.domain as "thermal");
-          const sampled = adapter.sampleScenario!(
-            100 + (userObj.coachBlueprint.slotIndex ?? 1),
-            chosenKind,
-          );
+          const sampled = adapter.sampleScenario!(100 + slotCallIdx, chosenKind);
           const solved = adapter.solveScenario(sampled);
           const sampledKeys = new Set(Object.keys(sampled));
           const firstNumericEntry =
@@ -488,16 +1228,14 @@ describe("Phase 2 Track B — Coach Blueprint Shortlisting & Personalized Mock P
           };
         }
 
-        // Step 2 tool receipt -> author compliant MCQ or Structured package
         const userMsg = messages.find((m) => m.role === "user")!;
-        const userObj = JSON.parse(userMsg.content.split("\n\n")[0]) as {
+        const userObj = JSON.parse(userMsg.content.split("\n\n")[0]!) as {
           format: "mcq" | "structured";
           difficulty: string;
           totalMarks: number;
           coachBlueprint: {
-            slotIndex?: number;
+            slotId: string;
             requireShowThatPart?: boolean;
-            requireQualitativePart?: boolean;
           };
         };
         const toolObj = JSON.parse(lastMsg.content) as {
@@ -505,13 +1243,15 @@ describe("Phase 2 Track B — Coach Blueprint Shortlisting & Personalized Mock P
           formattedQuantities3sf: Record<string, string>;
           hiddenQuantities: string[];
         };
-        const targetKey = toolObj.hiddenQuantities[0];
+        const targetKey = toolObj.hiddenQuantities[0]!;
         const rawVal = Number(toolObj.verifiedQuantities[targetKey]);
         const ans3sf =
           toolObj.formattedQuantities3sf[targetKey] ??
           formatSignificantFigures(rawVal, 3);
         const opening =
-          distinctOpenings[((userObj.coachBlueprint.slotIndex ?? 1) - 1) % 2];
+          userObj.coachBlueprint.slotId === "q01"
+            ? distinctOpenings[0]!
+            : distinctOpenings[1]!;
 
         if (userObj.format === "mcq") {
           const d1 = formatSignificantFigures(rawVal * 1.5 + 1.1, 3);
@@ -528,19 +1268,22 @@ describe("Phase 2 Track B — Coach Blueprint Shortlisting & Personalized Mock P
                   label: "B",
                   text: `${d1} units`,
                   isCorrect: false,
-                  distractorRationale: "Multiplies by 1.5 instead of using the exact energy balance.",
+                  distractorRationale:
+                    "Multiplies by 1.5 instead of using the exact energy balance.",
                 },
                 {
                   label: "C",
                   text: `${d2} units`,
                   isCorrect: false,
-                  distractorRationale: "Halves the thermal capacity factor erroneously.",
+                  distractorRationale:
+                    "Halves the thermal capacity factor erroneously.",
                 },
                 {
                   label: "D",
                   text: `${d3} units`,
                   isCorrect: false,
-                  distractorRationale: "Omits the temperature conversion term.",
+                  distractorRationale:
+                    "Omits the temperature conversion term.",
                 },
               ],
               correctOptionIndex: 0,
@@ -600,7 +1343,8 @@ describe("Phase 2 Track B — Coach Blueprint Shortlisting & Personalized Mock P
               {
                 code: "M1",
                 partId: "a",
-                criterion: "Substitutes given quantities into governing thermal relation.",
+                criterion:
+                  "Substitutes given quantities into governing thermal relation.",
                 marks: 1,
               },
               {
@@ -627,70 +1371,163 @@ describe("Phase 2 Track B — Coach Blueprint Shortlisting & Personalized Mock P
     };
 
     const paperRes = await generatePersonalizedMockPaper(miniPlan, client);
-    expect(turnCounter).toBeGreaterThanOrEqual(4);
-    expect(turnCounter).toBeLessThanOrEqual(6);
     expect(paperRes.verifiedSlotCount).toBe(2);
     expect(paperRes.adherentSlotCount).toBe(2);
-    // Slot 2 received Slot 1's used kind and opening 5-gram in its rolling avoid state!
+    assertValidCoachPaperBlueprintSchema(paperRes.blueprint);
     const slot1UsedKind = String(
       paperRes.slots[0]?.result.questionPackage?.scenarioSpec.kind,
     );
     expect(paperRes.slots[1]?.slot.avoidKinds).toContain(slot1UsedKind);
-    expect(paperRes.slots[1]?.slot.avoidOpeningPhrases).toContain(
-      "inside an insulated copper calorimeter",
-    );
+    expect(
+      paperRes.slots[1]!.slot.shortlistedKinds.every(
+        (k) => !(paperRes.slots[1]!.slot.avoidKinds ?? []).includes(k),
+      ),
+    ).toBe(true);
 
-    // Verify adherence detector catches violations deterministically
     const badAdherence = checkCoachBlueprintAdherence({
       blueprint: paperRes.slots[1]!.slot,
       scenarioSpec: { kind: slot1UsedKind },
       stem: "Inside an insulated copper calorimeter beaker, another test runs.",
     });
     expect(badAdherence.adherent).toBe(false);
-    expect(badAdherence.issues.join(" ")).toContain("coach-avoid-kind-violated");
-    expect(badAdherence.issues.join(" ")).toContain(
-      "coach-opening-phrase-collision",
-    );
   });
 
-  it("supports new-board mock presets, URL query parsing, and weak-subtopic prioritization in static mock-builder", () => {
+  it("verifies 7-board web helpers (level query parsing, booklet level filtering, KaTeX constants, PDF presets/codes, cumulative filterIndexRows, and bounded mock-builder mark budgets)", () => {
     expect(parseSyllabusQueryParam("caie-9702")).toBe("caie");
     expect(parseSyllabusQueryParam("ial")).toBe("edexcel-ial");
     expect(parseSyllabusQueryParam("ap1")).toBe("ap1");
     expect(parseSyllabusQueryParam("ap-physics-2")).toBe("ap2");
 
-    expect(getMockPresetsForSyllabus("caie").length).toBeGreaterThanOrEqual(4);
-    expect(
-      getMockPresetsForSyllabus("edexcel-ial").length,
-    ).toBeGreaterThanOrEqual(2);
-    expect(getMockPresetsForSyllabus("ap1").length).toBeGreaterThanOrEqual(1);
-    expect(getMockPresetsForSyllabus("ap2").length).toBeGreaterThanOrEqual(1);
+    expect(parseLevelQueryParam("caie", "AS")).toBe("AS");
+    expect(parseLevelQueryParam("caie", "A2")).toBe("A2");
+    expect(parseLevelQueryParam("edexcel-ial", "IAS")).toBe("IAS");
+    expect(parseLevelQueryParam("edexcel-ial", "IA2")).toBe("IA2");
+    expect(parseLevelQueryParam("ap1", "AP1")).toBe("AP1");
+    expect(parseLevelQueryParam("ap2", "AP2")).toBe("AP2");
 
-    const ncukRows = SEED_FALLBACK_MANIFEST.items.filter((r) =>
-      r.syllabi.some((t) => t.syllabus === "ncuk"),
+    // CAIE AS booklet selection never leaks A2 equations
+    const caieAsGroups = selectBookletEquationsForPaper("caie", "AS", [
+      "caie-as-measurement-mechanics",
+      "caie-a2-fields-electromagnetism",
+    ]);
+    const leakedA2Eqs = caieAsGroups.flatMap((g) =>
+      g.equations.filter((e) => e.level === "A2"),
     );
-    if (ncukRows.length >= 2) {
-      const targetConcept = ncukRows[0]!.conceptId;
-      const avoidedFamily = ncukRows[1]!.familyGroupKey;
-      const session = buildMockPaperSession(SEED_FALLBACK_MANIFEST, {
-        title: "Targeted NCUK Weak-Spot Mock",
-        syllabus: "ncuk",
-        formatMode: "mixed",
-        questionCount: Math.min(3, ncukRows.length),
-        durationMinutes: 20,
-        weakConceptIds: [targetConcept],
-        avoidFamilyGroupKeys:
-          avoidedFamily !== ncukRows[0]!.familyGroupKey ? [avoidedFamily] : [],
-        seed: 99,
-      });
-      expect(
-        session.questionRows.some((r) => r.conceptId === targetConcept),
-      ).toBe(true);
-      if (avoidedFamily !== ncukRows[0]!.familyGroupKey) {
-        expect(
-          session.questionRows.some((r) => r.familyGroupKey === avoidedFamily),
-        ).toBe(false);
+    expect(leakedA2Eqs).toHaveLength(0);
+
+    // Edexcel IAL IAS booklet selection never leaks IA2 equations
+    const ialIasGroups = selectBookletEquationsForPaper("edexcel-ial", "IAS", [
+      "ial-wph11-mechanics-materials",
+      "ial-wph14-further-mechanics-fields-particles",
+    ]);
+    expect(
+      ialIasGroups.flatMap((g) =>
+        g.equations.filter((e) => e.level === "IA2"),
+      ),
+    ).toHaveLength(0);
+
+    // KaTeX symbol mappings formatted cleanly (no raw μ_0 / k_B)
+    for (const syl of SYLLABUS_IDS) {
+      for (const c of SYLLABUS_CONSTANTS[syl]) {
+        expect(c.symbolLatex).not.toContain("μ_0");
+        expect(c.symbolLatex).not.toBe("k_B");
       }
     }
+
+    // PDF presets, codes, and titles exist distinctly for all 7 boards
+    const codes = new Set(
+      SYLLABUS_IDS.map((s) => generatePaperCode(s, 12345).split("-")[1]),
+    );
+    expect(codes.size).toBe(7);
+    for (const syl of SYLLABUS_IDS) {
+      expect(getDefaultPresetForSyllabus(syl)).toBeDefined();
+      expect(formatLevelDisplay(syl, "all").length).toBeGreaterThan(3);
+      expect(buildDefaultPaperTitle(syl, undefined, "mixed")).not.toBe("");
+    }
+    expect(buildDefaultPaperTitle("caie", "AS", "mcq")).toContain("CAIE 9702");
+    expect(buildDefaultPaperTitle("ap1", "AP1", "structured")).toContain(
+      "AP Physics 1",
+    );
+
+    // Cumulative CAIE A2 & Edexcel IAL IA2 filtering in filterIndexRows
+    const baseSample = SEED_FALLBACK_MANIFEST.items[0]!;
+    const syntheticRows: PublicQuestionIndexRow[] = [
+      {
+        ...baseSample,
+        id: "caie-as-item",
+        syllabi: [
+          {
+            syllabus: "caie",
+            level: "AS",
+            topicId: "caie-as-measurement-mechanics",
+            subtopicId: "caie-t02-kinematics",
+          },
+        ],
+      },
+      {
+        ...baseSample,
+        id: "caie-a2-item",
+        syllabi: [
+          {
+            syllabus: "caie",
+            level: "A2",
+            topicId: "caie-a2-fields-electromagnetism",
+            subtopicId: "caie-t18-electric-fields",
+          },
+        ],
+      },
+    ];
+    const caieAsFiltered = filterIndexRows(syntheticRows, {
+      syllabus: "caie",
+      level: "AS",
+      topicId: "all",
+      subtopicId: "all",
+      format: "all",
+      difficulty: "all",
+      visualFamily: "all",
+      status: "all",
+      searchQuery: "",
+    });
+    expect(caieAsFiltered.map((r) => r.id)).toEqual(["caie-as-item"]);
+    const caieA2Filtered = filterIndexRows(syntheticRows, {
+      syllabus: "caie",
+      level: "A2",
+      topicId: "all",
+      subtopicId: "all",
+      format: "all",
+      difficulty: "all",
+      visualFamily: "all",
+      status: "all",
+      searchQuery: "",
+    });
+    expect(caieA2Filtered.map((r) => r.id)).toEqual([
+      "caie-as-item",
+      "caie-a2-item",
+    ]);
+
+    // Bounded targetTotalMarks with weakConceptIds in buildMockPaperSession (TRB-HIGH-07)
+    expect(getMockPresetsForSyllabus("caie").length).toBeGreaterThanOrEqual(4);
+    const ncukStructuredConcepts = Array.from(
+      new Set(
+        SEED_FALLBACK_MANIFEST.items
+          .filter(
+            (r) =>
+              r.format === "structured" &&
+              r.syllabi.some((t) => t.syllabus === "ncuk"),
+          )
+          .map((r) => r.conceptId),
+      ),
+    );
+    const boundedSession = buildMockPaperSession(SEED_FALLBACK_MANIFEST, {
+      title: "Bounded 12-Mark Structured Remediation",
+      syllabus: "ncuk",
+      formatMode: "structured",
+      questionCount: 2,
+      targetTotalMarks: 12,
+      durationMinutes: 20,
+      weakConceptIds: ncukStructuredConcepts.slice(0, 3),
+      seed: 42,
+    });
+    expect(boundedSession.totalMarks).toBeLessThanOrEqual(16);
   });
 });

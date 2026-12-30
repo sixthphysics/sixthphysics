@@ -330,12 +330,21 @@ export const AP_PHYSICS_2_TOPICS: SyllabusTopicSpec[] = [
         ],
         equations: [
           {
-            id: 'ap2-eq-circuits-kirchhoff-rc',
-            label: 'Resistivity, Kirchhoff rules, power and RC time constant',
-            latex: 'R = \\frac{\\rho\\ell}{A}, \\quad \\sum I_{\\text{in}} = \\sum I_{\\text{out}}, \\quad \\sum \\Delta V_{\\text{loop}} = 0, \\quad \\tau = R_{\\text{eq}} C_{\\text{eq}}',
-            plainText: 'R = ρl / A; ΣI_in = ΣI_out; ΣΔV_loop = 0; τ = R_eq C_eq',
+            id: 'ap2-eq-circuits-resistivity-rc',
+            label: 'Resistivity, Ohm’s law, power and RC time constant',
+            latex: 'R = \\frac{\\rho\\ell}{A}, \\quad I = \\frac{\\Delta V}{R}, \\quad P = I\\Delta V, \\quad \\tau = R_{\\text{eq}} C_{\\text{eq}}',
+            plainText: 'R = ρl / A; I = ΔV / R; P = IΔV; τ = R_eq C_eq',
             siUnitsSummary: 'R in Ω, I in A, ΔV in V, τ in s',
             inDataBooklet: true,
+            level: 'AP2',
+          },
+          {
+            id: 'ap2-eq-circuits-kirchhoff',
+            label: 'Kirchhoff’s junction and loop conservation rules',
+            latex: '\\sum I_{\\text{in}} = \\sum I_{\\text{out}}, \\quad \\sum \\Delta V_{\\text{loop}} = 0',
+            plainText: 'ΣI_in = ΣI_out; ΣΔV_loop = 0',
+            siUnitsSummary: 'I in A, ΔV in V',
+            inDataBooklet: false,
             level: 'AP2',
           },
         ],
@@ -370,7 +379,6 @@ export const AP_PHYSICS_2_TOPICS: SyllabusTopicSpec[] = [
         canonicalConcepts: [
           'magnetic-force-charges-currents',
           'electromagnetic-induction-faraday-lenz',
-          'ac-generators-transformers',
         ],
         equations: [
           {
@@ -438,13 +446,14 @@ export const AP_PHYSICS_2_TOPICS: SyllabusTopicSpec[] = [
         ],
         equations: [
           {
-            id: 'ap2-eq-waves-malus-interference',
-            label: 'Wave speed, Malus’s law and slit/grating interference',
-            latex: 'v = \\lambda f, \\quad I = I_0\\cos^2\\theta, \\quad d\\sin\\theta = m\\lambda, \\quad \\Delta y \\approx \\frac{m\\lambda L}{d}',
-            plainText: 'v = λf; I = I_0 cos^2 θ; d sin θ = mλ; Δy ≈ mλL / d',
-            siUnitsSummary: 'v in m/s, f in Hz, λ, d, L, Δy in m, I in W/m^2',
+            id: 'ap2-eq-waves-interference',
+            label: 'Wave speed and slit/grating interference',
+            latex: 'v = \\lambda f, \\quad d\\sin\\theta = m\\lambda, \\quad \\Delta y \\approx \\frac{m\\lambda L}{d}',
+            plainText: 'v = λf; d sin θ = mλ; Δy ≈ mλL / d',
+            siUnitsSummary: 'v in m/s, f in Hz, λ, d, L, Δy in m',
             inDataBooklet: true,
             level: 'AP2',
+            notes: 'AP Physics 2 CED 14.3 assesses qualitative linear polarization only; Malus’s law I = I_0 cos^2 θ is excluded.',
           },
         ],
         siUnits: ['Hz', 'm', 'm s^-1', 'W m^-2'],

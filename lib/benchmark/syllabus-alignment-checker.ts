@@ -937,7 +937,7 @@ const EXPLICIT_KIND_ALLOWED_SYLLABI: Readonly<
   "al-a2-thermal-nuclear-reactor-lor": ["alevel", "ib", "ncuk"],
   // Cross-syllabus A-Level + IB (+ CAIE / IAL / AP2) kinds (excluded from NCUK IFY)
   "al-a2-continuous-flow-calorimetry": ["alevel", "ib", "caie", "edexcel-ial"],
-  "ap1-fluids-bernoulli-continuity": ["ap1", "ib", "ncuk"],
+  "ap1-fluids-bernoulli-continuity": ["ap1"],
   "caie-p3-p5-uncertainty-validity": ["caie", "ib", "alevel", "ncuk"],
   "ap-eda-qqt-linearization": ["ap1", "ap2", "ib", "alevel", "ncuk", "caie", "edexcel-ial"],
   "al-a2-kinetic-theory-assumptions-lor": ["alevel", "ib", "caie", "edexcel-ial", "ap2"],
@@ -979,6 +979,8 @@ const EXPLICIT_KIND_ALLOWED_SYLLABI: Readonly<
   "carnot-cycle": ["ib", "alevel"],
   "thin-lens": ["alevel", "ap2"],
   "special-relativity": ["ib", "alevel"],
+  "hr-diagram": ["ib", "alevel", "ncuk", "edexcel-ial"],
+  "transformer": ["alevel", "ncuk"],
 };
 
 export function getAllowedScenarioKindsForConcept(
@@ -1055,9 +1057,10 @@ function extractExplicitEarthGravityMentions(text: string): {
     /\b(?:free[- ]fall|gravitational field strength|acceleration due to gravity)[^.;,\n]{0,30}\b9\.80?(?!\d)/i.test(
       normalized,
     );
-  const mentions10 = /\bg\s*(?:=|≈)\s*10(?:\.0+)?\s*(?:m\s*s|N\s*kg)/i.test(
-    normalized,
-  );
+  const mentions10 =
+    /\bg\s*(?:=|≈)\s*10(?:\.0+)?\s*(?:m\s*(?:\/|\s)\s*s|N\s*(?:\/|\s)\s*kg)/i.test(
+      normalized,
+    );
   return { mentions98, mentions981, mentions10 };
 }
 
@@ -1456,7 +1459,63 @@ export function checkSyllabusAlignment(
     }
   }
 
-  // 4b. Multi-Board Specific Exclusions (CAIE 9702, Edexcel IAL, AP Physics 1 & 2 Fall 2024 CED)
+  // 4b. Multi-Board Specific Exclusions (IB 2025, NCUK IFY, CAIE 9702, Edexcel IAL, AP Physics 1 & 2 Fall 2024 CED)
+  if (checkedSyllabiSet.has("ib")) {
+    if (
+      specKind === "ap1-fluids-bernoulli-continuity" ||
+      /\bbernoulli'?s?\s+(?:equation|principle)\b|\bequation\s+of\s+continuity\b|\bA_?1\s*v_?1\s*=\s*A_?2\s*v_?2\b/i.test(
+        studentProse,
+      )
+    ) {
+      issues.push({
+        code: "retired-ib-2016-exclusion",
+        syllabus: "ib",
+        message:
+          "Fluid dynamics continuity (A1*v1 = A2*v2) and Bernoulli equations were retired with IB 2016 Option B.3 (only Stokes drag and Archimedes buoyancy remain in IB 2025 A.2)",
+      });
+    }
+  }
+
+  if (checkedSyllabiSet.has("ncuk")) {
+    if (
+      specKind === "ap1-fluids-bernoulli-continuity" ||
+      /\bbernoulli'?s?\s+(?:equation|principle)\b|\bequation\s+of\s+continuity\b|\bA_?1\s*v_?1\s*=\s*A_?2\s*v_?2\b/i.test(
+        studentProse,
+      )
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "ncuk",
+        message:
+          "Bernoulli and continuity fluid dynamics equations are excluded from NCUK IFY Physics (IFYPH005)",
+      });
+    }
+    if (
+      specKind === "thin-lens" ||
+      /\bthin[- ]lens\s+equation\b|\b1\s*\/\s*f\s*=\s*1\s*\/\s*[uo]/i.test(
+        studentProse,
+      )
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "ncuk",
+        message:
+          "Thin lenses (1/f = 1/u + 1/v) are excluded from NCUK IFY Physics (IFYPH005)",
+      });
+    }
+    if (
+      specKind === "carnot-cycle" ||
+      /\bcarnot\s+(?:cycle|efficiency|engine)\b/i.test(studentProse)
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "ncuk",
+        message:
+          "Carnot cycles and adiabatic PV^γ engines are excluded from NCUK IFY Physics (IFYPH005)",
+      });
+    }
+  }
+
   if (checkedSyllabiSet.has("caie")) {
     if (specKind === "transformer" || /\btransformers?\b|\bturns\s+ratio\b/i.test(studentProse)) {
       issues.push({
@@ -1477,6 +1536,84 @@ export function checkSyllabusAlignment(
         syllabus: "caie",
         message:
           "Geometric optics (Snell's law, optical fibres, and thin lenses) is excluded from CAIE 9702 AS/A2",
+      });
+    }
+    if (
+      specKind === "hr-diagram" ||
+      specKind === "al-og-astro-hr-blackbody-aqa" ||
+      /\bhertzsprung[-– ]russell\b|\bHR\s+diagram\b/i.test(studentProse)
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "caie",
+        message:
+          "Hertzsprung-Russell (HR) diagrams are excluded from CAIE 9702 Topic 25 Astronomy and Cosmology",
+      });
+    }
+    if (
+      specKind === "al-xb-stokes-viscosity-flow" ||
+      /\bstokes'?s?\s+law\b|\b6\s*(?:π|\\pi)\s*(?:η|\\eta)\s*r\s*v\b/i.test(
+        studentProse,
+      )
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "caie",
+        message:
+          "Quantitative Stokes' law viscous drag F = 6πηrv is excluded from CAIE 9702",
+      });
+    }
+  }
+
+  if (checkedSyllabiSet.has("edexcel-ial")) {
+    if (
+      specKind === "transformer" ||
+      /\btransformers?\b|\bturns\s+ratio\b|\b(?:V|I)_?\{\s*rms\s*\}|\b\d+(?:\.\d+)?\s*(?:V|A)\s+r\.?m\.?s\.?\b/i.test(
+        studentProse,
+      )
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "edexcel-ial",
+        message:
+          "AC r.m.s. equations and ideal transformers are excluded from Pearson Edexcel IAL WPH11–WPH16",
+      });
+    }
+    if (
+      specKind === "thin-lens" ||
+      /\bthin[- ]lens\s+equation\b|\b1\s*\/\s*f\s*=\s*1\s*\/\s*[uo]/i.test(
+        studentProse,
+      )
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "edexcel-ial",
+        message:
+          "Thin lenses (1/u + 1/v = 1/f) are excluded from Pearson Edexcel IAL WPH12",
+      });
+    }
+    if (
+      specKind === "double-slit" ||
+      /\byoung'?s?\s+double[- ]slit\b|\bdouble[- ]slit\s+fringe\s+spacing\b/i.test(
+        studentProse,
+      )
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "edexcel-ial",
+        message:
+          "Young's double-slit fringe-spacing formula is excluded from Pearson Edexcel IAL WPH12",
+      });
+    }
+    if (
+      specKind === "al-prac-worst-fit-error-bars" ||
+      /\bworst[- ](?:fit|acceptable)\s+line\b/i.test(studentProse)
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "edexcel-ial",
+        message:
+          "Worst-fit error-bar gradient uncertainty lines are excluded from Pearson Edexcel IAL WPH13/WPH16",
       });
     }
   }
@@ -1525,6 +1662,29 @@ export function checkSyllabusAlignment(
         syllabus: "ap2",
         message:
           "Unit 8 Fluids (hydrostatics, buoyancy, continuity, Bernoulli) migrated out of AP Physics 2 into AP Physics 1 effective Fall 2024 CED",
+      });
+    }
+    if (
+      specKind === "transformer" ||
+      /\btransformers?\b|\bturns\s+ratio\b|\b(?:V|I)_?\{\s*rms\s*\}|\b\d+(?:\.\d+)?\s*(?:V|A)\s+r\.?m\.?s\.?\b/i.test(
+        studentProse,
+      )
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "ap2",
+        message:
+          "AC r.m.s. circuits and ideal transformers are excluded from AP Physics 2 Unit 12",
+      });
+    }
+    if (
+      /\bmalus'?s?\s+law\b|\bI_?0\s*\\?cos\^2/i.test(fullText)
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "ap2",
+        message:
+          "Quantitative Malus's law (I = I_0 cos^2 θ) is excluded from AP Physics 2 CED 14.3 (qualitative polarization only)",
       });
     }
   }
@@ -1613,17 +1773,28 @@ export function checkSyllabusAlignment(
 
   // 6. Kelvin Offset Convention Check (`+ 273.2` NCUK-only vs `+ 273.15` CAIE / `+ 273` IB & AP)
   const normalizedFull = fullText.replace(/[\u2212\u2013]/g, "-");
+  const hasThermalKelvinContext =
+    /\b(?:kelvin|celsius|temperature|ideal\s+gas|charles|boyle|gay[- ]lussac|thermodynamic|calorimetr)/i.test(
+      normalizedFull,
+    ) ||
+    /(?:°\s*C|\bdeg\s*C|\d+(?:\.\d+)?\s*K\b|\bT\s*(?:\/\s*K|\(\s*K\s*\))?\s*=)/i.test(
+      normalizedFull,
+    );
   const usesExplicitOffset2732 =
-    /[+−-]\s*273\.2(?!\d)/.test(normalizedFull) ||
-    /\b273\.2\s*\+/.test(normalizedFull);
-  const usesExplicitFormulaOffsetNon2732 =
-    /\b(?:T|temperature)\s*(?:\/\s*K|\(\s*K\s*\))?\s*=\s*(?:θ|\\theta|T_?C|\d+(?:\.\d+)?\s*°\s*C)\s*\+\s*273(?:\.15)?(?!\.2|\d)/i.test(
-      normalizedFull,
-    );
+    hasThermalKelvinContext &&
+    (/[+−-]\s*273\.2(?!\d)/.test(normalizedFull) ||
+      /\b273\.2\s*\+/.test(normalizedFull));
   const usesExplicitIntegerOffset273Formula =
-    /\b(?:T|temperature)\s*(?:\/\s*K|\(\s*K\s*\))?\s*=\s*(?:θ|\\theta|T(?:\s*\/\s*°\s*C)?)\s*\+\s*273(?!\.\d|\d)/i.test(
+    /\b(?:T|temperature)\s*(?:\/\s*K|\(\s*K\s*\))?\s*=\s*(?:θ|\\theta|T(?:_?C|\s*\/\s*°\s*C)?|\d+(?:\.\d+)?(?:\s*°\s*C)?)\s*\+\s*273(?!\.\d|\d)/i.test(
       normalizedFull,
-    );
+    ) ||
+    /\d+(?:\.\d+)?\s*°\s*C\s*\+\s*273(?!\.\d|\d)/i.test(normalizedFull);
+  const usesExplicitFormulaOffsetNon2732 =
+    usesExplicitIntegerOffset273Formula ||
+    /\b(?:T|temperature)\s*(?:\/\s*K|\(\s*K\s*\))?\s*=\s*(?:θ|\\theta|T(?:_?C|\s*\/\s*°\s*C)?|\d+(?:\.\d+)?(?:\s*°\s*C)?)\s*\+\s*273\.15(?!\d)/i.test(
+      normalizedFull,
+    ) ||
+    /\d+(?:\.\d+)?\s*°\s*C\s*\+\s*273\.15(?!\d)/i.test(normalizedFull);
 
   const nonNcukBoards = [...checkedSyllabiSet].filter((s) => s !== "ncuk");
   if (usesExplicitOffset2732 && nonNcukBoards.length > 0) {
@@ -1635,7 +1806,6 @@ export function checkSyllabusAlignment(
   }
   if (
     checkedSyllabiSet.has("ncuk") &&
-    checkedSyllabiSet.size === 1 &&
     usesExplicitFormulaOffsetNon2732
   ) {
     issues.push({
@@ -1657,9 +1827,10 @@ export function checkSyllabusAlignment(
     });
   }
 
-  // 7. First Law of Thermodynamics Sign Convention Check
+  // 7. First Law of Thermodynamics Sign Convention & Exclusion Check
   //    - Work BY gas (`Q = ΔU + W` / `ΔU = Q - W`): 'ib', 'alevel'
   //    - Work ON gas (`ΔU = Q + W` / `ΔU = ΔQ + ΔW` / `ΔU = q + w`): 'ncuk', 'caie', 'ap2'
+  //    - Excluded: 'edexcel-ial' (0/116 QPs), 'ap1'
   const statesWorkByGasFormula =
     /\bQ\s*=\s*(?:Δ|\\Delta)\s*U\s*\+\s*W\b|(?:(?<![A-Za-z0-9_])Δ|\b\\Delta)\s*U\s*=\s*(?:Δ|\\Delta)?\s*Q\s*-\s*(?:Δ|\\Delta)?\s*W\b|\bW\s*(?:is|=)[^.;\n]{0,35}\bwork\s+done\s+by\s+(?:the\s+)?(?:gas|system)\b/i.test(
       normalizedFull,
@@ -1668,6 +1839,20 @@ export function checkSyllabusAlignment(
     /(?:(?<![A-Za-z0-9_])Δ|\b\\Delta)\s*U\s*=\s*(?:(?:Δ|\\Delta)?\s*Q|q)\s*\+\s*(?:(?:Δ|\\Delta)?\s*W|w)\b|\b(?:W|w)\s*=\s*-\s*[pP]\s*(?:Δ|\\Delta)\s*V\b|\b(?:W|w)\s*(?:is|=)[^.;\n]{0,35}\bwork\s+done\s+on\s+(?:the\s+)?(?:gas|system)\b/i.test(
       normalizedFull,
     );
+
+  if (
+    checkedSyllabiSet.has("edexcel-ial") &&
+    (statesWorkByGasFormula ||
+      statesWorkOnGasFormula ||
+      /\bfirst\s+law\s+of\s+thermodynamics\b/i.test(normalizedFull))
+  ) {
+    issues.push({
+      code: "concept-excluded-from-syllabus",
+      syllabus: "edexcel-ial",
+      message:
+        "Quantitative First Law of Thermodynamics (ΔU = Q ± W) and P-V cycle work are excluded from Pearson Edexcel IAL WPH15",
+    });
+  }
 
   const workOnBoards = (["ncuk", "caie", "ap2"] as const).filter((b) =>
     checkedSyllabiSet.has(b),
@@ -1678,26 +1863,37 @@ export function checkSyllabusAlignment(
 
   if (
     workOnBoards.length > 0 &&
-    statesWorkByGasFormula &&
-    !statesWorkOnGasFormula
-  ) {
-    issues.push({
-      code: "first-law-sign-mismatch",
-      syllabus: workOnBoards[0],
-      message: `${workOnBoards[0].toUpperCase()} defines the First Law of Thermodynamics as ΔU = Q + W (or ΔU = q + w) where +W is work done ON the system, contradicting Q = ΔU + W (work done BY the gas)`,
-    });
-  }
-  if (
     workByBoards.length > 0 &&
-    workOnBoards.length === 0 &&
-    statesWorkOnGasFormula &&
-    !statesWorkByGasFormula
+    (statesWorkByGasFormula || statesWorkOnGasFormula)
   ) {
     issues.push({
       code: "first-law-sign-mismatch",
       syllabus: workByBoards[0],
-      message: `${workByBoards[0].toUpperCase()} defines the First Law of Thermodynamics as Q = ΔU + W where +W = +PΔV is work done BY the gas, contradicting ΔU = Q + W / W = -PΔV`,
+      message: `Item with explicit First Law formula cannot co-tag opposing work-sign boards (${workByBoards.join(", ").toUpperCase()} work BY gas vs ${workOnBoards.join(", ").toUpperCase()} work ON gas)`,
     });
+  } else {
+    if (
+      workOnBoards.length > 0 &&
+      statesWorkByGasFormula &&
+      !statesWorkOnGasFormula
+    ) {
+      issues.push({
+        code: "first-law-sign-mismatch",
+        syllabus: workOnBoards[0],
+        message: `${workOnBoards[0].toUpperCase()} defines the First Law of Thermodynamics as ΔU = Q + W (or ΔU = q + w) where +W is work done ON the system, contradicting Q = ΔU + W (work done BY the gas)`,
+      });
+    }
+    if (
+      workByBoards.length > 0 &&
+      statesWorkOnGasFormula &&
+      !statesWorkByGasFormula
+    ) {
+      issues.push({
+        code: "first-law-sign-mismatch",
+        syllabus: workByBoards[0],
+        message: `${workByBoards[0].toUpperCase()} defines the First Law of Thermodynamics as Q = ΔU + W where +W = +PΔV is work done BY the gas, contradicting ΔU = Q + W / W = -PΔV`,
+      });
+    }
   }
 
   return {

@@ -293,6 +293,30 @@ export function parseLevelQueryParam(
     return "all";
   }
 
+  if (syllabus === "caie") {
+    if (upper === "AS") return "AS";
+    if (upper === "A2" || upper === "A-LEVEL" || upper === "ALEVEL") {
+      return "A2";
+    }
+    return "all";
+  }
+
+  if (syllabus === "edexcel-ial") {
+    if (upper === "IAS" || upper === "AS") return "IAS";
+    if (upper === "IA2" || upper === "IAL" || upper === "A2") return "IA2";
+    return "all";
+  }
+
+  if (syllabus === "ap1") {
+    if (upper === "AP1" || upper === "AP-1" || upper === "1") return "AP1";
+    return "all";
+  }
+
+  if (syllabus === "ap2") {
+    if (upper === "AP2" || upper === "AP-2" || upper === "2") return "AP2";
+    return "all";
+  }
+
   if (upper === "IFY") return "IFY";
   if (upper === "S1" || upper === "IFY-S1") return "IFY-S1";
   if (upper === "S2" || upper === "IFY-S2") return "IFY-S2";

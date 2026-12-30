@@ -123,6 +123,19 @@ export function SixthPhysicsShell() {
   const activeSyllabus: SyllabusId = VALID_SYLLABI.has(activeFilters.syllabus)
     ? activeFilters.syllabus
     : 'ib';
+  const effectiveFilters = useMemo<QuestionFilterCriteria>(
+    () =>
+      activeFilters.syllabus === activeSyllabus
+        ? activeFilters
+        : {
+            ...activeFilters,
+            syllabus: activeSyllabus,
+            level: 'all',
+            topicId: 'all',
+            subtopicId: 'all',
+          },
+    [activeFilters, activeSyllabus]
+  );
   const syllabusSummary = manifest.syllabi[activeSyllabus];
   const topics = useMemo(
     () => syllabusSummary?.topics ?? [],
@@ -153,10 +166,21 @@ export function SixthPhysicsShell() {
         ? parseUrlPracticeState(window.location.search)
         : parseUrlPracticeState('');
 
-    const mergedFilters: QuestionFilterCriteria = {
+    const rawMergedFilters: QuestionFilterCriteria = {
       ...storedProgress.activeFilters,
       ...urlState.filterPatch,
     };
+    const mergedFilters: QuestionFilterCriteria = VALID_SYLLABI.has(
+      rawMergedFilters.syllabus
+    )
+      ? rawMergedFilters
+      : {
+          ...rawMergedFilters,
+          syllabus: 'ib',
+          level: 'all',
+          topicId: 'all',
+          subtopicId: 'all',
+        };
     const mergedProgress: StudentProgressState = {
       ...storedProgress,
       activeFilters: mergedFilters,
@@ -194,10 +218,17 @@ export function SixthPhysicsShell() {
         Boolean(urlState.forceOpenOnboarding && mergedProgress.profile.onboardingCompleted)
       );
       setOnboardingInitialSyllabus(
-        urlState.explicitSyllabus ??
-          (urlState.forceOpenOnboarding ? mergedFilters.syllabus : null)
+        urlState.explicitSyllabus && VALID_SYLLABI.has(urlState.explicitSyllabus)
+          ? urlState.explicitSyllabus
+          : urlState.forceOpenOnboarding
+            ? mergedFilters.syllabus
+            : null
       );
-      setOnboardingPreselectedFromLink(Boolean(urlState.explicitSyllabus));
+      setOnboardingPreselectedFromLink(
+        Boolean(
+          urlState.explicitSyllabus && VALID_SYLLABI.has(urlState.explicitSyllabus)
+        )
+      );
       setOnboardingInitialFocus(linkFocus);
       setOnboardingOpen(true);
     }
@@ -244,8 +275,8 @@ export function SixthPhysicsShell() {
   }, []);
 
   const filteredRows = useMemo(
-    () => filterIndexRows(manifest.items, activeFilters, progress),
-    [manifest.items, activeFilters, progress]
+    () => filterIndexRows(manifest.items, effectiveFilters, progress),
+    [manifest.items, effectiveFilters, progress]
   );
 
   const effectiveQuestionIndex = useMemo(() => {
@@ -526,7 +557,10 @@ export function SixthPhysicsShell() {
 
   const handleSelectSyllabus = useCallback(
     (nextSyllabus: SyllabusId) => {
-      if (nextSyllabus === activeSyllabus) {
+      if (
+        nextSyllabus === activeSyllabus &&
+        progress.activeFilters.syllabus === nextSyllabus
+      ) {
         return;
       }
       const remembered = progress.lastQuestionIdBySyllabus[nextSyllabus] ?? null;
@@ -541,7 +575,12 @@ export function SixthPhysicsShell() {
         })
       );
     },
-    [activeSyllabus, progress.lastQuestionIdBySyllabus, commitProgress]
+    [
+      activeSyllabus,
+      progress.activeFilters.syllabus,
+      progress.lastQuestionIdBySyllabus,
+      commitProgress,
+    ]
   );
 
   const handlePreviewOnboardingSyllabus = useCallback(

@@ -69,11 +69,8 @@ export interface CoachDiversityState {
 export interface CoachQuestionBlueprint {
   schemaVersion?: typeof COACH_QUESTION_BLUEPRINT_SCHEMA_VERSION;
   slotId: string;
-  slotIndex?: number;
-  totalSlots?: number;
-  paperId?: string;
   syllabus: SyllabusId;
-  level: string;
+  level: SyllabusLevel;
   paperSection?: string;
   targetNodeIds: string[];
   conceptId: string;
@@ -87,12 +84,10 @@ export interface CoachQuestionBlueprint {
   avoidKinds?: string[];
   avoidArchetypes?: string[];
   avoidOpeningPhrases?: string[];
-  diversityState?: CoachDiversityState;
   requireQualitativePart?: boolean;
   requireShowThatPart?: boolean;
   boundedContextHint?: string;
   synopticSecondaryNodeIds?: string[];
-  boardConventions?: CoachBoardConventionsSummary;
   seed?: number;
 }
 
@@ -139,7 +134,7 @@ export interface CoachPaperBlueprint {
   schemaVersion: typeof COACH_PAPER_BLUEPRINT_SCHEMA_VERSION;
   paperId: string;
   syllabus: SyllabusId;
-  level: string;
+  level: SyllabusLevel;
   paperStyle: string;
   learnerDiagnosticSummary?: string;
   weakNodeIds: string[];
@@ -267,7 +262,7 @@ const BOUNDED_EVERYDAY_CONTEXTS: Readonly<
     "bicycle-braking-on-incline",
   ],
   graphs: [
-    "benchtop- vernier-and-stopwatch-table",
+    "benchtop-vernier-and-stopwatch-table",
     "false-origin-pressure-temperature-plot",
     "wire-extension-error-bar-graph",
     "light-gate-freefall-linearized-plot",
@@ -340,10 +335,9 @@ const DEFAULT_COMMAND_WORDS_BY_MOVE: Readonly<
 
 export function normalizeRotationMove(
   move?: ExamRotationMoveInput,
-  format: QuestionFormat = "structured",
 ): ExamRotationMove {
   if (!move) {
-    return format === "mcq" ? "forward_calc" : "forward_calc";
+    return "forward_calc";
   }
   if (move === "direct_canonical") return "forward_calc";
   if (move === "synoptic_2topic") return "synoptic";
@@ -421,17 +415,26 @@ export function resolveSyllabusSubtopicsForNodeQuery(
   const rawTrim = nodeQuery.trim();
   if (!rawTrim) return [];
   const norm = normalizeNodeToken(rawTrim);
+  const strippedNorm = norm.replace(
+    /^(?:aqa|ocr-a|ocr-b|ocr|edexcel-ial|edexcel|caie-9702|caie|ib-2025|ib|ncuk-ify|ncuk|ap1|ap2)-/,
+    "",
+  );
   const lower = rawTrim.toLowerCase();
 
   const matches: SubtopicSpec[] = [];
   for (const topic of catalogue.topics) {
     const topicCodePrefix = topic.code.split("/")[0].trim().toLowerCase();
+    const normTopicId = normalizeNodeToken(topic.id);
+    const normTopicCode = normalizeNodeToken(topic.code);
     const topicMatched =
       topic.id.toLowerCase() === lower ||
-      normalizeNodeToken(topic.id) === norm ||
+      normTopicId === norm ||
       topic.code.toLowerCase() === lower ||
       normalizeNodeToken(topicCodePrefix) === norm ||
-      normalizeNodeToken(topic.code) === norm;
+      normTopicCode === norm ||
+      (strippedNorm.length >= 2 &&
+        (normTopicCode === strippedNorm ||
+          normalizeNodeToken(topicCodePrefix) === strippedNorm));
 
     for (const sub of topic.subtopics) {
       if (
@@ -442,14 +445,20 @@ export function resolveSyllabusSubtopicsForNodeQuery(
         continue;
       }
       const subCodePrefix = sub.code.split("/")[0].trim().toLowerCase();
+      const normSubId = normalizeNodeToken(sub.id);
+      const normSubCode = normalizeNodeToken(sub.code);
       const subMatched =
         topicMatched ||
         sub.id.toLowerCase() === lower ||
-        normalizeNodeToken(sub.id) === norm ||
+        normSubId === norm ||
         sub.code.toLowerCase() === lower ||
         normalizeNodeToken(subCodePrefix) === norm ||
-        normalizeNodeToken(sub.code) === norm ||
+        normSubCode === norm ||
         sub.id.toLowerCase().endsWith(`-${norm}`) ||
+        (strippedNorm.length >= 2 &&
+          (normSubCode === strippedNorm ||
+            normalizeNodeToken(subCodePrefix) === strippedNorm ||
+            normSubId.includes(`-${strippedNorm}-`))) ||
         sub.canonicalConcepts.some(
           (cid) => cid.toLowerCase() === lower || normalizeNodeToken(cid) === norm,
         );
@@ -675,6 +684,19 @@ export function buildCoachShortlistedSystemPrompt(params: {
   return base.trimEnd() + contractBlock;
 }
 
+function dedupeNonEmpty(items: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of items) {
+    const trimmed = raw.trim();
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+
 /**
  * Normalizes a flexible `CoachQuestionBlueprintInput` into a validated
  * canonical `CoachQuestionBlueprint` aligned with `coach_blueprint.schema.json`.
@@ -691,21 +713,69 @@ export function normalizeCoachQuestionBlueprint(
   }
 
   const catalogue = getSyllabusCatalogue(syllabus);
-  let level = input.level?.trim() || catalogue.levels[0];
-  const matchedLvl = catalogue.levels.find(
-    (l) => l.toLowerCase() === level.toLowerCase(),
-  );
-  if (matchedLvl) {
+  let level: SyllabusLevel = catalogue.levels[0];
+  if (input.level && input.level.trim() && input.level.trim().toLowerCase() !== "all") {
+    const matchedLvl = catalogue.levels.find(
+      (l) => l.toLowerCase() === input.level!.trim().toLowerCase(),
+    );
+    if (!matchedLvl) {
+      throw new Error(
+        `Invalid level "${input.level}" for syllabus "${syllabus}". Allowed: ${catalogue.levels.join(", ")}`,
+      );
+    }
     level = matchedLvl;
   }
 
   const format: QuestionFormat = input.format;
+  if (format !== "mcq" && format !== "structured") {
+    throw new Error(`Invalid format "${String(format)}" (expected "mcq" or "structured")`);
+  }
   const difficulty: QuestionDifficulty = input.difficulty ?? "standard";
-  const rotationMove = normalizeRotationMove(input.rotationMove, format);
+  if (
+    difficulty !== "foundation" &&
+    difficulty !== "standard" &&
+    difficulty !== "higher"
+  ) {
+    throw new Error(
+      `Invalid difficulty "${String(difficulty)}" (expected "foundation", "standard", or "higher")`,
+    );
+  }
+  const rotationMove = normalizeRotationMove(input.rotationMove);
 
-  const rawTargets = (input.targetNodeIds ?? [])
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const rawMarks = input.totalMarks ?? input.marks;
+  let totalMarks: number;
+  if (rawMarks !== undefined) {
+    if (typeof rawMarks !== "number" || !Number.isInteger(rawMarks)) {
+      throw new RangeError(
+        `CoachQuestionBlueprint totalMarks must be an integer (received ${String(rawMarks)})`,
+      );
+    }
+    if (format === "mcq" && rawMarks !== 1) {
+      throw new RangeError(
+        `CoachQuestionBlueprint MCQ totalMarks must equal 1 (received ${rawMarks})`,
+      );
+    }
+    if (format === "structured" && (rawMarks < 2 || rawMarks > 25)) {
+      throw new RangeError(
+        `CoachQuestionBlueprint structured totalMarks must lie in [2, 25] (received ${rawMarks})`,
+      );
+    }
+    totalMarks = rawMarks;
+  } else {
+    totalMarks = format === "mcq" ? 1 : rotationMove === "synoptic" ? 8 : 6;
+  }
+
+  let normalizedSeed: number | undefined;
+  if (input.seed !== undefined) {
+    if (typeof input.seed !== "number" || !Number.isFinite(input.seed) || !Number.isInteger(input.seed)) {
+      throw new RangeError(
+        `CoachQuestionBlueprint seed must be a finite integer (received ${String(input.seed)})`,
+      );
+    }
+    normalizedSeed = input.seed;
+  }
+
+  const rawTargets = dedupeNonEmpty(input.targetNodeIds ?? []);
   if (rawTargets.length === 0) {
     throw new Error(
       "CoachQuestionBlueprint requires non-empty targetNodeIds",
@@ -721,10 +791,11 @@ export function normalizeCoachQuestionBlueprint(
     }
   }
 
-  const normalizedNodeIds =
+  const normalizedNodeIds = dedupeNonEmpty(
     resolvedSubtopics.length > 0
       ? resolvedSubtopics.map((s) => s.id)
-      : rawTargets;
+      : rawTargets,
+  );
 
   let conceptId = input.conceptId?.trim() ?? "";
   let domain = input.domain;
@@ -732,7 +803,7 @@ export function normalizeCoachQuestionBlueprint(
   if (!conceptId || !domain) {
     const candidateSlices = getGeneratableSlices({
       syllabus,
-      level: level as SyllabusLevel,
+      level,
       format,
       includeOptionTopics: true,
       includeSecondarySubtopics: true,
@@ -754,64 +825,75 @@ export function normalizeCoachQuestionBlueprint(
       );
     }
     const pick =
-      fallbackPool[Math.abs(Math.trunc(input.seed ?? 0)) % fallbackPool.length];
+      fallbackPool[Math.abs(normalizedSeed ?? 0) % fallbackPool.length];
     if (!conceptId) conceptId = pick.conceptId;
     if (!domain) domain = pick.visualFamily as PhysicsDomainId;
   }
 
-  const avoidKinds = [
+  const rawAvoidKinds = dedupeNonEmpty([
     ...(input.avoidKinds ?? []),
     ...(input.diversityState?.avoidKinds ?? []),
-  ]
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const avoidArchetypes = [
+  ]);
+  const avoidArchetypes = dedupeNonEmpty([
     ...(input.avoidArchetypes ?? []),
     ...(input.diversityState?.avoidArchetypes ?? []),
-  ]
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const avoidOpeningPhrases = [
-    ...(input.avoidOpeningPhrases ?? []),
-    ...(input.diversityState?.avoidOpeningPhrases ?? []),
-  ]
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
+  ]);
+  const avoidOpeningPhrases = dedupeNonEmpty(
+    [
+      ...(input.avoidOpeningPhrases ?? []),
+      ...(input.diversityState?.avoidOpeningPhrases ?? []),
+    ].map((s) => s.trim().toLowerCase()),
+  );
 
-  const explicitShortlist = (
-    input.shortlistedKinds ??
-    input.candidateKinds ??
-    []
-  )
-    .map((k) => k.trim())
-    .filter(
-      (k) =>
-        Boolean(k) &&
-        Boolean(domainSchemas.domains[domain!]?.kinds[k]) &&
-        isKindAllowedForSyllabus(k, syllabus),
+  const callerProvidedShortlist =
+    (input.shortlistedKinds !== undefined && input.shortlistedKinds.length > 0) ||
+    (input.candidateKinds !== undefined && input.candidateKinds.length > 0);
+
+  const explicitShortlist = dedupeNonEmpty(
+    input.shortlistedKinds ?? input.candidateKinds ?? [],
+  ).filter(
+    (k) =>
+      Boolean(domainSchemas.domains[domain!]?.kinds[k]) &&
+      isKindAllowedForSyllabus(k, syllabus),
+  );
+
+  if (callerProvidedShortlist && explicitShortlist.length === 0) {
+    throw new Error(
+      `None of the provided shortlistedKinds are valid for domain="${domain!}" and syllabus="${syllabus}"`,
     );
+  }
 
   const shortlistedKinds =
     explicitShortlist.length > 0
       ? explicitShortlist.slice(0, 4)
-      : shortlistCandidateKindsForSlice({
-          syllabus,
-          domain: domain!,
-          conceptId,
-          rotationMove,
-          avoidKinds,
-          maxKinds: 3,
-          seed: input.seed,
-          domainSchemas,
-        });
+      : dedupeNonEmpty(
+          shortlistCandidateKindsForSlice({
+            syllabus,
+            domain: domain!,
+            conceptId,
+            rotationMove,
+            avoidKinds: rawAvoidKinds,
+            maxKinds: 3,
+            seed: normalizedSeed,
+            domainSchemas,
+          }),
+        ).slice(0, 4);
 
-  const commandWordsRaw = (
+  if (shortlistedKinds.length === 0) {
+    throw new Error(
+      `No syllabus-legal shortlistedKinds available for domain="${domain!}" concept="${conceptId}" on syllabus="${syllabus}"`,
+    );
+  }
+
+  // Enforce hard invariant: shortlistedKinds and avoidKinds must never contradict each other.
+  const shortlistedSet = new Set(shortlistedKinds);
+  const avoidKinds = rawAvoidKinds.filter((k) => !shortlistedSet.has(k));
+
+  const commandWordsRaw = dedupeNonEmpty(
     input.commandWords ??
-    input.requiredCommandWords ??
-    DEFAULT_COMMAND_WORDS_BY_MOVE[rotationMove]
-  )
-    .map((w) => w.trim())
-    .filter(Boolean);
+      input.requiredCommandWords ??
+      DEFAULT_COMMAND_WORDS_BY_MOVE[rotationMove],
+  );
   const commandWords =
     commandWordsRaw.length > 0
       ? commandWordsRaw
@@ -829,38 +911,26 @@ export function normalizeCoachQuestionBlueprint(
         rotationMove === "error_assumption" ||
         rotationMove === "synoptic"));
 
-  const totalMarks =
-    input.totalMarks ??
-    input.marks ??
-    (format === "mcq" ? 1 : rotationMove === "synoptic" ? 8 : 6);
-
   const contextsForDomain = BOUNDED_EVERYDAY_CONTEXTS[domain!];
   const boundedContextHint =
     input.boundedContextHint?.trim() ||
     input.apparatusContext?.trim() ||
     contextsForDomain[
-      Math.abs(Math.trunc(input.seed ?? 0)) % contextsForDomain.length
+      Math.abs(normalizedSeed ?? 0) % contextsForDomain.length
     ];
 
-  const secondary = (
-    input.synopticSecondaryNodeIds ??
-    input.secondaryNodeIds ??
-    []
-  )
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const secondary = dedupeNonEmpty(
+    input.synopticSecondaryNodeIds ?? input.secondaryNodeIds ?? [],
+  );
+
+  const paperSection = (input.paperSection ?? input.paperProfile)?.trim();
 
   return {
     schemaVersion: COACH_QUESTION_BLUEPRINT_SCHEMA_VERSION,
     slotId: input.slotId?.trim() || `slot-${input.slotIndex ?? 1}`,
-    ...(input.slotIndex !== undefined ? { slotIndex: input.slotIndex } : {}),
-    ...(input.totalSlots !== undefined ? { totalSlots: input.totalSlots } : {}),
-    ...(input.paperId ? { paperId: input.paperId } : {}),
     syllabus,
     level,
-    ...(input.paperSection || input.paperProfile
-      ? { paperSection: input.paperSection ?? input.paperProfile }
-      : {}),
+    ...(paperSection ? { paperSection } : {}),
     targetNodeIds: normalizedNodeIds,
     conceptId,
     domain: domain!,
@@ -873,20 +943,11 @@ export function normalizeCoachQuestionBlueprint(
     avoidKinds,
     avoidArchetypes,
     avoidOpeningPhrases,
-    diversityState: {
-      avoidKinds,
-      avoidArchetypes,
-      avoidOpeningPhrases,
-      ...(input.diversityState?.usedParameterBuckets
-        ? { usedParameterBuckets: input.diversityState.usedParameterBuckets }
-        : {}),
-    },
     requireQualitativePart,
     requireShowThatPart,
     boundedContextHint,
     ...(secondary.length > 0 ? { synopticSecondaryNodeIds: secondary } : {}),
-    boardConventions: getBoardConventionsSummary(syllabus),
-    ...(input.seed !== undefined ? { seed: input.seed } : {}),
+    ...(normalizedSeed !== undefined ? { seed: normalizedSeed } : {}),
   };
 }
 
@@ -993,22 +1054,36 @@ export function planPersonalizedCoachPaperBlueprint(
   if (!(SYLLABUS_IDS as readonly string[]).includes(request.syllabus)) {
     throw new Error(`Unsupported syllabus "${String(request.syllabus)}"`);
   }
-  if (!request.weakNodeIds || request.weakNodeIds.length === 0) {
+  const cleanedWeakInputs = dedupeNonEmpty(request.weakNodeIds ?? []);
+  if (cleanedWeakInputs.length === 0) {
     throw new Error(
-      "planPersonalizedCoachPaperBlueprint requires at least one weakNodeId",
+      "planPersonalizedCoachPaperBlueprint requires at least one non-empty weakNodeId",
     );
   }
 
   const catalogue = getSyllabusCatalogue(request.syllabus);
+  let requestedLevel: SyllabusLevel | undefined;
+  if (request.level && request.level.trim() && request.level.trim().toLowerCase() !== "all") {
+    const matchedLvl = catalogue.levels.find(
+      (l) => l.toLowerCase() === request.level!.trim().toLowerCase(),
+    );
+    if (!matchedLvl) {
+      throw new Error(
+        `Invalid level "${request.level}" for syllabus "${request.syllabus}". Allowed: ${catalogue.levels.join(", ")}`,
+      );
+    }
+    requestedLevel = matchedLvl;
+  }
+
   const baseSeed = Math.abs(Math.trunc(request.seed ?? 20260420));
 
   // Resolve weak subtopics and focus sibling subtopics
   const weakSubtopics: SubtopicSpec[] = [];
-  for (const w of request.weakNodeIds) {
+  for (const w of cleanedWeakInputs) {
     for (const sub of resolveSyllabusSubtopicsForNodeQuery(
       request.syllabus,
       w,
-      request.level,
+      requestedLevel,
     )) {
       if (!weakSubtopics.some((s) => s.id === sub.id)) {
         weakSubtopics.push(sub);
@@ -1016,9 +1091,14 @@ export function planPersonalizedCoachPaperBlueprint(
     }
   }
 
-  const inferredLevel =
-    request.level?.trim() ||
-    (weakSubtopics[0]?.level ?? catalogue.levels[0]);
+  if (weakSubtopics.length === 0) {
+    throw new Error(
+      `None of weakNodeIds [${cleanedWeakInputs.join(", ")}] matched any subtopic or concept in syllabus "${request.syllabus}"${requestedLevel ? ` at level "${requestedLevel}"` : ""}`,
+    );
+  }
+
+  const inferredLevel: SyllabusLevel =
+    requestedLevel ?? weakSubtopics[0]?.level ?? catalogue.levels[0];
 
   const parentTopicIds = new Set<string>();
   for (const sub of weakSubtopics) {
@@ -1046,7 +1126,7 @@ export function planPersonalizedCoachPaperBlueprint(
     if (!topic) continue;
     for (const sub of topic.subtopics) {
       if (
-        sub.levelsCovered.includes(inferredLevel as SyllabusLevel) &&
+        sub.levelsCovered.includes(inferredLevel) &&
         !weakSubtopics.some((w) => w.id === sub.id)
       ) {
         focusSiblingSubtopics.push(sub);
@@ -1058,24 +1138,99 @@ export function planPersonalizedCoachPaperBlueprint(
     .flatMap((t) => t.subtopics)
     .filter(
       (sub) =>
-        sub.levelsCovered.includes(inferredLevel as SyllabusLevel) &&
+        sub.levelsCovered.includes(inferredLevel) &&
         !weakSubtopics.some((w) => w.id === sub.id) &&
         !focusSiblingSubtopics.some((f) => f.id === sub.id),
     );
 
-  const totalQuestions = Math.max(
-    1,
-    Math.trunc(request.questionCount ?? 10),
-  );
-  const mcqCount =
+  if (
+    request.questionCount !== undefined &&
+    (!Number.isInteger(request.questionCount) ||
+      request.questionCount < 1 ||
+      request.questionCount > 60)
+  ) {
+    throw new RangeError(
+      `planPersonalizedCoachPaperBlueprint questionCount must be an integer in [1, 60] (received ${String(request.questionCount)})`,
+    );
+  }
+  if (
+    request.mcqCount !== undefined &&
+    (!Number.isInteger(request.mcqCount) || request.mcqCount < 0 || request.mcqCount > 60)
+  ) {
+    throw new RangeError(
+      `planPersonalizedCoachPaperBlueprint mcqCount must be an integer in [0, 60] (received ${String(request.mcqCount)})`,
+    );
+  }
+  if (
+    request.structuredCount !== undefined &&
+    (!Number.isInteger(request.structuredCount) ||
+      request.structuredCount < 0 ||
+      request.structuredCount > 60)
+  ) {
+    throw new RangeError(
+      `planPersonalizedCoachPaperBlueprint structuredCount must be an integer in [0, 60] (received ${String(request.structuredCount)})`,
+    );
+  }
+  if (
+    request.durationMinutes !== undefined &&
+    (!Number.isInteger(request.durationMinutes) ||
+      request.durationMinutes < 5 ||
+      request.durationMinutes > 240)
+  ) {
+    throw new RangeError(
+      `planPersonalizedCoachPaperBlueprint durationMinutes must be an integer in [5, 240] (received ${String(request.durationMinutes)})`,
+    );
+  }
+
+  const totalQuestions = Math.trunc(request.questionCount ?? 10);
+  const allSlices = getGeneratableSlices({
+    syllabus: request.syllabus,
+    level: inferredLevel,
+    includeOptionTopics: true,
+    includeSecondarySubtopics: true,
+  }).filter((s) => hasDomainAdapter(s.visualFamily));
+
+  const hasMcqSlices = allSlices.some((s) => s.format === "mcq");
+  const hasStructuredSlices = allSlices.some((s) => s.format === "structured");
+
+  let mcqCount =
     request.mcqCount !== undefined
-      ? Math.max(0, Math.min(totalQuestions, Math.trunc(request.mcqCount)))
-      : Math.max(0, Math.round(totalQuestions * 0.4));
-  const structuredCount =
+      ? request.mcqCount
+      : hasMcqSlices
+        ? Math.max(0, Math.round(totalQuestions * 0.4))
+        : 0;
+  let structuredCount =
     request.structuredCount !== undefined
-      ? Math.max(0, Math.trunc(request.structuredCount))
-      : Math.max(0, totalQuestions - mcqCount);
+      ? request.structuredCount
+      : hasStructuredSlices
+        ? Math.max(0, totalQuestions - mcqCount)
+        : 0;
+
+  if (!hasMcqSlices && mcqCount > 0 && request.mcqCount === undefined) {
+    structuredCount += mcqCount;
+    mcqCount = 0;
+  }
+  if (!hasStructuredSlices && structuredCount > 0 && request.structuredCount === undefined) {
+    mcqCount += structuredCount;
+    structuredCount = 0;
+  }
+
   const effectiveTotal = mcqCount + structuredCount;
+  if (effectiveTotal < 1 || effectiveTotal > 60) {
+    throw new RangeError(
+      `planPersonalizedCoachPaperBlueprint requires total slots (mcqCount + structuredCount) in [1, 60] (received ${effectiveTotal})`,
+    );
+  }
+  if (mcqCount > 0 && !hasMcqSlices) {
+    throw new Error(
+      `Syllabus "${request.syllabus}" level "${inferredLevel}" has no MCQ slices`,
+    );
+  }
+  if (structuredCount > 0 && !hasStructuredSlices) {
+    throw new Error(
+      `Syllabus "${request.syllabus}" level "${inferredLevel}" has no structured slices`,
+    );
+  }
 
   const mcqRotationCycle: readonly ExamRotationMove[] = [
     "ratio_mcq",
@@ -1093,13 +1248,6 @@ export function planPersonalizedCoachPaperBlueprint(
     "synoptic",
   ];
 
-  const allSlices = getGeneratableSlices({
-    syllabus: request.syllabus,
-    level: inferredLevel as SyllabusLevel,
-    includeOptionTopics: true,
-    includeSecondarySubtopics: true,
-  }).filter((s) => hasDomainAdapter(s.visualFamily));
-
   const rollingAvoidKinds: string[] = [];
   const rollingAvoidArchetypes: string[] = [];
   const slots: CoachQuestionBlueprint[] = [];
@@ -1107,6 +1255,47 @@ export function planPersonalizedCoachPaperBlueprint(
   const paperId =
     request.paperId?.trim() ||
     `coach-${request.syllabus}-personalized-${baseSeed}`;
+
+  const weakSubIdSet = new Set(weakSubtopics.map((s) => s.id));
+  const focusSubIdSet = new Set([
+    ...weakSubtopics.map((s) => s.id),
+    ...focusSiblingSubtopics.map((s) => s.id),
+  ]);
+
+  // Keep total paper marks <= 200 per coach_blueprint.schema.json
+  const maxMarksBudgetForStructured = Math.max(
+    structuredCount * 2,
+    200 - mcqCount,
+  );
+  const perStructuredCap =
+    structuredCount > 0
+      ? Math.max(2, Math.floor(maxMarksBudgetForStructured / structuredCount))
+      : 10;
+
+  const findUnexhaustedSlice = (
+    pool: typeof allSlices,
+    rotationMove: ExamRotationMove,
+    idx: number,
+  ) => {
+    for (let offset = 0; offset < pool.length; offset += 1) {
+      const candidate = pool[(baseSeed + idx * 7 + offset) % pool.length];
+      const domain = candidate.visualFamily as PhysicsDomainId;
+      const kinds = shortlistCandidateKindsForSlice({
+        syllabus: request.syllabus,
+        domain,
+        conceptId: candidate.conceptId,
+        rotationMove,
+        avoidKinds: rollingAvoidKinds,
+        maxKinds: 3,
+        seed: baseSeed + idx,
+        domainSchemas,
+      });
+      if (kinds.some((k) => !rollingAvoidKinds.includes(k))) {
+        return candidate;
+      }
+    }
+    return undefined;
+  };
 
   for (let idx = 0; idx < effectiveTotal; idx += 1) {
     const isMcq = idx < mcqCount;
@@ -1149,39 +1338,30 @@ export function planPersonalizedCoachPaperBlueprint(
 
     const chosenSub =
       targetBucket[(baseSeed + idx) % Math.max(1, targetBucket.length)];
-    const matchingSlices = allSlices.filter(
-      (sl) =>
-        sl.format === format &&
-        (chosenSub ? sl.subtopicId === chosenSub.id : true),
+    const formatSlices = allSlices.filter((sl) => sl.format === format);
+    const exactSubSlices = formatSlices.filter((sl) =>
+      chosenSub ? sl.subtopicId === chosenSub.id : true,
     );
-    const slicePool =
-      matchingSlices.length > 0
-        ? matchingSlices
-        : allSlices.filter((sl) => sl.format === format);
+    const weakFormatSlices = formatSlices.filter((sl) =>
+      weakSubIdSet.has(sl.subtopicId),
+    );
+    const focusFormatSlices = formatSlices.filter((sl) =>
+      focusSubIdSet.has(sl.subtopicId),
+    );
 
-    // Pick a slice that still has at least one non-avoided scenarioSpec.kind if possible
-    let chosenSlice = slicePool[(baseSeed + idx * 7) % slicePool.length];
-    for (let offset = 0; offset < slicePool.length; offset += 1) {
-      const candidate = slicePool[(baseSeed + idx * 7 + offset) % slicePool.length];
-      const domain = candidate.visualFamily as PhysicsDomainId;
-      const kinds = shortlistCandidateKindsForSlice({
-        syllabus: request.syllabus,
-        domain,
-        conceptId: candidate.conceptId,
-        rotationMove,
-        avoidKinds: rollingAvoidKinds,
-        maxKinds: 3,
-        seed: baseSeed + idx,
-        domainSchemas,
-      });
-      if (kinds.some((k) => !rollingAvoidKinds.includes(k))) {
-        chosenSlice = candidate;
-        break;
-      }
-    }
+    // Spill over cleanly across exact weak/target subtopic -> weak nodes -> focus sibling nodes -> bridge slices
+    // before reusing an already-avoided scenarioSpec.kind!
+    const chosenSlice =
+      findUnexhaustedSlice(exactSubSlices, rotationMove, idx) ??
+      findUnexhaustedSlice(weakFormatSlices, rotationMove, idx) ??
+      findUnexhaustedSlice(focusFormatSlices, rotationMove, idx) ??
+      findUnexhaustedSlice(formatSlices, rotationMove, idx) ??
+      (exactSubSlices.length > 0
+        ? exactSubSlices[(baseSeed + idx * 7) % exactSubSlices.length]
+        : formatSlices[(baseSeed + idx * 7) % formatSlices.length]);
 
     const slotDomain = chosenSlice.visualFamily as PhysicsDomainId;
-    const slotShortlist = shortlistCandidateKindsForSlice({
+    const rawShortlist = shortlistCandidateKindsForSlice({
       syllabus: request.syllabus,
       domain: slotDomain,
       conceptId: chosenSlice.conceptId,
@@ -1191,16 +1371,25 @@ export function planPersonalizedCoachPaperBlueprint(
       seed: baseSeed + idx * 13,
       domainSchemas,
     });
+    const nonAvoidedShortlist = rawShortlist.filter(
+      (k) => !rollingAvoidKinds.includes(k),
+    );
+    const slotShortlist =
+      nonAvoidedShortlist.length > 0 ? nonAvoidedShortlist : rawShortlist;
+    const slotAvoidKinds = rollingAvoidKinds.filter(
+      (k) => !slotShortlist.includes(k),
+    );
 
+    const desiredStructuredMarks = isFinalSynopticSlot
+      ? request.syllabus === "ncuk"
+        ? 10
+        : 8
+      : structIdx < 2
+        ? 4
+        : 6;
     const slotMarks = isMcq
       ? 1
-      : isFinalSynopticSlot
-        ? request.syllabus === "ncuk"
-          ? 10
-          : 8
-        : structIdx < 2
-          ? 4
-          : 6;
+      : Math.max(2, Math.min(perStructuredCap, desiredStructuredMarks));
 
     const paperSection = isMcq
       ? "Section A — Multiple Choice"
@@ -1223,9 +1412,6 @@ export function planPersonalizedCoachPaperBlueprint(
     const normalizedSlot = normalizeCoachQuestionBlueprint(
       {
         slotId: `q${String(idx + 1).padStart(2, "0")}`,
-        slotIndex: idx + 1,
-        totalSlots: effectiveTotal,
-        paperId,
         syllabus: request.syllabus,
         level: inferredLevel,
         paperSection,
@@ -1237,7 +1423,7 @@ export function planPersonalizedCoachPaperBlueprint(
         difficulty,
         rotationMove,
         shortlistedKinds: slotShortlist,
-        avoidKinds: [...rollingAvoidKinds],
+        avoidKinds: slotAvoidKinds,
         avoidArchetypes: [...rollingAvoidArchetypes],
         synopticSecondaryNodeIds,
         seed: baseSeed + (idx + 1) * 101,
@@ -1246,18 +1432,22 @@ export function planPersonalizedCoachPaperBlueprint(
     );
 
     slots.push(normalizedSlot);
-    if (normalizedSlot.shortlistedKinds[0]) {
+    if (
+      normalizedSlot.shortlistedKinds[0] &&
+      !rollingAvoidKinds.includes(normalizedSlot.shortlistedKinds[0])
+    ) {
       rollingAvoidKinds.push(normalizedSlot.shortlistedKinds[0]);
     }
-    rollingAvoidArchetypes.push(
-      `coach-${normalizedSlot.conceptId}-${normalizedSlot.rotationMove}`,
-    );
+    const nextArch = `coach-${normalizedSlot.conceptId}-${normalizedSlot.rotationMove}`;
+    if (!rollingAvoidArchetypes.includes(nextArch)) {
+      rollingAvoidArchetypes.push(nextArch);
+    }
   }
 
   const targetTotalMarks = slots.reduce((sum, s) => sum + s.totalMarks, 0);
   const durationMinutes =
     request.durationMinutes ??
-    Math.max(15, Math.round(targetTotalMarks * 1.5));
+    Math.min(240, Math.max(15, Math.round(targetTotalMarks * 1.5)));
 
   return {
     schemaVersion: COACH_PAPER_BLUEPRINT_SCHEMA_VERSION,
@@ -1267,14 +1457,11 @@ export function planPersonalizedCoachPaperBlueprint(
     paperStyle:
       request.paperStyle?.trim() ||
       `${request.syllabus}-${inferredLevel.toLowerCase()}-personalized`,
-    ...(request.learnerDiagnosticSummary
-      ? { learnerDiagnosticSummary: request.learnerDiagnosticSummary }
+    ...(request.learnerDiagnosticSummary?.trim()
+      ? { learnerDiagnosticSummary: request.learnerDiagnosticSummary.trim() }
       : {}),
-    weakNodeIds:
-      weakSubtopics.length > 0
-        ? weakSubtopics.map((s) => s.id)
-        : [...request.weakNodeIds],
-    focusTopicIds: [...parentTopicIds],
+    weakNodeIds: dedupeNonEmpty(weakSubtopics.map((s) => s.id)),
+    focusTopicIds: dedupeNonEmpty([...parentTopicIds]),
     targetQuestionCount: slots.length,
     targetTotalMarks,
     durationMinutes,

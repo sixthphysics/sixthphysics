@@ -298,10 +298,22 @@ export async function loadQuestionsByIds(
   return result;
 }
 
-function normalizeLevelToken(level: string): string {
+function normalizeLevelToken(level: string, syllabus?: string): string {
   const trimmed = level.trim().toUpperCase();
   if (trimmed === "S1") return "IFY-S1";
   if (trimmed === "S2") return "IFY-S2";
+  if (syllabus === "caie") {
+    if (trimmed === "A-LEVEL" || trimmed === "ALEVEL") return "A2";
+    return trimmed;
+  }
+  if (syllabus === "edexcel-ial") {
+    if (trimmed === "AS") return "IAS";
+    if (trimmed === "IAL" || trimmed === "A2") return "IA2";
+    return trimmed;
+  }
+  if (syllabus === "ap1" || syllabus === "ap2") {
+    return trimmed;
+  }
   if (trimmed === "AS" || trimmed === "YEAR 12" || trimmed === "AS/Y12") {
     return "Y12";
   }
@@ -309,6 +321,24 @@ function normalizeLevelToken(level: string): string {
     return "Y13";
   }
   return trimmed;
+}
+
+function resolveEffectiveCaieLevels(tagLevel: string): ReadonlySet<string> {
+  const norm = normalizeLevelToken(tagLevel, "caie");
+  // CAIE full A Level ('A2') assesses AS Topics 1–11 cumulatively alongside A2 Topics 12–25
+  if (norm === "AS") {
+    return new Set(["AS", "A2"]);
+  }
+  return new Set([norm]);
+}
+
+function resolveEffectiveEdexcelIalLevels(tagLevel: string): ReadonlySet<string> {
+  const norm = normalizeLevelToken(tagLevel, "edexcel-ial");
+  // Edexcel IAL full A-Level ('IA2') includes IAS Units 1–3 alongside IA2 Units 4–6
+  if (norm === "IAS") {
+    return new Set(["IAS", "IA2"]);
+  }
+  return new Set([norm]);
 }
 
 function isWildcardFilterValue(value: string | undefined): boolean {
@@ -329,7 +359,7 @@ export function filterIndexRows(
 ): PublicQuestionIndexRow[] {
   const hasLevelFilter = !isWildcardFilterValue(criteria.level);
   const targetLevel = hasLevelFilter
-    ? normalizeLevelToken(criteria.level ?? "")
+    ? normalizeLevelToken(criteria.level ?? "", criteria.syllabus)
     : null;
   const hasTopicFilter = !isWildcardFilterValue(criteria.topicId);
   const hasSubtopicFilter = !isWildcardFilterValue(criteria.subtopicId);
@@ -364,7 +394,11 @@ export function filterIndexRows(
               ? resolveEffectiveAlevelLevels(tag).has(targetLevel)
               : criteria.syllabus === "ib"
                 ? resolveEffectiveIbLevels(tag, row).has(targetLevel)
-                : normalizeLevelToken(tag.level) === targetLevel;
+                : criteria.syllabus === "caie"
+                  ? resolveEffectiveCaieLevels(tag.level).has(targetLevel)
+                  : criteria.syllabus === "edexcel-ial"
+                    ? resolveEffectiveEdexcelIalLevels(tag.level).has(targetLevel)
+                    : normalizeLevelToken(tag.level, criteria.syllabus) === targetLevel;
         if (!levelMatches) {
           return false;
         }

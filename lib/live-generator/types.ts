@@ -255,6 +255,7 @@ export interface LiveGenerationResult {
   svgMarkup?: string;
   step1Receipt?: Step1BatchReceipt;
   evaluation: ItemRolloutEvaluation;
+  blueprintIssues?: string[];
   stats: LiveGenerationStats;
   traces: LiveAttemptTrace[];
   rawTurns: LiveGenerationRawTurns;

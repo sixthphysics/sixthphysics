@@ -2190,10 +2190,31 @@ export function buildMockPaperSession(
     return true;
   });
 
+  const avoidFamilySet = new Set<string>(
+    (config.avoidFamilyGroupKeys ?? []).map((s) => s.trim()).filter(Boolean),
+  );
+  const weakSubSet = new Set(
+    (config.weakSubtopicIds ?? []).map((s) => s.trim()).filter(Boolean),
+  );
+  const weakConceptSet = new Set(
+    (config.weakConceptIds ?? []).map((s) => s.trim()).filter(Boolean),
+  );
+  const hasWeakTargeting = weakSubSet.size > 0 || weakConceptSet.size > 0;
+
+  const nonAvoidedEligibleRows =
+    avoidFamilySet.size > 0
+      ? eligibleRows.filter((row) => !avoidFamilySet.has(row.familyGroupKey))
+      : eligibleRows;
+  const presetEligibleRows =
+    nonAvoidedEligibleRows.length >= Math.max(2, config.questionCount)
+      ? nonAvoidedEligibleRows
+      : eligibleRows;
+
   const officialNcukPresetSpec = officialNcukBlueprintId
     ? MOCK_PAPER_PRESETS.find((p) => p.id === officialNcukBlueprintId)
     : undefined;
   const useOfficialNcukBlueprint =
+    !hasWeakTargeting &&
     officialNcukBlueprintId !== null &&
     officialNcukPresetSpec !== undefined &&
     config.formatMode === "mixed" &&
@@ -2207,6 +2228,7 @@ export function buildMockPaperSession(
     ? MOCK_PAPER_PRESETS.find((p) => p.id === officialAlevelBlueprintId)
     : undefined;
   const useOfficialAlevelBlueprint =
+    !hasWeakTargeting &&
     officialAlevelBlueprintId !== null &&
     officialAlevelPresetSpec !== undefined &&
     config.formatMode === officialAlevelPresetSpec.formatMode &&
@@ -2220,6 +2242,7 @@ export function buildMockPaperSession(
     ? MOCK_PAPER_PRESETS.find((p) => p.id === officialIbBlueprintId)
     : undefined;
   const useOfficialIbBlueprint =
+    !hasWeakTargeting &&
     officialIbBlueprintId !== null &&
     officialIbPresetSpec !== undefined &&
     config.formatMode === officialIbPresetSpec.formatMode &&
@@ -2233,14 +2256,14 @@ export function buildMockPaperSession(
 
   if (useOfficialNcukBlueprint && officialNcukBlueprintId) {
     const assembled = assembleOfficialNcukBlueprint(
-      eligibleRows,
+      presetEligibleRows,
       officialNcukBlueprintId,
       rng,
     );
     orderedRows = assembled.orderedRows;
   } else if (useOfficialAlevelBlueprint && officialAlevelBlueprintId) {
     const assembled = assembleOfficialAlevelBlueprint(
-      eligibleRows,
+      presetEligibleRows,
       officialAlevelBlueprintId,
       rng,
       { optionSubtopicId: requestedPaper3OptionId },
@@ -2248,7 +2271,7 @@ export function buildMockPaperSession(
     orderedRows = assembled.orderedRows;
   } else if (useOfficialIbBlueprint && officialIbBlueprintId) {
     const assembled = assembleOfficialIbBlueprint(
-      eligibleRows,
+      presetEligibleRows,
       officialIbBlueprintId,
       rng,
     );
@@ -2259,16 +2282,9 @@ export function buildMockPaperSession(
       (row) => row.format === "structured",
     );
 
-    const usedFamilies = new Set<string>(config.avoidFamilyGroupKeys ?? []);
+    const usedFamilies = new Set<string>(avoidFamilySet);
     const usedIds = new Set<string>();
 
-    const weakSubSet = new Set(
-      (config.weakSubtopicIds ?? []).map((s) => s.trim()).filter(Boolean),
-    );
-    const weakConceptSet = new Set(
-      (config.weakConceptIds ?? []).map((s) => s.trim()).filter(Boolean),
-    );
-    const hasWeakTargeting = weakSubSet.size > 0 || weakConceptSet.size > 0;
     const rowMatchesWeakTarget = (row: PublicQuestionIndexRow): boolean => {
       if (weakConceptSet.has(row.conceptId)) return true;
       return row.syllabi.some(
@@ -2299,6 +2315,10 @@ export function buildMockPaperSession(
         weakPool.length,
         Math.max(1, Math.ceil(desiredCount * 0.6)),
       );
+      const weakTargetMarks =
+        typeof targetMarks === "number"
+          ? Math.max(1, Math.round(targetMarks * 0.6))
+          : undefined;
       const prioritized = selectStratifiedUniqueFamilies(
         weakPool,
         config.syllabus,
@@ -2306,12 +2326,16 @@ export function buildMockPaperSession(
         usedFamilies,
         usedIds,
         rng,
+        weakTargetMarks,
       );
+      const usedMarks = prioritized.reduce((s, r) => s + r.totalMarks, 0);
       const remainingCount = Math.max(0, desiredCount - prioritized.length);
-      if (remainingCount === 0) {
+      if (
+        remainingCount === 0 ||
+        (typeof targetMarks === "number" && usedMarks >= targetMarks - 1)
+      ) {
         return prioritized;
       }
-      const usedMarks = prioritized.reduce((s, r) => s + r.totalMarks, 0);
       const remainingMarks =
         typeof targetMarks === "number"
           ? Math.max(1, targetMarks - usedMarks)
@@ -2325,7 +2349,21 @@ export function buildMockPaperSession(
         rng,
         remainingMarks,
       );
-      return [...prioritized, ...remainder];
+      // Trim trailing non-weak additions if they overshoot targetMarks unnecessarily
+      const combined = [...prioritized];
+      let runningMarks = usedMarks;
+      for (const row of remainder) {
+        if (
+          typeof targetMarks === "number" &&
+          combined.length >= 1 &&
+          runningMarks >= targetMarks - 1
+        ) {
+          break;
+        }
+        combined.push(row);
+        runningMarks += row.totalMarks;
+      }
+      return combined;
     };
 
     const requestedTotal = Math.max(1, config.questionCount);

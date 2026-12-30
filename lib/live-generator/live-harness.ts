@@ -90,9 +90,15 @@ function buildPromptMetadata(
   };
 }
 
-function rankEvaluation(ev: ItemRolloutEvaluation): number {
+function rankEvaluation(
+  ev: ItemRolloutEvaluation,
+  blueprintIssueCount = 0,
+): number {
+  const fullyVerified = ev.endToEndVerified && blueprintIssueCount === 0;
   return (
-    (ev.endToEndVerified ? 8 : 0) +
+    (fullyVerified ? 32 : 0) +
+    (ev.endToEndVerified ? 16 : 0) +
+    (blueprintIssueCount === 0 ? 8 : 0) +
     (ev.step2AuthorGatePass ? 4 : 0) +
     (ev.syllabusAligned ? 2 : 0) +
     (ev.step2JsonValid ? 1 : 0)
@@ -344,6 +350,7 @@ export async function generateVerifiedQuestion(
   // ==========================================================================
   let finalStep1Receipt: Step1BatchReceipt | undefined;
   let finalStep1Raw = "";
+  let finalStep1BlueprintIssues: string[] = [];
   let step1Feedback: Step1RetryFeedback | undefined;
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
@@ -424,6 +431,7 @@ export async function generateVerifiedQuestion(
 
     finalStep1Receipt = receipt;
     finalStep1Raw = cleaned;
+    finalStep1BlueprintIssues = step1BlueprintIssues;
 
     if (step1Passed) {
       break;
@@ -489,6 +497,7 @@ export async function generateVerifiedQuestion(
   // ==========================================================================
   let bestStep2Raw = "";
   let bestEval: ItemRolloutEvaluation | undefined;
+  let bestBlueprintIssues: string[] = [...finalStep1BlueprintIssues];
   let step2Feedback: Step2RetryFeedback | undefined;
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
@@ -537,15 +546,19 @@ export async function generateVerifiedQuestion(
     const parsedForBlueprint = slice.coachBlueprint
       ? parseStep2PackageFields(cleanedStep2)
       : null;
-    const step2BlueprintIssues =
-      slice.coachBlueprint && parsedForBlueprint
+    const step2BlueprintIssues = slice.coachBlueprint
+      ? parsedForBlueprint
         ? checkCoachBlueprintAdherence({
             blueprint: slice.coachBlueprint,
             scenarioSpec: finalStep1Receipt.parsedProposal.scenarioSpec,
             stem: parsedForBlueprint.stem,
             parts: parsedForBlueprint.parts,
           }).issues
-        : [];
+        : [
+            ...finalStep1BlueprintIssues,
+            "coach-step2-json-invalid: Step 2 output could not be parsed for Coach Blueprint adherence",
+          ]
+      : [];
 
     const issueSummaryParts = [
       ...ev.gateIssues.map((g) => `[${g.code}] ${g.message}`),
@@ -568,9 +581,14 @@ export async function generateVerifiedQuestion(
         : {}),
     });
 
-    if (!bestEval || rankEvaluation(ev) >= rankEvaluation(bestEval)) {
+    if (
+      !bestEval ||
+      rankEvaluation(ev, step2BlueprintIssues.length) >=
+        rankEvaluation(bestEval, bestBlueprintIssues.length)
+    ) {
       bestEval = ev;
       bestStep2Raw = cleanedStep2;
+      bestBlueprintIssues = step2BlueprintIssues;
     }
 
     if (step2FullyPassed) {
@@ -594,15 +612,17 @@ export async function generateVerifiedQuestion(
   }
 
   const evaluation = bestEval!;
+  const finalVerified =
+    evaluation.endToEndVerified && bestBlueprintIssues.length === 0;
   const questionPackage = buildVerifiedPackage({
     slice,
     step1Receipt: finalStep1Receipt,
     step2Raw: bestStep2Raw,
-    verified: evaluation.endToEndVerified,
+    verified: finalVerified,
   });
 
   return {
-    verified: evaluation.endToEndVerified,
+    verified: finalVerified,
     slice,
     ...(questionPackage ? { questionPackage } : {}),
     ...(finalStep1Receipt.svgMarkup !== undefined
@@ -610,6 +630,9 @@ export async function generateVerifiedQuestion(
       : {}),
     step1Receipt: finalStep1Receipt,
     evaluation,
+    ...(bestBlueprintIssues.length > 0
+      ? { blueprintIssues: bestBlueprintIssues }
+      : {}),
     stats: {
       attemptsUsed: 1 + step1Retries + step2Retries,
       step1Retries,
@@ -748,6 +771,14 @@ export function formatQuestionMarkdown(
   for (const issue of evaluation.syllabusIssues) {
     lines.push(`- **Syllabus Issue (\`${issue.code}\`):** ${issue.message}`);
   }
+  if (slice.coachBlueprint) {
+    lines.push(
+      `- **Coach Blueprint Adherence:** \`${(result.blueprintIssues?.length ?? 0) === 0 ? "PASS" : "FAIL"}\``,
+    );
+  }
+  for (const bpIssue of result.blueprintIssues ?? []) {
+    lines.push(`- **Coach Blueprint Issue:** ${bpIssue}`);
+  }
 
   return `${lines.join("\n")}\n`;
 }
@@ -843,6 +874,9 @@ export function formatQuestionTerminal(
     }
     for (const si of evaluation.syllabusIssues) {
       lines.push(`  - Syllabus [${si.code}]: ${si.message}`);
+    }
+    for (const bi of result.blueprintIssues ?? []) {
+      lines.push(`  - Coach Blueprint: ${bi}`);
     }
   }
 
@@ -971,21 +1005,20 @@ export async function generatePersonalizedMockPaper(
     const updatedShortlist = rawSlot.shortlistedKinds.filter(
       (k) => !liveAvoidKinds.has(k),
     );
+    const effectiveShortlist =
+      updatedShortlist.length > 0
+        ? updatedShortlist
+        : rawSlot.shortlistedKinds;
+    const effectiveAvoidKinds = mergedAvoidKinds.filter(
+      (k) => !effectiveShortlist.includes(k),
+    );
 
     const effectiveSlot = {
       ...rawSlot,
-      shortlistedKinds:
-        updatedShortlist.length > 0
-          ? updatedShortlist
-          : rawSlot.shortlistedKinds,
-      avoidKinds: mergedAvoidKinds,
+      shortlistedKinds: effectiveShortlist,
+      avoidKinds: effectiveAvoidKinds,
       avoidArchetypes: mergedAvoidArchetypes,
       avoidOpeningPhrases: mergedAvoidOpenings,
-      diversityState: {
-        avoidKinds: mergedAvoidKinds,
-        avoidArchetypes: mergedAvoidArchetypes,
-        avoidOpeningPhrases: mergedAvoidOpenings,
-      },
     };
 
     const res = await generateVerifiedQuestion(

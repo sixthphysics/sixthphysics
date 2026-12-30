@@ -92,7 +92,11 @@ type LevelFilterMode =
   | 'Y12'
   | 'Y13_ONLY'
   | 'IFY-S1'
-  | 'IFY-S2';
+  | 'IFY-S2'
+  | 'AS'
+  | 'A2_ONLY'
+  | 'IAS'
+  | 'IA2_ONLY';
 
 function deriveInitialLevelFilter(
   syllabus: SyllabusId,
@@ -115,6 +119,14 @@ function deriveInitialLevelFilter(
     if (normalized === 'S2' || normalized === 'IFY-S2') return 'IFY-S2';
     return 'ALL';
   }
+  if (syllabus === 'caie') {
+    if (normalized === 'AS') return 'AS';
+    return 'ALL';
+  }
+  if (syllabus === 'edexcel-ial') {
+    if (normalized === 'IAS' || normalized === 'AS') return 'IAS';
+    return 'ALL';
+  }
   return 'ALL';
 }
 
@@ -134,6 +146,26 @@ function getLevelPills(
       { id: 'Y12', label: 'Y12 (AS)' },
       { id: 'Y13_ONLY', label: 'Y13 only' },
     ];
+  }
+  if (syllabus === 'caie') {
+    return [
+      { id: 'ALL', label: 'All (AS + A2)' },
+      { id: 'AS', label: 'AS (Topics 1–11)' },
+      { id: 'A2_ONLY', label: 'A2 only (Topics 12–25)' },
+    ];
+  }
+  if (syllabus === 'edexcel-ial') {
+    return [
+      { id: 'ALL', label: 'All (IAS + IA2)' },
+      { id: 'IAS', label: 'IAS (Units 1–3)' },
+      { id: 'IA2_ONLY', label: 'IA2 only (Units 4–6)' },
+    ];
+  }
+  if (syllabus === 'ap1') {
+    return [{ id: 'ALL', label: 'AP Physics 1 (Units 1–8)' }];
+  }
+  if (syllabus === 'ap2') {
+    return [{ id: 'ALL', label: 'AP Physics 2 (Units 9–15)' }];
   }
   return [
     { id: 'ALL', label: 'All IFY' },
@@ -158,6 +190,10 @@ function matchesEquationLevel(
   if (filter === 'IFY-S2') {
     return eq.level === 'IFY-S2' || subLevelsCovered.includes('IFY-S2');
   }
+  if (filter === 'AS') return eq.level === 'AS' && subLevelsCovered.includes('AS');
+  if (filter === 'A2_ONLY') return eq.level === 'A2';
+  if (filter === 'IAS') return eq.level === 'IAS' && subLevelsCovered.includes('IAS');
+  if (filter === 'IA2_ONLY') return eq.level === 'IA2';
   return true;
 }
 
@@ -292,6 +328,26 @@ export function FormulaDrawer({
     if (selectedSyllabus === 'ncuk') {
       return SIXTHPHYSICS_OFFICIAL_BOARD_LINKS.filter(
         (item) => item.id === 'ncuk'
+      );
+    }
+    if (selectedSyllabus === 'caie') {
+      return SIXTHPHYSICS_OFFICIAL_BOARD_LINKS.filter(
+        (item) => item.id === 'cambridge-intl'
+      );
+    }
+    if (selectedSyllabus === 'edexcel-ial') {
+      return SIXTHPHYSICS_OFFICIAL_BOARD_LINKS.filter(
+        (item) => item.id === 'pearson-ial'
+      );
+    }
+    if (selectedSyllabus === 'ap1') {
+      return SIXTHPHYSICS_OFFICIAL_BOARD_LINKS.filter(
+        (item) => item.id === 'ap-physics-1'
+      );
+    }
+    if (selectedSyllabus === 'ap2') {
+      return SIXTHPHYSICS_OFFICIAL_BOARD_LINKS.filter(
+        (item) => item.id === 'ap-physics-2'
       );
     }
     return SIXTHPHYSICS_OFFICIAL_BOARD_LINKS.filter(

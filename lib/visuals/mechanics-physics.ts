@@ -101,9 +101,17 @@ export function solveMechanicsScenario(
       const finalKineticJ =
         0.5 * scenario.massXKg * finalXMs ** 2 +
         0.5 * scenario.massYKg * scenario.finalYMs ** 2;
-      if (initialKineticJ > 0 && finalKineticJ > initialKineticJ + 1e-6) {
+      if (finalKineticJ > initialKineticJ + 1e-6) {
         throw new Error(
           "Unphysical passive collision: cannot create kinetic energy (final kinetic energy exceeds initial kinetic energy)",
+        );
+      }
+      if (
+        scenario.initialXMs > scenario.initialYMs &&
+        finalXMs > scenario.finalYMs + 1e-6
+      ) {
+        throw new Error(
+          "Unphysical passive collision: trailing cart X cannot pass through cart Y in 1D (finalXMs > finalYMs)",
         );
       }
       return {

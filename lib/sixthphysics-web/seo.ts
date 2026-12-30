@@ -74,6 +74,24 @@ export const SIXTHPHYSICS_OFFICIAL_BOARD_LINKS = [
     url: 'https://www.ncuk.ac.uk/our-qualifications/international-foundation-year/',
     note: 'Official NCUK IFY programme information',
   },
+  {
+    id: 'pearson-ial',
+    label: 'Pearson Edexcel International A-Level Physics (WPH11–WPH16)',
+    url: 'https://qualifications.pearson.com/en/qualifications/edexcel-international-advanced-levels/physics-2018.html',
+    note: 'Official IAL specification & List of Data, Formulae and Relationships',
+  },
+  {
+    id: 'ap-physics-1',
+    label: 'College Board AP Physics 1: Algebra-Based',
+    url: 'https://apstudents.collegeboard.org/courses/ap-physics-1-algebra-based',
+    note: 'Official Fall 2024 CED & Equations Sheet (Units 1–8 incl. Fluids)',
+  },
+  {
+    id: 'ap-physics-2',
+    label: 'College Board AP Physics 2: Algebra-Based',
+    url: 'https://apstudents.collegeboard.org/courses/ap-physics-2-algebra-based',
+    note: 'Official Fall 2024 CED & Equations Sheet (Units 9–15)',
+  },
 ] as const;
 
 export const SIXTHPHYSICS_LICENSE_URLS = {

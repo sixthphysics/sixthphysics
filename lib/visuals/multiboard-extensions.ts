@@ -115,11 +115,16 @@ function validateAp1FluidsBernoulli(
       );
     }
     const v2 = (a1 * v1) / a2;
+    if (!Number.isFinite(v2) || v2 > 120) {
+      issues.push(
+        `Calculated outlet speed (${Number.isFinite(v2) ? v2.toFixed(2) : "Infinity"} m s^-1) exceeds incompressible pipe flow bound (120 m s^-1)`,
+      );
+    }
     const p2 =
       p1 + 0.5 * rho * (v1 * v1 - v2 * v2) + rho * g * (y1 - y2);
-    if (p2 < 2_000) {
+    if (!Number.isFinite(p2) || p2 < 2_000) {
       issues.push(
-        `Calculated outlet absolute pressure (${p2.toFixed(0)} Pa) is below cavitation threshold (2000 Pa)`,
+        `Calculated outlet absolute pressure (${Number.isFinite(p2) ? p2.toFixed(0) : "NaN"} Pa) is below cavitation threshold (2000 Pa)`,
       );
     }
   }
@@ -164,7 +169,7 @@ function solveAp1FluidsBernoulli(
   return {
     solverId: "multiboard-v4/ap1-fluids-bernoulli-continuity/1.0.0",
     quantities,
-    publicNumbers: [rho, a1, a2, v1, p1, y1, y2],
+    publicNumbers: [],
     publicLabels: ["Section 1", "Section 2"],
   };
 }
@@ -185,13 +190,7 @@ function renderAp1FluidsBernoulliSvg(
   const p2 = Number(solved.quantities.pressure2Pa);
 
   const publicNumbers: number[] = [];
-  const fmtOrMask = (
-    key: string,
-    val: number,
-    unit: string,
-    digits = 3,
-  ): string => {
-    if (hidden.has(key)) return `${key.replace(/[0-9A-Za-z]+/, "?")} (${unit})`;
+  const fmtVisible = (val: number, unit: string, digits = 3): string => {
     publicNumbers.push(val);
     const formatted =
       Math.abs(val) >= 10_000
@@ -203,6 +202,19 @@ function renderAp1FluidsBernoulliSvg(
     return formatted;
   };
 
+  // Mask derived outlet speed v2 whenever any downstream flow/speed/pressure output is hidden,
+  // and mask derived outlet pressure P2 whenever pressure2Pa or pressureDifferencePa is hidden.
+  const maskV2 =
+    hidden.has("speed2Ms") ||
+    hidden.has("volumeFlowRateM3s") ||
+    hidden.has("massFlowRateKgs") ||
+    hidden.has("pressure2Pa") ||
+    hidden.has("pressureDifferencePa") ||
+    hidden.has("dynamicPressure2Pa") ||
+    hidden.has("areaRatioA1OverA2");
+  const maskP2 =
+    hidden.has("pressure2Pa") || hidden.has("pressureDifferencePa");
+
   const w = 560;
   const h = 250;
   const r1Px = a1 >= a2 ? 42 : 24;
@@ -213,12 +225,12 @@ function renderAp1FluidsBernoulliSvg(
   const topPath = `M 55 ${coord(cy1 - r1Px)} L 205 ${coord(cy1 - r1Px)} C 260 ${coord(cy1 - r1Px)}, 295 ${coord(cy2 - r2Px)}, 350 ${coord(cy2 - r2Px)} L 505 ${coord(cy2 - r2Px)}`;
   const botPath = `L 505 ${coord(cy2 + r2Px)} L 350 ${coord(cy2 + r2Px)} C 295 ${coord(cy2 + r2Px)}, 260 ${coord(cy1 + r1Px)}, 205 ${coord(cy1 + r1Px)} L 55 ${coord(cy1 + r1Px)} Z`;
 
-  const labelA1 = hidden.has("area1M2") ? "A₁ = ?" : `A₁ = ${fmtOrMask("area1M2", a1, "m²")}`;
-  const labelA2 = hidden.has("area2M2") ? "A₂ = ?" : `A₂ = ${fmtOrMask("area2M2", a2, "m²")}`;
-  const labelV1 = hidden.has("speed1Ms") ? "v₁ = ?" : `v₁ = ${fmtOrMask("speed1Ms", v1, "m/s")}`;
-  const labelV2 = hidden.has("speed2Ms") ? "v₂ = ?" : `v₂ = ${fmtOrMask("speed2Ms", v2, "m/s")}`;
-  const labelP1 = hidden.has("pressure1Pa") ? "P₁ = ?" : `P₁ = ${fmtOrMask("pressure1Pa", p1, "Pa")}`;
-  const labelP2 = hidden.has("pressure2Pa") ? "P₂ = ?" : `P₂ = ${fmtOrMask("pressure2Pa", p2, "Pa")}`;
+  const labelA1 = hidden.has("area1M2") ? "A₁ = ?" : `A₁ = ${fmtVisible(a1, "m²")}`;
+  const labelA2 = hidden.has("area2M2") ? "A₂ = ?" : `A₂ = ${fmtVisible(a2, "m²")}`;
+  const labelV1 = hidden.has("speed1Ms") ? "v₁ = ?" : `v₁ = ${fmtVisible(v1, "m/s")}`;
+  const labelV2 = maskV2 ? "v₂ = ?" : `v₂ = ${fmtVisible(v2, "m/s")}`;
+  const labelP1 = hidden.has("pressure1Pa") ? "P₁ = ?" : `P₁ = ${fmtVisible(p1, "Pa")}`;
+  const labelP2 = maskP2 ? "P₂ = ?" : `P₂ = ${fmtVisible(p2, "Pa")}`;
 
   const svgMarkup = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Incompressible fluid pipe flow schematic">`,
@@ -275,8 +287,21 @@ function validateCaieP3P5Uncertainty(
   const mBest = spec.bestGradient;
   const mWorst = spec.worstGradient;
 
-  if (!isPositiveNum(x1) || !isPositiveNum(y1) || !isPositiveNum(x2) || !isPositiveNum(y2)) {
-    issues.push("x1, y1, x2, y2 must all be positive finite numbers");
+  if (
+    !isPositiveNum(x1) ||
+    !isPositiveNum(y1) ||
+    !isPositiveNum(x2) ||
+    !isPositiveNum(y2) ||
+    x1 < 1e-6 ||
+    x1 > 1e6 ||
+    y1 < 1e-6 ||
+    y1 > 1e6 ||
+    x2 < 1e-6 ||
+    x2 > 1e6 ||
+    y2 < 1e-6 ||
+    y2 > 1e6
+  ) {
+    issues.push("x1, y1, x2, y2 must all lie in [1e-6, 1e6]");
   } else if (Math.abs(x1 - x2) < 1e-6) {
     issues.push("x1 and x2 must be distinct experimental readings");
   }
@@ -286,11 +311,47 @@ function validateCaieP3P5Uncertainty(
   if (!isPositiveNum(crit) || crit < 1 || crit > 50) {
     issues.push("criterionPercent must lie in [1, 50]");
   }
-  if (!isPositiveNum(yVal) || !isPositiveNum(yUnc) || yUnc >= yVal * 0.8) {
-    issues.push("ySampleValue and ySampleAbsUncertainty must be positive with ySampleAbsUncertainty < 0.8 * ySampleValue");
+  if (
+    !isPositiveNum(yVal) ||
+    yVal < 1e-6 ||
+    yVal > 1e6 ||
+    !isPositiveNum(yUnc) ||
+    yUnc >= yVal * 0.8
+  ) {
+    issues.push("ySampleValue in [1e-6, 1e6] and ySampleAbsUncertainty > 0 with ySampleAbsUncertainty < 0.8 * ySampleValue are required");
   }
-  if (!isFiniteNum(mBest) || !isFiniteNum(mWorst) || mBest === 0 || Math.abs(mBest - mWorst) < 1e-7) {
-    issues.push("bestGradient and worstGradient must be distinct finite non-zero slopes");
+  if (
+    !isFiniteNum(mBest) ||
+    !isFiniteNum(mWorst) ||
+    mBest === 0 ||
+    Math.abs(mBest) > 1e6 ||
+    Math.abs(mWorst) > 1e6 ||
+    Math.abs(mBest - mWorst) < 1e-7
+  ) {
+    issues.push("bestGradient and worstGradient must be distinct finite non-zero slopes within [-1e6, 1e6]");
+  }
+
+  if (
+    issues.length === 0 &&
+    isPositiveNum(x1) &&
+    isPositiveNum(y1) &&
+    isPositiveNum(x2) &&
+    isPositiveNum(y2) &&
+    isFiniteNum(expN)
+  ) {
+    const k1 = y1 / Math.pow(x1, expN);
+    const k2 = y2 / Math.pow(x2, expN);
+    const kMean = 0.5 * (k1 + k2);
+    const kPct = (100 * Math.abs(k1 - k2)) / Math.abs(kMean);
+    if (
+      !Number.isFinite(k1) ||
+      !Number.isFinite(k2) ||
+      !Number.isFinite(kMean) ||
+      kMean <= 0 ||
+      !Number.isFinite(kPct)
+    ) {
+      issues.push("Computed proportionality constants k1, k2, kMean, and percentage difference must be finite positive numbers");
+    }
   }
 
   return { valid: issues.length === 0, issues };
@@ -342,7 +403,7 @@ function solveCaieP3P5Uncertainty(
   return {
     solverId: "multiboard-v4/caie-p3-p5-uncertainty-validity/1.0.0",
     quantities,
-    publicNumbers: [x1, y1, x2, y2, crit, yVal, yUnc],
+    publicNumbers: [],
     publicLabels: ["Best-fit line", "Worst-acceptable line"],
   };
 }
@@ -362,10 +423,32 @@ function renderCaieP3P5UncertaintySvg(
   const ph = 196;
 
   const rising = mBest >= 0;
-  const bestYStart = rising ? y0 - 28 : y0 - ph + 28;
-  const bestYEnd = rising ? y0 - ph + 28 : y0 - 28;
-  const worstYStart = rising ? y0 - 14 : y0 - ph + 14;
-  const worstYEnd = rising ? y0 - ph + 12 : y0 - 12;
+  const worstOppositeSign = (mBest > 0 && mWorst < 0) || (mBest < 0 && mWorst > 0);
+  const worstSteeper = Math.abs(mWorst) >= Math.abs(mBest);
+  const bestYStart = rising ? y0 - 30 : y0 - ph + 30;
+  const bestYEnd = rising ? y0 - ph + 30 : y0 - 30;
+  const worstYStart = worstOppositeSign
+    ? rising
+      ? y0 - ph + 36
+      : y0 - 36
+    : worstSteeper
+      ? rising
+        ? y0 - 14
+        : y0 - ph + 14
+      : rising
+        ? y0 - 46
+        : y0 - ph + 46;
+  const worstYEnd = worstOppositeSign
+    ? rising
+      ? y0 - 36
+      : y0 - ph + 36
+    : worstSteeper
+      ? rising
+        ? y0 - ph + 14
+        : y0 - 14
+      : rising
+        ? y0 - ph + 46
+        : y0 - 46;
 
   const pts = [0.15, 0.38, 0.62, 0.85].map((t, i) => {
     const px = x0 + t * pw;
@@ -376,12 +459,13 @@ function renderCaieP3P5UncertaintySvg(
 
   const publicNumbers: number[] = [];
   let slopeBadge = "Best-fit & worst-acceptable lines";
-  if (!hidden.has("bestGradient") && !hidden.has("gradientAbsUncertainty")) {
+  if (
+    !hidden.has("bestGradient") &&
+    !hidden.has("gradientAbsUncertainty") &&
+    !hidden.has("gradientPercentageUncertainty")
+  ) {
     publicNumbers.push(mBest);
     slopeBadge = `m_best = ${Number(mBest.toPrecision(3))}`;
-  }
-  if (!hidden.has("worstGradient") && !hidden.has("gradientAbsUncertainty")) {
-    publicNumbers.push(mWorst);
   }
 
   const pointEls = pts
@@ -445,8 +529,13 @@ function validateApEdaQqtLinearization(
     );
   } else {
     for (let i = 0; i < xs.length; i += 1) {
-      if (!isFiniteNum(xs[i]) || !isFiniteNum(ys[i])) {
-        issues.push("All transformedXValues and transformedYValues must be finite numbers");
+      if (
+        !isFiniteNum(xs[i]) ||
+        !isFiniteNum(ys[i]) ||
+        Math.abs(Number(xs[i])) > 1e6 ||
+        Math.abs(Number(ys[i])) > 1e6
+      ) {
+        issues.push("All transformedXValues and transformedYValues must be finite numbers in [-1e6, 1e6]");
         break;
       }
       if (i > 0 && Number(xs[i]) <= Number(xs[i - 1])) {
@@ -454,19 +543,94 @@ function validateApEdaQqtLinearization(
         break;
       }
     }
+    if (
+      issues.length === 0 &&
+      Number(xs[xs.length - 1]) - Number(xs[0]) < 1e-9
+    ) {
+      issues.push("transformedXValues must span a non-zero horizontal interval");
+    }
   }
 
+  if (
+    spec.constantExtractionMode !== undefined &&
+    spec.constantExtractionMode !== "multiply" &&
+    spec.constantExtractionMode !== "divide-factor-by-slope"
+  ) {
+    issues.push(
+      'constantExtractionMode must be "multiply" or "divide-factor-by-slope"',
+    );
+  }
+  if (
+    spec.referencePhysicalConstant !== undefined &&
+    (!isPositiveNum(spec.referencePhysicalConstant) ||
+      spec.referencePhysicalConstant > 1e12)
+  ) {
+    issues.push("referencePhysicalConstant must be a positive finite number <= 1e12");
+  }
   if (!isPositiveNum(scaleFactorX) || scaleFactorX === 1 || scaleFactorX > 100) {
     issues.push("qqtScaleFactorX must be positive, != 1, and <= 100");
   }
   if (!isFiniteNum(power) || power === 0 || Math.abs(power) > 5) {
     issues.push("qqtExponentPower must be non-zero in [-5, 5]");
   }
-  if (!isPositiveNum(baseOutput)) {
-    issues.push("qqtBaselineOutput must be a positive finite number");
+  if (!isPositiveNum(baseOutput) || baseOutput > 1e9) {
+    issues.push("qqtBaselineOutput must be a positive finite number <= 1e9");
   }
-  if (!isFiniteNum(slopeToConstFactor) || slopeToConstFactor === 0) {
-    issues.push("slopeToConstantFactor must be a finite non-zero number");
+  if (
+    !isFiniteNum(slopeToConstFactor) ||
+    slopeToConstFactor === 0 ||
+    Math.abs(slopeToConstFactor) > 1e12
+  ) {
+    issues.push("slopeToConstantFactor must be a finite non-zero number within [-1e12, 1e12]");
+  }
+
+  if (
+    issues.length === 0 &&
+    Array.isArray(xs) &&
+    Array.isArray(ys) &&
+    isPositiveNum(scaleFactorX) &&
+    isFiniteNum(power) &&
+    isPositiveNum(baseOutput) &&
+    isFiniteNum(slopeToConstFactor)
+  ) {
+    const numXs = xs.map(Number);
+    const numYs = ys.map(Number);
+    const n = numXs.length;
+    const meanX = numXs.reduce((a, b) => a + b, 0) / n;
+    const meanY = numYs.reduce((a, b) => a + b, 0) / n;
+    let num = 0;
+    let den = 0;
+    for (let i = 0; i < n; i += 1) {
+      num += (numXs[i] - meanX) * (numYs[i] - meanY);
+      den += (numXs[i] - meanX) * (numXs[i] - meanX);
+    }
+    const bestFitSlope = den > 0 ? num / den : NaN;
+    if (!Number.isFinite(bestFitSlope) || Math.abs(bestFitSlope) < 1e-9) {
+      issues.push(
+        "Linearized transformedYValues must produce a finite non-zero least-squares slope",
+      );
+    } else {
+      const mode =
+        spec.constantExtractionMode === "divide-factor-by-slope"
+          ? "divide-factor-by-slope"
+          : "multiply";
+      const extracted =
+        mode === "divide-factor-by-slope"
+          ? slopeToConstFactor / bestFitSlope
+          : bestFitSlope * slopeToConstFactor;
+      const mult = Math.pow(scaleFactorX, power);
+      const scaled = baseOutput * mult;
+      if (
+        !Number.isFinite(extracted) ||
+        extracted === 0 ||
+        !Number.isFinite(mult) ||
+        !Number.isFinite(scaled)
+      ) {
+        issues.push(
+          "Extracted physical constant and QQT scaled output must be finite non-zero numbers",
+        );
+      }
+    }
   }
 
   return { valid: issues.length === 0, issues };
@@ -521,7 +685,7 @@ function solveApEdaQqtLinearization(
   return {
     solverId: "multiboard-v4/ap-eda-qqt-linearization/1.0.0",
     quantities,
-    publicNumbers: [...xs, ...ys],
+    publicNumbers: [],
     publicLabels: [
       String(spec.xAxisLabel ?? "Linearized X"),
       String(spec.yAxisLabel ?? "Linearized Y"),
@@ -549,11 +713,18 @@ function renderApEdaQqtLinearizationSvg(
   const pw = 372;
   const ph = 194;
 
-  const xMin = 0;
-  const xMax = Math.max(...xs) * 1.12;
-  const yCandidates = [...ys, b, m * xMax + b, 0];
-  const yMin = Math.min(0, ...yCandidates);
-  const yMax = Math.max(...yCandidates) * 1.12 || 1;
+  const rawXMin = Math.min(0, ...xs);
+  const rawXMax = Math.max(0, ...xs);
+  const xSpan = rawXMax - rawXMin || Math.max(1, Math.abs(rawXMin) * 0.2);
+  const xMin = rawXMin < 0 ? rawXMin - 0.08 * xSpan : 0;
+  const xMax = rawXMax > 0 ? rawXMax + 0.12 * xSpan : xMin + xSpan * 1.08;
+
+  const yCandidates = [...ys, m * xMin + b, m * xMax + b, 0];
+  const rawYMin = Math.min(...yCandidates);
+  const rawYMax = Math.max(...yCandidates);
+  const ySpan = rawYMax - rawYMin || 1;
+  const yMin = rawYMin < 0 ? rawYMin - 0.08 * ySpan : 0;
+  const yMax = rawYMax > 0 ? rawYMax + 0.12 * ySpan : yMin + ySpan * 1.08;
 
   const toPxX = (x: number): number => x0 + ((x - xMin) / (xMax - xMin)) * pw;
   const toPxY = (y: number): number => y0 - ((y - yMin) / (yMax - yMin)) * ph;

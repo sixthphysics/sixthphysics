@@ -201,7 +201,7 @@ export const AP_PHYSICS_1_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['N', 'kg', 'm s^-2', 'N m^-1', 'N kg^-1'],
         quantitativeSkills: [
-          'Analyze multi-body Atwood/incline systems, series/parallel ideal springs (Hooke’s law only), banked/vertical circular motion, and radial gravitational fields.',
+          'Analyze multi-body Atwood/incline systems, series/parallel ideal springs (Hooke’s law only), frictionless banked and vertical circular motion (CED 2.9 quantitative banked curves exclude friction), and radial gravitational fields.',
         ],
         qualitativeSkills: [
           'Draw clean unsplit force vectors on free-body diagrams and distinguish internal vs external system forces.',

@@ -11,7 +11,10 @@ import {
   SyllabusId,
   SyllabusTag,
 } from "@/lib/bank-pipeline/types";
-import { checkSyllabusAlignment } from "@/lib/benchmark/syllabus-alignment-checker";
+import {
+  checkSyllabusAlignment,
+  getAllowedSyllabiForSpecKind,
+} from "@/lib/benchmark/syllabus-alignment-checker";
 import {
   GeneratableSlice,
   getGeneratableSlices,
@@ -509,21 +512,57 @@ export function resolvePromptSlice(
     );
   }
 
+  let explicitValidatedShortlist: string[] | undefined;
+  if (request.shortlistedKinds && request.shortlistedKinds.length > 0) {
+    const validForSlice = Array.from(
+      new Set(
+        request.shortlistedKinds
+          .map((k) => k.trim())
+          .filter((k) => {
+            if (!k || !domainSchemas.domains[chosen.domain]?.kinds[k]) {
+              return false;
+            }
+            const allowedSyllabi = getAllowedSyllabiForSpecKind(k);
+            return !allowedSyllabi || allowedSyllabi.includes(chosen.syllabus);
+          }),
+      ),
+    ).slice(0, 4);
+
+    if (validForSlice.length === 0) {
+      throw new Error(
+        `None of request.shortlistedKinds [${request.shortlistedKinds.join(", ")}] are valid for domain="${chosen.domain}" on syllabus="${chosen.syllabus}"`,
+      );
+    }
+    explicitValidatedShortlist = validForSlice;
+  }
+
+  const synchronizedBlueprint: CoachQuestionBlueprint | undefined =
+    normalizedBlueprint
+      ? explicitValidatedShortlist
+        ? {
+            ...normalizedBlueprint,
+            shortlistedKinds: explicitValidatedShortlist,
+            avoidKinds: (normalizedBlueprint.avoidKinds ?? []).filter(
+              (k) => !explicitValidatedShortlist.includes(k),
+            ),
+          }
+        : normalizedBlueprint
+      : undefined;
+
   const resolvedShortlist: string[] | undefined =
-    request.shortlistedKinds && request.shortlistedKinds.length > 0
-      ? [...request.shortlistedKinds].slice(0, 4)
-      : normalizedBlueprint
-        ? normalizedBlueprint.shortlistedKinds
-        : request.useShortlistedSchemas
-          ? shortlistCandidateKindsForSlice({
-              syllabus: chosen.syllabus,
-              domain: chosen.domain,
-              conceptId: chosen.conceptId,
-              maxKinds: 3,
-              seed,
-              domainSchemas,
-            })
-          : undefined;
+    explicitValidatedShortlist ??
+    (synchronizedBlueprint
+      ? synchronizedBlueprint.shortlistedKinds
+      : request.useShortlistedSchemas
+        ? shortlistCandidateKindsForSlice({
+            syllabus: chosen.syllabus,
+            domain: chosen.domain,
+            conceptId: chosen.conceptId,
+            maxKinds: 3,
+            seed,
+            domainSchemas,
+          })
+        : undefined);
 
   return {
     itemId,
@@ -539,8 +578,8 @@ export function resolvePromptSlice(
     conceptTitle: chosen.conceptTitle,
     domain: chosen.domain,
     visualFamily: chosen.visualFamily,
-    templateArchetype: normalizedBlueprint
-      ? `coach-${chosen.conceptId}-${normalizedBlueprint.rotationMove}-${Math.abs(seed) % 997}`
+    templateArchetype: synchronizedBlueprint
+      ? `coach-${chosen.conceptId}-${synchronizedBlueprint.rotationMove}-${Math.abs(seed) % 997}`
       : templateArchetype,
     format,
     difficulty,
@@ -553,7 +592,7 @@ export function resolvePromptSlice(
         ? 9.8
         : 9.81,
     syllabi: [syllabusTag],
-    ...(normalizedBlueprint ? { coachBlueprint: normalizedBlueprint } : {}),
+    ...(synchronizedBlueprint ? { coachBlueprint: synchronizedBlueprint } : {}),
     ...(resolvedShortlist ? { shortlistedKinds: resolvedShortlist } : {}),
   };
 }

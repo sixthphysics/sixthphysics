@@ -82,6 +82,13 @@ export const EDEXCEL_IAL_DATA_BOOKLET_CONSTANTS: readonly EdexcelIALConstantSpec
     siUnit: 'F m^-1',
   },
   {
+    symbol: 'k_e',
+    name: 'Coulomb’s law constant 1/(4πε_0)',
+    valueText: '8.99 × 10^9',
+    numericValue: 8.99e9,
+    siUnit: 'N m^2 C^-2',
+  },
+  {
     symbol: 'c',
     name: 'Speed of light in a vacuum',
     valueText: '3.00 × 10^8',
@@ -336,7 +343,6 @@ export const EDEXCEL_IAL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         canonicalConcepts: [
           'progressive-waves-polarization',
           'standing-waves-harmonics',
-          'double-slit-interference',
           'single-slit-diffraction-gratings',
           'refraction-snell-tir',
           'photoelectric-effect',
@@ -391,11 +397,20 @@ export const EDEXCEL_IAL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'ial-eq-u2-electricity',
-            label: 'Transport current, resistivity and internal resistance',
-            latex: 'I = nqvA, \\quad R = \\frac{\\rho l}{A}, \\quad \\mathcal{E} = I(R + r)',
-            plainText: 'I = nqvA; R = ρl / A; E = I(R + r)',
-            siUnitsSummary: 'I in A, n in m^-3, v in m s^-1, R, r in Ω, E in V',
+            label: 'Transport current and resistivity',
+            latex: 'I = nqvA, \\quad R = \\frac{\\rho l}{A}',
+            plainText: 'I = nqvA; R = ρl / A',
+            siUnitsSummary: 'I in A, n in m^-3, v in m s^-1, R in Ω',
             inDataBooklet: true,
+            level: 'IAS',
+          },
+          {
+            id: 'ial-eq-u2-internal-resistance',
+            label: 'Electromotive force and internal resistance',
+            latex: '\\mathcal{E} = I(R + r)',
+            plainText: 'E = I(R + r)',
+            siUnitsSummary: 'E in V, I in A, R, r in Ω',
+            inDataBooklet: false,
             level: 'IAS',
           },
         ],
@@ -534,7 +549,7 @@ export const EDEXCEL_IAL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['eV', 'MeV', 'GeV', 'eV c^-2', 'C', 'T'],
         quantitativeSkills: [
-          'Convert particle masses and kinetic energies between GeV/c^2, MeV, and SI units, deduce track curvature directions/momenta in bubble-chamber B-fields, and verify charge, baryon, lepton, and strangeness conservation.',
+          'Convert particle masses and kinetic energies between GeV/c^2, MeV, and SI units, deduce track curvature directions/momenta in bubble-chamber B-fields, and verify charge, baryon, and lepton number conservation.',
         ],
         qualitativeSkills: [
           'Explain why high-energy electrons must have de Broglie wavelengths comparable to ~10^-15 m to probe nucleon substructure.',
@@ -565,10 +580,19 @@ export const EDEXCEL_IAL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
           {
             id: 'ial-eq-u5-thermal-gas',
             label: 'Calorimetry, ideal gas law and molecular kinetic energy',
-            latex: '\\Delta E = mc\\Delta\\theta, \\quad \\Delta E = L\\Delta m, \\quad pV = NkT = \\tfrac{1}{3}Nm\\langle c^2 \\rangle, \\quad \\tfrac{1}{2}m\\langle c^2 \\rangle = \\tfrac{3}{2}kT',
-            plainText: 'ΔE = mcΔθ; ΔE = LΔm; pV = NkT = (1/3)Nm<c^2>; (1/2)m<c^2> = (3/2)kT',
+            latex: '\\Delta E = mc\\Delta\\theta, \\quad \\Delta E = L\\Delta m, \\quad pV = NkT, \\quad \\tfrac{1}{2}m\\langle c^2 \\rangle = \\tfrac{3}{2}kT',
+            plainText: 'ΔE = mcΔθ; ΔE = LΔm; pV = NkT; (1/2)m<c^2> = (3/2)kT',
             siUnitsSummary: 'ΔE in J, p in Pa, V in m^3, T in K',
             inDataBooklet: true,
+            level: 'IA2',
+          },
+          {
+            id: 'ial-eq-u5-kinetic-theory-pressure',
+            label: 'Molecular kinetic theory pressure relation',
+            latex: 'pV = \\tfrac{1}{3}Nm\\langle c^2 \\rangle',
+            plainText: 'pV = (1/3)Nm<c^2>',
+            siUnitsSummary: 'p in Pa, V in m^3, <c^2> in m^2 s^-2',
+            inDataBooklet: false,
             level: 'IA2',
           },
         ],
