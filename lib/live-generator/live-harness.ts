@@ -27,9 +27,17 @@ import {
   buildStep1RetryUserContent,
   buildStep2Messages,
   buildStep2RetryReceiptJson,
+  getDomainToolSchemas,
   resolvePromptSlice,
   stripThinkingAndFences,
 } from "./prompt-builder";
+import {
+  checkCoachBlueprintAdherence,
+  CoachPaperBlueprint,
+  extractOpeningPhrase5Gram,
+  PersonalizedPaperPlanningRequest,
+  planPersonalizedCoachPaperBlueprint,
+} from "./coach-blueprint";
 import {
   ChatMessage,
   LIVE_GENERATOR_SCHEMA_VERSION,
@@ -37,6 +45,8 @@ import {
   LiveGenerationRequest,
   LiveGenerationResult,
   LiveInferenceClient,
+  PersonalizedMockPaperGenerationResult,
+  PersonalizedMockPaperSlotOutcome,
   ResolvedPromptSlice,
   SavedOutputFiles,
   Step1RetryFeedback,
@@ -50,6 +60,8 @@ import {
 
 const SPEC_LEVEL_SYLLABUS_CODES = new Set<string>([
   "gravity-convention-mismatch",
+  "kelvin-convention-mismatch",
+  "first-law-sign-mismatch",
   "retired-ib-2016-exclusion",
   "level-leakage",
   "concept-excluded-from-syllabus",
@@ -287,6 +299,9 @@ function buildVerifiedPackage(params: {
           ),
         }
       : {}),
+    ...(params.slice.coachBlueprint
+      ? { coachBlueprint: params.slice.coachBlueprint }
+      : {}),
   };
 }
 
@@ -365,6 +380,7 @@ export async function generateVerifiedQuestion(
     });
 
     let specSyllabusIssues: SyllabusAlignmentIssue[] = [];
+    let step1BlueprintIssues: string[] = [];
     if (receipt.valid) {
       const preSyl = checkSyllabusAlignment({
         id: slice.itemId,
@@ -378,14 +394,23 @@ export async function generateVerifiedQuestion(
       specSyllabusIssues = preSyl.issues.filter((i) =>
         SPEC_LEVEL_SYLLABUS_CODES.has(i.code),
       );
+      if (slice.coachBlueprint) {
+        step1BlueprintIssues = checkCoachBlueprintAdherence({
+          blueprint: slice.coachBlueprint,
+          scenarioSpec: receipt.parsedProposal.scenarioSpec,
+        }).issues;
+      }
     }
 
-    const step1Passed = receipt.valid && specSyllabusIssues.length === 0;
+    const step1Passed =
+      receipt.valid &&
+      specSyllabusIssues.length === 0 &&
+      step1BlueprintIssues.length === 0;
     const errorSummary = !receipt.valid
       ? `${receipt.errorStage}: ${receipt.errorMessage}`
-      : specSyllabusIssues.length > 0
-        ? specSyllabusIssues.map((i) => `${i.code}: ${i.message}`).join("; ")
-        : undefined;
+      : [...specSyllabusIssues.map((i) => `${i.code}: ${i.message}`), ...step1BlueprintIssues].join(
+          "; ",
+        ) || undefined;
 
     traces.push({
       attempt: attempt + 1,
@@ -406,11 +431,14 @@ export async function generateVerifiedQuestion(
 
     step1Feedback = {
       status: "error",
-      errorStage: receipt.valid ? "syllabus-or-solver" : receipt.errorStage,
+      errorStage: receipt.valid ? "syllabus-or-blueprint" : receipt.errorStage,
       errorMessage: receipt.valid ? "" : receipt.errorMessage,
-      syllabusIssues: specSyllabusIssues.slice(0, 3).map((i) => i.message),
+      syllabusIssues: [
+        ...specSyllabusIssues.slice(0, 3).map((i) => i.message),
+        ...step1BlueprintIssues.slice(0, 2),
+      ],
       instruction:
-        "Emit ONLY a corrected Step 1 JSON object with valid scenarioSpec, " +
+        "Emit ONLY a corrected Step 1 JSON object with valid scenarioSpec (strictly within shortlistedKinds and not in avoidKinds), " +
         "non-empty hiddenQuantities, questionPlan, and exact syllabus gravity convention.",
     };
   }
@@ -506,10 +534,27 @@ export async function generateVerifiedQuestion(
       mode: step1Retries + step2Retries > 0 ? "one-retry" : "zero-retry",
     });
 
+    const parsedForBlueprint = slice.coachBlueprint
+      ? parseStep2PackageFields(cleanedStep2)
+      : null;
+    const step2BlueprintIssues =
+      slice.coachBlueprint && parsedForBlueprint
+        ? checkCoachBlueprintAdherence({
+            blueprint: slice.coachBlueprint,
+            scenarioSpec: finalStep1Receipt.parsedProposal.scenarioSpec,
+            stem: parsedForBlueprint.stem,
+            parts: parsedForBlueprint.parts,
+          }).issues
+        : [];
+
     const issueSummaryParts = [
       ...ev.gateIssues.map((g) => `[${g.code}] ${g.message}`),
       ...ev.syllabusIssues.map((s) => `[${s.code}] ${s.message}`),
+      ...step2BlueprintIssues,
     ];
+
+    const step2FullyPassed =
+      ev.endToEndVerified && step2BlueprintIssues.length === 0;
 
     traces.push({
       attempt: attempt + 1,
@@ -517,7 +562,7 @@ export async function generateVerifiedQuestion(
       latencyMs: completion.latencyMs,
       rawOutput: completion.text,
       cleanedOutput: cleanedStep2,
-      passed: ev.endToEndVerified,
+      passed: step2FullyPassed,
       ...(issueSummaryParts.length > 0
         ? { errorSummary: issueSummaryParts.join("; ") }
         : {}),
@@ -528,14 +573,15 @@ export async function generateVerifiedQuestion(
       bestStep2Raw = cleanedStep2;
     }
 
-    if (ev.endToEndVerified) {
+    if (step2FullyPassed) {
       break;
     }
 
     step2Feedback = {
-      gateIssues: ev.gateIssues
-        .slice(0, 4)
-        .map((gi) => `[${gi.code}] ${gi.message}`),
+      gateIssues: [
+        ...ev.gateIssues.slice(0, 4).map((gi) => `[${gi.code}] ${gi.message}`),
+        ...step2BlueprintIssues.slice(0, 2),
+      ],
       syllabusIssues: ev.syllabusIssues
         .slice(0, 3)
         .map((si) => `[${si.code}] ${si.message}`),
@@ -543,7 +589,7 @@ export async function generateVerifiedQuestion(
         "Re-author ONLY the Step 2 JSON question package so all numerical answers and " +
         "workedSolution match formattedQuantities3sf to 3 significant figures, all 4 MCQ " +
         "options are distinct with distractorRationales, marks sum to totalMarks, and " +
-        "gravity/syllabus rules are respected.",
+        "gravity/syllabus/CoachBlueprint rules are respected.",
     };
   }
 
@@ -876,5 +922,132 @@ export function writeGenerationArtifacts(
     jsonPath,
     markdownPath,
     ...(svgPath ? { svgPath } : {}),
+  };
+}
+
+/**
+ * Generates an entire personalized multi-slot mock paper from either a
+ * `PersonalizedPaperPlanningRequest` or a pre-built `CoachPaperBlueprint`,
+ * dynamically propagating each completed slot's `scenarioSpec.kind`,
+ * `templateArchetype`, and opening 5-gram stem phrase into subsequent slots'
+ * `avoidKinds` / `avoidArchetypes` / `avoidOpeningPhrases`.
+ */
+export async function generatePersonalizedMockPaper(
+  input: CoachPaperBlueprint | PersonalizedPaperPlanningRequest,
+  client: LiveInferenceClient,
+  options: {
+    maxRetries?: number;
+    temperature?: number;
+    retryTemperature?: number;
+  } = {},
+): Promise<PersonalizedMockPaperGenerationResult> {
+  const domainSchemas = getDomainToolSchemas();
+  const baseBlueprint: CoachPaperBlueprint =
+    "slots" in input && Array.isArray(input.slots)
+      ? input
+      : planPersonalizedCoachPaperBlueprint(input, domainSchemas);
+
+  const liveAvoidKinds = new Set<string>();
+  const liveAvoidArchetypes = new Set<string>();
+  const liveAvoidOpeningPhrases = new Set<string>();
+
+  const slotOutcomes: PersonalizedMockPaperSlotOutcome[] = [];
+  const realizedSlots = [];
+
+  for (const rawSlot of baseBlueprint.slots) {
+    const mergedAvoidKinds = Array.from(
+      new Set([...(rawSlot.avoidKinds ?? []), ...liveAvoidKinds]),
+    );
+    const mergedAvoidArchetypes = Array.from(
+      new Set([...(rawSlot.avoidArchetypes ?? []), ...liveAvoidArchetypes]),
+    );
+    const mergedAvoidOpenings = Array.from(
+      new Set([
+        ...(rawSlot.avoidOpeningPhrases ?? []),
+        ...liveAvoidOpeningPhrases,
+      ]).values(),
+    ).slice(-8);
+
+    const updatedShortlist = rawSlot.shortlistedKinds.filter(
+      (k) => !liveAvoidKinds.has(k),
+    );
+
+    const effectiveSlot = {
+      ...rawSlot,
+      shortlistedKinds:
+        updatedShortlist.length > 0
+          ? updatedShortlist
+          : rawSlot.shortlistedKinds,
+      avoidKinds: mergedAvoidKinds,
+      avoidArchetypes: mergedAvoidArchetypes,
+      avoidOpeningPhrases: mergedAvoidOpenings,
+      diversityState: {
+        avoidKinds: mergedAvoidKinds,
+        avoidArchetypes: mergedAvoidArchetypes,
+        avoidOpeningPhrases: mergedAvoidOpenings,
+      },
+    };
+
+    const res = await generateVerifiedQuestion(
+      {
+        syllabus: effectiveSlot.syllabus,
+        level: effectiveSlot.level,
+        domain: effectiveSlot.domain,
+        conceptId: effectiveSlot.conceptId,
+        format: effectiveSlot.format,
+        difficulty: effectiveSlot.difficulty,
+        totalMarks: effectiveSlot.totalMarks,
+        seed: effectiveSlot.seed,
+        itemId: `${baseBlueprint.paperId}-${effectiveSlot.slotId}`,
+        coachBlueprint: effectiveSlot,
+        maxRetries: options.maxRetries ?? 1,
+        temperature: options.temperature ?? 0,
+        retryTemperature: options.retryTemperature ?? 0.25,
+      },
+      client,
+    );
+
+    const usedKind =
+      typeof res.questionPackage?.scenarioSpec?.kind === "string"
+        ? res.questionPackage.scenarioSpec.kind
+        : undefined;
+    if (usedKind) {
+      liveAvoidKinds.add(usedKind);
+    }
+    if (res.questionPackage?.templateArchetype) {
+      liveAvoidArchetypes.add(res.questionPackage.templateArchetype);
+    }
+    if (res.questionPackage?.stem) {
+      const opening = extractOpeningPhrase5Gram(res.questionPackage.stem);
+      if (opening) {
+        liveAvoidOpeningPhrases.add(opening);
+      }
+    }
+
+    const adherence = checkCoachBlueprintAdherence({
+      blueprint: effectiveSlot,
+      scenarioSpec: res.questionPackage?.scenarioSpec,
+      stem: res.questionPackage?.stem,
+      parts: res.questionPackage?.parts,
+    });
+
+    realizedSlots.push(effectiveSlot);
+    slotOutcomes.push({
+      slot: effectiveSlot,
+      result: res,
+      adherent: res.verified && adherence.adherent,
+      adherenceIssues: adherence.issues,
+    });
+  }
+
+  return {
+    blueprint: {
+      ...baseBlueprint,
+      slots: realizedSlots,
+    },
+    verifiedSlotCount: slotOutcomes.filter((s) => s.result.verified).length,
+    adherentSlotCount: slotOutcomes.filter((s) => s.adherent).length,
+    uniqueScenarioKinds: [...liveAvoidKinds],
+    slots: slotOutcomes,
   };
 }

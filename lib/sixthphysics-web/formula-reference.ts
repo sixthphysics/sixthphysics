@@ -1,5 +1,13 @@
 import {
   ALEVEL_PHYSICS_SYLLABUS,
+  AP1_EQUATIONS_SHEET_CONSTANTS,
+  AP2_EQUATIONS_SHEET_CONSTANTS,
+  AP_PHYSICS_1_SYLLABUS,
+  AP_PHYSICS_2_SYLLABUS,
+  CAIE_DATA_BOOKLET_CONSTANTS,
+  CAIE_PHYSICS_SYLLABUS,
+  EDEXCEL_IAL_DATA_BOOKLET_CONSTANTS,
+  EDEXCEL_IAL_PHYSICS_SYLLABUS,
   IB_PHYSICS_SYLLABUS,
   NCUK_DATA_BOOKLET_CONSTANTS,
   NCUK_PHYSICS_SYLLABUS,
@@ -385,6 +393,42 @@ export const NCUK_MAPPED_CONSTANTS: readonly BookletConstantRow[] =
     highlight: row.symbol === 'g',
   }));
 
+export const CAIE_MAPPED_CONSTANTS: readonly BookletConstantRow[] =
+  CAIE_DATA_BOOKLET_CONSTANTS.map((row) => ({
+    symbolLatex: NCUK_SYMBOL_LATEX_MAP[row.symbol] ?? row.symbol,
+    name: row.name,
+    valueText: row.valueText,
+    siUnit: row.siUnit,
+    highlight: row.symbol === 'g',
+  }));
+
+export const EDEXCEL_IAL_MAPPED_CONSTANTS: readonly BookletConstantRow[] =
+  EDEXCEL_IAL_DATA_BOOKLET_CONSTANTS.map((row) => ({
+    symbolLatex: NCUK_SYMBOL_LATEX_MAP[row.symbol] ?? row.symbol,
+    name: row.name,
+    valueText: row.valueText,
+    siUnit: row.siUnit,
+    highlight: row.symbol === 'g',
+  }));
+
+export const AP1_MAPPED_CONSTANTS: readonly BookletConstantRow[] =
+  AP1_EQUATIONS_SHEET_CONSTANTS.map((row) => ({
+    symbolLatex: NCUK_SYMBOL_LATEX_MAP[row.symbol] ?? row.symbol,
+    name: row.name,
+    valueText: row.valueText,
+    siUnit: row.siUnit,
+    highlight: row.symbol === 'g',
+  }));
+
+export const AP2_MAPPED_CONSTANTS: readonly BookletConstantRow[] =
+  AP2_EQUATIONS_SHEET_CONSTANTS.map((row) => ({
+    symbolLatex: NCUK_SYMBOL_LATEX_MAP[row.symbol] ?? row.symbol,
+    name: row.name,
+    valueText: row.valueText,
+    siUnit: row.siUnit,
+    highlight: row.symbol === 'g',
+  }));
+
 export const SYLLABUS_CATALOGUES: Record<
   SyllabusId,
   SyllabusSpecificationCatalogue
@@ -392,6 +436,10 @@ export const SYLLABUS_CATALOGUES: Record<
   ib: IB_PHYSICS_SYLLABUS,
   alevel: ALEVEL_PHYSICS_SYLLABUS,
   ncuk: NCUK_PHYSICS_SYLLABUS,
+  caie: CAIE_PHYSICS_SYLLABUS,
+  'edexcel-ial': EDEXCEL_IAL_PHYSICS_SYLLABUS,
+  ap1: AP_PHYSICS_1_SYLLABUS,
+  ap2: AP_PHYSICS_2_SYLLABUS,
 };
 
 export const SYLLABUS_CONSTANTS: Record<
@@ -401,6 +449,10 @@ export const SYLLABUS_CONSTANTS: Record<
   ib: IB_DATA_BOOKLET_CONSTANTS,
   alevel: ALEVEL_DATA_BOOKLET_CONSTANTS,
   ncuk: NCUK_MAPPED_CONSTANTS,
+  caie: CAIE_MAPPED_CONSTANTS,
+  'edexcel-ial': EDEXCEL_IAL_MAPPED_CONSTANTS,
+  ap1: AP1_MAPPED_CONSTANTS,
+  ap2: AP2_MAPPED_CONSTANTS,
 };
 
 export interface PaperFormulaGroup {

@@ -348,10 +348,139 @@ export const MOCK_PAPER_PRESETS: readonly MockPaperPreset[] = [
   },
 ];
 
+export const EXTENDED_BOARD_MOCK_PAPER_PRESETS: readonly MockPaperPreset[] = [
+  // Cambridge International AS & A Level Physics (9702)
+  {
+    id: "caie-as-paper1-official",
+    syllabus: "caie",
+    title: "CAIE 9702 Paper 1 AS Multiple Choice · 40 marks · 75 min",
+    subtitle:
+      "Official Cambridge International 9702/12 AS blueprint (Topics 1–11, g = 9.81 m s⁻², T/K = T/°C + 273.15): 40×1m four-option MCQs.",
+    badgeLabel: "40 MCQs · 75 min",
+    formatMode: "mcq",
+    level: "AS",
+    questionCount: 40,
+    targetTotalMarks: 40,
+    durationMinutes: 75,
+    mcqCount: 40,
+    structuredCount: 0,
+  },
+  {
+    id: "caie-as-paper2-official",
+    syllabus: "caie",
+    title: "CAIE 9702 Paper 2 AS Structured · 60 marks · 75 min",
+    subtitle:
+      "Official Cambridge International 9702/22 AS structured paper (Topics 1–11): multipart calculation, 'Show that', and qualitative questions.",
+    badgeLabel: "60 marks · 75 min",
+    formatMode: "structured",
+    level: "AS",
+    questionCount: 8,
+    targetTotalMarks: 60,
+    durationMinutes: 75,
+    mcqCount: 0,
+    structuredCount: 8,
+  },
+  {
+    id: "caie-a2-paper4-official",
+    syllabus: "caie",
+    title: "CAIE 9702 Paper 4 A2 Structured · 100 marks · 120 min",
+    subtitle:
+      "Official Cambridge International 9702/42 A Level structured paper (Topics 12–25, ΔU = q + W): deep multi-step structured questions.",
+    badgeLabel: "100 marks · 120 min",
+    formatMode: "structured",
+    level: "A2",
+    questionCount: 11,
+    targetTotalMarks: 100,
+    durationMinutes: 120,
+    mcqCount: 0,
+    structuredCount: 11,
+  },
+  {
+    id: "caie-a2-paper5-official",
+    syllabus: "caie",
+    title: "CAIE 9702 Paper 5 Planning, Analysis & Evaluation · 30 marks · 75 min",
+    subtitle:
+      "Official Cambridge International 9702/52 blueprint: Q1 Experimental Planning (15m) + Q2 Linearized Data, Error Bars & Worst-Fit Line (15m).",
+    badgeLabel: "30 marks · 75 min",
+    formatMode: "structured",
+    level: "A2",
+    questionCount: 2,
+    targetTotalMarks: 30,
+    durationMinutes: 75,
+    mcqCount: 0,
+    structuredCount: 2,
+  },
+  // Pearson Edexcel International Advanced Level (WPH11–WPH16)
+  {
+    id: "edexcel-ial-wph11-official",
+    syllabus: "edexcel-ial",
+    title: "Edexcel IAL Unit 1 (WPH11) Mechanics & Materials · 80 marks · 90 min",
+    subtitle:
+      "Official Pearson Edexcel IAL WPH11 blueprint (g = 9.81 m s⁻²): 10×1m Section A MCQs plus 70m Section B structured & 6-mark linkage questions.",
+    badgeLabel: "80 marks · 90 min",
+    formatMode: "mixed",
+    level: "IAS",
+    questionCount: 18,
+    targetTotalMarks: 80,
+    durationMinutes: 90,
+    mcqCount: 10,
+    structuredCount: 8,
+  },
+  {
+    id: "edexcel-ial-wph14-official",
+    syllabus: "edexcel-ial",
+    title: "Edexcel IAL Unit 4 (WPH14) Further Mechanics, Fields & Particles · 90 marks · 105 min",
+    subtitle:
+      "Official Pearson Edexcel IAL WPH14 IA2 blueprint: 10×1m Section A MCQs plus 80m Section B synoptic structured problems.",
+    badgeLabel: "90 marks · 105 min",
+    formatMode: "mixed",
+    level: "IA2",
+    questionCount: 18,
+    targetTotalMarks: 90,
+    durationMinutes: 105,
+    mcqCount: 10,
+    structuredCount: 8,
+  },
+  // College Board AP Physics 1 & 2 (Fall 2024 CED)
+  {
+    id: "ap1-full-exam-official",
+    syllabus: "ap1",
+    title: "AP Physics 1 (Fall 2024 CED Units 1–8 incl. Fluids) · 44 Qs · 180 min",
+    subtitle:
+      "Updated AP Physics 1 exam blueprint (g = 9.8 m/s²): 40 four-option MCQs (80 min) + 4 FRQs (MR, TBR, Experimental Design & Analysis, QQT; 100 min).",
+    badgeLabel: "40 MCQ + 4 FRQ · 180 min",
+    formatMode: "mixed",
+    level: "AP1",
+    questionCount: 44,
+    targetTotalMarks: 80,
+    durationMinutes: 180,
+    mcqCount: 40,
+    structuredCount: 4,
+  },
+  {
+    id: "ap2-full-exam-official",
+    syllabus: "ap2",
+    title: "AP Physics 2 (Fall 2024 CED Units 9–15) · 44 Qs · 180 min",
+    subtitle:
+      "Updated AP Physics 2 exam blueprint (Thermo ΔU = Q + W, E&M, Circuits/RC, Waves/Sound, Optics, Modern; Fluids excluded): 40 MCQs + 4 FRQs.",
+    badgeLabel: "40 MCQ + 4 FRQ · 180 min",
+    formatMode: "mixed",
+    level: "AP2",
+    questionCount: 44,
+    targetTotalMarks: 80,
+    durationMinutes: 180,
+    mcqCount: 40,
+    structuredCount: 4,
+  },
+];
+
 export function getMockPresetsForSyllabus(
   syllabus: SyllabusId,
 ): MockPaperPreset[] {
-  return MOCK_PAPER_PRESETS.filter((preset) => preset.syllabus === syllabus);
+  return [
+    ...MOCK_PAPER_PRESETS,
+    ...EXTENDED_BOARD_MOCK_PAPER_PRESETS,
+  ].filter((preset) => preset.syllabus === syllabus);
 }
 
 export function createConfigFromPreset(
@@ -2130,33 +2259,88 @@ export function buildMockPaperSession(
       (row) => row.format === "structured",
     );
 
-    const usedFamilies = new Set<string>();
+    const usedFamilies = new Set<string>(config.avoidFamilyGroupKeys ?? []);
     const usedIds = new Set<string>();
+
+    const weakSubSet = new Set(
+      (config.weakSubtopicIds ?? []).map((s) => s.trim()).filter(Boolean),
+    );
+    const weakConceptSet = new Set(
+      (config.weakConceptIds ?? []).map((s) => s.trim()).filter(Boolean),
+    );
+    const hasWeakTargeting = weakSubSet.size > 0 || weakConceptSet.size > 0;
+    const rowMatchesWeakTarget = (row: PublicQuestionIndexRow): boolean => {
+      if (weakConceptSet.has(row.conceptId)) return true;
+      return row.syllabi.some(
+        (tag) =>
+          tag.syllabus === config.syllabus &&
+          Boolean(tag.subtopicId && weakSubSet.has(tag.subtopicId)),
+      );
+    };
+
+    const selectWithOptionalWeakPriority = (
+      pool: readonly PublicQuestionIndexRow[],
+      desiredCount: number,
+      targetMarks?: number,
+    ): PublicQuestionIndexRow[] => {
+      if (!hasWeakTargeting || desiredCount <= 0) {
+        return selectStratifiedUniqueFamilies(
+          pool,
+          config.syllabus,
+          desiredCount,
+          usedFamilies,
+          usedIds,
+          rng,
+          targetMarks,
+        );
+      }
+      const weakPool = pool.filter(rowMatchesWeakTarget);
+      const weakQuota = Math.min(
+        weakPool.length,
+        Math.max(1, Math.ceil(desiredCount * 0.6)),
+      );
+      const prioritized = selectStratifiedUniqueFamilies(
+        weakPool,
+        config.syllabus,
+        weakQuota,
+        usedFamilies,
+        usedIds,
+        rng,
+      );
+      const remainingCount = Math.max(0, desiredCount - prioritized.length);
+      if (remainingCount === 0) {
+        return prioritized;
+      }
+      const usedMarks = prioritized.reduce((s, r) => s + r.totalMarks, 0);
+      const remainingMarks =
+        typeof targetMarks === "number"
+          ? Math.max(1, targetMarks - usedMarks)
+          : undefined;
+      const remainder = selectStratifiedUniqueFamilies(
+        pool,
+        config.syllabus,
+        remainingCount,
+        usedFamilies,
+        usedIds,
+        rng,
+        remainingMarks,
+      );
+      return [...prioritized, ...remainder];
+    };
 
     const requestedTotal = Math.max(1, config.questionCount);
     let chosenMcqs: PublicQuestionIndexRow[] = [];
     let chosenStructured: PublicQuestionIndexRow[] = [];
 
     if (config.formatMode === "mcq") {
-      chosenMcqs = selectStratifiedUniqueFamilies(
-        mcqPool,
-        config.syllabus,
-        requestedTotal,
-        usedFamilies,
-        usedIds,
-        rng,
-      );
+      chosenMcqs = selectWithOptionalWeakPriority(mcqPool, requestedTotal);
     } else if (config.formatMode === "structured") {
       const maxStructuredCount = config.targetTotalMarks
         ? Math.max(requestedTotal, Math.ceil(config.targetTotalMarks / 3))
         : requestedTotal;
-      chosenStructured = selectStratifiedUniqueFamilies(
+      chosenStructured = selectWithOptionalWeakPriority(
         structuredPool,
-        config.syllabus,
         maxStructuredCount,
-        usedFamilies,
-        usedIds,
-        rng,
         config.targetTotalMarks,
       );
     } else {
@@ -2169,35 +2353,17 @@ export function buildMockPaperSession(
           ? config.mcqCount
           : Math.max(1, requestedTotal - desiredStructured);
 
-      chosenMcqs = selectStratifiedUniqueFamilies(
-        mcqPool,
-        config.syllabus,
-        desiredMcq,
-        usedFamilies,
-        usedIds,
-        rng,
-      );
-      chosenStructured = selectStratifiedUniqueFamilies(
+      chosenMcqs = selectWithOptionalWeakPriority(mcqPool, desiredMcq);
+      chosenStructured = selectWithOptionalWeakPriority(
         structuredPool,
-        config.syllabus,
         desiredStructured,
-        usedFamilies,
-        usedIds,
-        rng,
       );
 
       // Top up with remaining unique-family items if one format pool was smaller than requested
       const shortfall =
         requestedTotal - (chosenMcqs.length + chosenStructured.length);
       if (shortfall > 0) {
-        const topUp = selectStratifiedUniqueFamilies(
-          eligibleRows,
-          config.syllabus,
-          shortfall,
-          usedFamilies,
-          usedIds,
-          rng,
-        );
+        const topUp = selectWithOptionalWeakPriority(eligibleRows, shortfall);
         for (const item of topUp) {
           if (item.format === "mcq") {
             chosenMcqs.push(item);

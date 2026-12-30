@@ -347,7 +347,15 @@ function resolveBrowserStorage(customStorage?: Storage | null): Storage | null {
   }
 }
 
-const VALID_SYLLABUS_IDS = new Set<SyllabusId>(["ib", "alevel", "ncuk"]);
+const VALID_SYLLABUS_IDS = new Set<SyllabusId>([
+  "ib",
+  "alevel",
+  "ncuk",
+  "caie",
+  "edexcel-ial",
+  "ap1",
+  "ap2",
+]);
 const VALID_STUDY_FOCUSES = new Set<StudyFocusPreference>([
   "mixed",
   "mcq",

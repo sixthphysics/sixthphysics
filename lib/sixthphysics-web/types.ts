@@ -149,6 +149,8 @@ export interface PublicDomainChunkSummary {
   itemCount: number;
 }
 
+export type PublicWebCoreSyllabusId = "ib" | "alevel" | "ncuk";
+
 export interface PublicBankManifest {
   schemaVersion: typeof PUBLIC_BANK_MANIFEST_SCHEMA_VERSION;
   license?: string;
@@ -158,7 +160,8 @@ export interface PublicBankManifest {
   fullBankTotalItems?: number;
   /** Per-family web cap applied during compilation (0 or omitted means unlimited) */
   maxItemsPerFamily?: number;
-  syllabi: Record<SyllabusId, PublicSyllabusSummary>;
+  syllabi: Record<PublicWebCoreSyllabusId, PublicSyllabusSummary> &
+    Partial<Record<SyllabusId, PublicSyllabusSummary>>;
   items: PublicQuestionIndexRow[];
   chunks?: Record<PhysicsDomainId, PublicDomainChunkSummary>;
 }
@@ -326,6 +329,12 @@ export interface MockPaperConfig {
   structuredCount?: number;
   seed?: number;
   excludeQuestionIds?: string[];
+  /** Optional weak syllabus subtopic IDs (e.g. ["ncuk-ac3-3"]) prioritized during personalized mock assembly */
+  weakSubtopicIds?: string[];
+  /** Optional weak canonical concept IDs prioritized during personalized mock assembly */
+  weakConceptIds?: string[];
+  /** Optional familyGroupKeys to avoid across sessions or sequential papers */
+  avoidFamilyGroupKeys?: string[];
 }
 
 export interface MockQuestionResponse {

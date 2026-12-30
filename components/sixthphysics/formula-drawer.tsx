@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 export interface FormulaDrawerProps {
   open: boolean;
   onClose: () => void;
-  activeSyllabus: 'ib' | 'alevel' | 'ncuk';
+  activeSyllabus: SyllabusId;
   activeLevel?: string;
 }
 
@@ -38,6 +38,10 @@ const SYLLABUS_SHORT_LABELS: Record<SyllabusId, string> = {
   ib: 'IB Physics (2025 conventions)',
   alevel: 'UK A-Level (AQA / OCR / Edexcel / CIE)',
   ncuk: 'NCUK IFY (IFYPH005 conventions)',
+  caie: 'CAIE International (9702 conventions)',
+  'edexcel-ial': 'Pearson Edexcel IAL (WPH11–16)',
+  ap1: 'AP Physics 1 (Fall 2024 CED)',
+  ap2: 'AP Physics 2 (Fall 2024 CED)',
 };
 
 const GRAVITY_CALLOUT: Record<
@@ -58,6 +62,26 @@ const GRAVITY_CALLOUT: Record<
     badge: 'g = 9.81 m s⁻²',
     detail:
       'NCUK IFYPH005 convention · First law ΔU = ΔQ + ΔW (+ΔW work on gas) · 3 s.f. answers',
+  },
+  caie: {
+    badge: 'g = 9.81 m s⁻²',
+    detail:
+      'CAIE 9702 convention · T/K = T/°C + 273.15 · First law ΔU = q + w (+w work on system)',
+  },
+  'edexcel-ial': {
+    badge: 'g = 9.81 m s⁻²',
+    detail:
+      'Pearson Edexcel IAL WPH11–16 convention · Match s.f. to supplied data',
+  },
+  ap1: {
+    badge: 'g = 9.8 m s⁻²',
+    detail:
+      'AP Physics 1 Fall 2024 CED (Units 1–8 incl. Fluids) · 10 m s⁻² permitted · Algebra-based',
+  },
+  ap2: {
+    badge: 'g = 9.8 m s⁻²',
+    detail:
+      'AP Physics 2 Fall 2024 CED (Units 9–15) · First law ΔU = Q + W (W = −PΔV work on gas)',
   },
 };
 

@@ -58,6 +58,24 @@ const LEVEL_OPTIONS_BY_SYLLABUS: Record<
     { value: 'IFY-S1', label: 'S1' },
     { value: 'IFY-S2', label: 'S2' },
   ],
+  caie: [
+    { value: 'all', label: 'All' },
+    { value: 'AS', label: 'AS' },
+    { value: 'A2', label: 'A2' },
+  ],
+  'edexcel-ial': [
+    { value: 'all', label: 'All' },
+    { value: 'IAS', label: 'IAS' },
+    { value: 'IA2', label: 'IA2' },
+  ],
+  ap1: [
+    { value: 'all', label: 'All' },
+    { value: 'AP1', label: 'AP1' },
+  ],
+  ap2: [
+    { value: 'all', label: 'All' },
+    { value: 'AP2', label: 'AP2' },
+  ],
 };
 
 function normalizeActiveLevel(syllabus: SyllabusId, rawLevel?: string): string {

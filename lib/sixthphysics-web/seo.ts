@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import {
   ALEVEL_PHYSICS_SYLLABUS,
+  AP_PHYSICS_1_SYLLABUS,
+  AP_PHYSICS_2_SYLLABUS,
+  CAIE_PHYSICS_SYLLABUS,
+  EDEXCEL_IAL_PHYSICS_SYLLABUS,
   IB_PHYSICS_SYLLABUS,
   NCUK_PHYSICS_SYLLABUS,
   type SyllabusSpecificationCatalogue,
@@ -105,8 +109,8 @@ export interface SyllabusSeoCounts {
 
 export interface SyllabusSeoConfig {
   syllabus: SyllabusId;
-  slug: 'ib-physics' | 'a-level-physics' | 'ncuk-ify-physics';
-  path: '/ib-physics/' | '/a-level-physics/' | '/ncuk-ify-physics/';
+  slug: string;
+  path: `/${string}/`;
   navLabel: string;
   title: string;
   metaTitle: string;
@@ -306,6 +310,144 @@ export const SYLLABUS_SEO_CONFIGS: Record<SyllabusId, SyllabusSeoConfig> = {
         'ncuk-ac7': 303,
         'ncuk-ac8': 199,
       },
+    },
+  },
+  caie: {
+    syllabus: 'caie',
+    slug: 'caie-9702-physics',
+    path: '/caie-9702-physics/',
+    navLabel: 'CAIE 9702 Physics',
+    title: 'Cambridge International AS & A Level Physics (9702) Practice',
+    metaTitle:
+      'CAIE 9702 Physics Practice Questions · Papers 1, 2, 3, 4 & 5',
+    description:
+      'Solver-verified Cambridge International AS & A Level Physics (9702) practice questions covering Topics 1–25 with g = 9.81 m s⁻², ΔU = q + w, and B1/M1/A1/C1 mark schemes.',
+    heroSummary:
+      'Aligned to Cambridge International AS & A Level Physics (9702, 2025–2027 / 2028–2030) across AS Topics 1–11 and A2 Topics 12–25.',
+    examBoardBadge: 'Cambridge International · 9702 AS & A Level',
+    gravityBadge: 'g = 9.81 m s⁻²',
+    keywords: [
+      'CAIE 9702 Physics practice questions',
+      'Cambridge A Level Physics 9702 Paper 1 MCQ',
+      'CAIE 9702 Paper 4 Paper 5 practice',
+    ],
+    faqs: [
+      {
+        question: 'Does SixthPhysics follow CAIE 9702 sign and constant conventions?',
+        answer:
+          'Yes. CAIE 9702 questions use g = 9.81 m s⁻², T / K = T / °C + 273.15, and First Law ΔU = q + w (work done on the system).',
+      },
+    ],
+    catalogue: CAIE_PHYSICS_SYLLABUS,
+    defaultCounts: {
+      questionCount: 0,
+      mcqCount: 0,
+      structuredCount: 0,
+      countsByLevel: { AS: 0, A2: 0 },
+      topicCounts: {},
+    },
+  },
+  'edexcel-ial': {
+    syllabus: 'edexcel-ial',
+    slug: 'edexcel-ial-physics',
+    path: '/edexcel-ial-physics/',
+    navLabel: 'Edexcel IAL Physics',
+    title: 'Pearson Edexcel IAL Physics (WPH11–WPH16) Practice',
+    metaTitle:
+      'Pearson Edexcel IAL Physics Practice Questions · Units WPH11–WPH16',
+    description:
+      'Solver-verified Pearson Edexcel International Advanced Level Physics practice across IAS (WPH11–13) and IA2 (WPH14–16) with g = 9.81 m s⁻² and linkage rubrics.',
+    heroSummary:
+      'Aligned to Pearson Edexcel IAL Physics (XPH11 / YPH11, Units WPH11–WPH16).',
+    examBoardBadge: 'Pearson Edexcel IAL · WPH11–WPH16',
+    gravityBadge: 'g = 9.81 m s⁻²',
+    keywords: [
+      'Edexcel IAL Physics WPH11 WPH12 WPH14 WPH15',
+      'Pearson International A Level Physics practice',
+    ],
+    faqs: [
+      {
+        question: 'Which Edexcel IAL Physics units are mapped?',
+        answer:
+          'All six modular units: IAS Units 1–3 (WPH11–WPH13) and IA2 Units 4–6 (WPH14–WPH16).',
+      },
+    ],
+    catalogue: EDEXCEL_IAL_PHYSICS_SYLLABUS,
+    defaultCounts: {
+      questionCount: 0,
+      mcqCount: 0,
+      structuredCount: 0,
+      countsByLevel: { IAS: 0, IA2: 0 },
+      topicCounts: {},
+    },
+  },
+  ap1: {
+    syllabus: 'ap1',
+    slug: 'ap-physics-1',
+    path: '/ap-physics-1/',
+    navLabel: 'AP Physics 1',
+    title: 'AP Physics 1: Algebra-Based (Fall 2024 CED) Practice',
+    metaTitle:
+      'AP Physics 1 Practice Questions · Fall 2024 CED Units 1–8 incl. Fluids',
+    description:
+      'Solver-verified AP Physics 1 (Fall 2024 CED Units 1–8 including Unit 8 Fluids) MCQs and FRQs (MR, TBR, EDA, QQT).',
+    heroSummary:
+      'Aligned to the updated Fall 2024 College Board AP Physics 1 CED (Units 1–8 including Fluids).',
+    examBoardBadge: 'College Board · AP Physics 1 (Fall 2024 CED)',
+    gravityBadge: 'g = 9.8 m s⁻²',
+    keywords: [
+      'AP Physics 1 Fall 2024 practice questions',
+      'AP Physics 1 Unit 8 Fluids Bernoulli',
+      'AP Physics 1 QQT Experimental Design FRQ',
+    ],
+    faqs: [
+      {
+        question: 'Does AP Physics 1 include Unit 8 Fluids?',
+        answer:
+          'Yes. Following the Fall 2024 College Board CED update, Fluids (hydrostatics, buoyancy, continuity, and Bernoulli’s equation) is included in AP Physics 1 Unit 8.',
+      },
+    ],
+    catalogue: AP_PHYSICS_1_SYLLABUS,
+    defaultCounts: {
+      questionCount: 0,
+      mcqCount: 0,
+      structuredCount: 0,
+      countsByLevel: { AP1: 0 },
+      topicCounts: {},
+    },
+  },
+  ap2: {
+    syllabus: 'ap2',
+    slug: 'ap-physics-2',
+    path: '/ap-physics-2/',
+    navLabel: 'AP Physics 2',
+    title: 'AP Physics 2: Algebra-Based (Fall 2024 CED) Practice',
+    metaTitle:
+      'AP Physics 2 Practice Questions · Fall 2024 CED Units 9–15',
+    description:
+      'Solver-verified AP Physics 2 (Fall 2024 CED Units 9–15: Thermodynamics, E&M, Circuits, Optics, Waves, Modern Physics) MCQs and FRQs.',
+    heroSummary:
+      'Aligned to the updated Fall 2024 College Board AP Physics 2 CED (Units 9–15, ΔU = Q + W).',
+    examBoardBadge: 'College Board · AP Physics 2 (Fall 2024 CED)',
+    gravityBadge: 'g = 9.8 m s⁻²',
+    keywords: [
+      'AP Physics 2 Fall 2024 practice questions',
+      'AP Physics 2 Thermodynamics E&M Waves Optics Modern',
+    ],
+    faqs: [
+      {
+        question: 'What First Law convention does AP Physics 2 use?',
+        answer:
+          'AP Physics 2 uses ΔU = Q + W where W = −PΔV is work done on the system, and excludes Fluids (which moved to AP Physics 1).',
+      },
+    ],
+    catalogue: AP_PHYSICS_2_SYLLABUS,
+    defaultCounts: {
+      questionCount: 0,
+      mcqCount: 0,
+      structuredCount: 0,
+      countsByLevel: { AP2: 0 },
+      topicCounts: {},
     },
   },
 };

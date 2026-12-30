@@ -168,7 +168,15 @@ export const STUDY_FOCUS_OPTIONS: ReadonlyArray<StudyFocusOption> = [
   },
 ];
 
-const VALID_SYLLABI = new Set<SyllabusId>(["ib", "alevel", "ncuk"]);
+const VALID_SYLLABI = new Set<SyllabusId>([
+  "ib",
+  "alevel",
+  "ncuk",
+  "caie",
+  "edexcel-ial",
+  "ap1",
+  "ap2",
+]);
 const VALID_FORMATS = new Set<QuestionFormat | "all">([
   "all",
   "mcq",
@@ -230,6 +238,27 @@ export function parseSyllabusQueryParam(
     normalized === "ifyph005"
   ) {
     return "ncuk";
+  }
+  if (
+    normalized === "caie-9702" ||
+    normalized === "cie" ||
+    normalized === "cambridge" ||
+    normalized === "9702"
+  ) {
+    return "caie";
+  }
+  if (
+    normalized === "ial" ||
+    normalized === "wph" ||
+    normalized === "edexcel_ial"
+  ) {
+    return "edexcel-ial";
+  }
+  if (normalized === "ap-physics-1" || normalized === "ap_1") {
+    return "ap1";
+  }
+  if (normalized === "ap-physics-2" || normalized === "ap_2") {
+    return "ap2";
   }
   return null;
 }

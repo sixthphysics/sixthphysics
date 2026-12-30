@@ -5,7 +5,11 @@ import {
   SYLLABUS_SEO_CONFIGS,
   type SyllabusSeoCounts,
 } from '@/lib/sixthphysics-web/seo';
-import type { PublicBankManifest, SyllabusId } from '@/lib/sixthphysics-web/types';
+import {
+  SYLLABUS_IDS,
+  type PublicBankManifest,
+  type SyllabusId,
+} from '@/lib/sixthphysics-web/types';
 
 interface LoadedManifestSummary {
   totalItems: number;
@@ -16,13 +20,12 @@ interface LoadedManifestSummary {
 let cachedSummary: LoadedManifestSummary | null = null;
 
 function buildDefaultSummary(): LoadedManifestSummary {
+  const syllabi = Object.fromEntries(
+    SYLLABUS_IDS.map((sid) => [sid, SYLLABUS_SEO_CONFIGS[sid].defaultCounts]),
+  ) as Record<SyllabusId, SyllabusSeoCounts>;
   return {
     totalItems: DEFAULT_TOTAL_BANK_ITEMS,
-    syllabi: {
-      ib: SYLLABUS_SEO_CONFIGS.ib.defaultCounts,
-      alevel: SYLLABUS_SEO_CONFIGS.alevel.defaultCounts,
-      ncuk: SYLLABUS_SEO_CONFIGS.ncuk.defaultCounts,
-    },
+    syllabi,
   };
 }
 
@@ -49,12 +52,10 @@ export function loadSeoBankCounts(): LoadedManifestSummary {
     const defaults = buildDefaultSummary();
 
     const syllabi: Record<SyllabusId, SyllabusSeoCounts> = {
-      ib: defaults.syllabi.ib,
-      alevel: defaults.syllabi.alevel,
-      ncuk: defaults.syllabi.ncuk,
+      ...defaults.syllabi,
     };
 
-    for (const id of ['ib', 'alevel', 'ncuk'] as const) {
+    for (const id of SYLLABUS_IDS) {
       const entry = parsed.syllabi?.[id];
       if (!entry) {
         continue;

@@ -27,6 +27,12 @@ import {
 } from "@/scripts/bank-generation/export-domain-schemas";
 
 import {
+  buildCoachShortlistedSystemPrompt,
+  CoachQuestionBlueprint,
+  normalizeCoachQuestionBlueprint,
+  shortlistCandidateKindsForSlice,
+} from "./coach-blueprint";
+import {
   ChatMessage,
   LiveGenerationRequest,
   ResolvedPromptSlice,
@@ -109,11 +115,13 @@ export function buildAugmentedSystemPrompt(
 
 /**
  * Exact Turn 1 user request JSON schema matching `distillation-trace.ts` and `train.jsonl`.
+ * When `slice.coachBlueprint` is present, appends `coachBlueprint` while keeping
+ * legacy unconditioned requests 100% unchanged.
  */
 export function buildStep1UserPayload(
   slice: ResolvedPromptSlice,
 ): Step1UserRequestPayload {
-  return {
+  const base: Step1UserRequestPayload = {
     task: "generate_verified_physics_question",
     syllabi: slice.syllabi,
     domain: slice.domain,
@@ -125,17 +133,36 @@ export function buildStep1UserPayload(
     totalMarks: slice.totalMarks,
     seed: slice.seed,
   };
+  if (slice.coachBlueprint) {
+    return {
+      ...base,
+      coachBlueprint: slice.coachBlueprint,
+    };
+  }
+  return base;
 }
 
 export function buildStep1Messages(
   slice: ResolvedPromptSlice,
   domainSchemas: DomainToolSchemasDocument = getDomainToolSchemas(),
 ): [ChatMessage, ChatMessage] {
-  const systemPrompt = buildAugmentedSystemPrompt(
-    slice.domain,
-    QWEN_HARNESS_SYSTEM_PROMPT,
-    domainSchemas,
-  );
+  const activeShortlist =
+    slice.shortlistedKinds ?? slice.coachBlueprint?.shortlistedKinds;
+  const systemPrompt =
+    activeShortlist && activeShortlist.length > 0
+      ? buildCoachShortlistedSystemPrompt({
+          domain: slice.domain,
+          syllabus: slice.syllabus,
+          format: slice.format,
+          shortlistedKinds: activeShortlist,
+          domainSchemas,
+          baseSystemPrompt: QWEN_HARNESS_SYSTEM_PROMPT,
+        })
+      : buildAugmentedSystemPrompt(
+          slice.domain,
+          QWEN_HARNESS_SYSTEM_PROMPT,
+          domainSchemas,
+        );
   const userPayload = buildStep1UserPayload(slice);
   return [
     { role: "system", content: systemPrompt },
@@ -341,64 +368,102 @@ function buildCandidateSlicePool(
 export function resolvePromptSlice(
   request: LiveGenerationRequest,
 ): ResolvedPromptSlice {
-  if (!(SYLLABUS_IDS as readonly string[]).includes(request.syllabus)) {
+  const domainSchemas = getDomainToolSchemas();
+  const normalizedBlueprint: CoachQuestionBlueprint | undefined =
+    request.coachBlueprint
+      ? normalizeCoachQuestionBlueprint(
+          {
+            ...request.coachBlueprint,
+            syllabus: request.coachBlueprint.syllabus ?? request.coachBlueprint.board ?? request.syllabus,
+            level: request.coachBlueprint.level ?? request.level,
+            domain: request.coachBlueprint.domain ?? request.domain,
+            conceptId: request.coachBlueprint.conceptId ?? request.conceptId,
+            format: request.coachBlueprint.format ?? request.format,
+            difficulty: request.coachBlueprint.difficulty ?? request.difficulty,
+            totalMarks:
+              request.coachBlueprint.totalMarks ??
+              request.coachBlueprint.marks ??
+              request.totalMarks,
+            seed: request.coachBlueprint.seed ?? request.seed,
+          },
+          domainSchemas,
+        )
+      : undefined;
+
+  const effectiveSyllabus = normalizedBlueprint?.syllabus ?? request.syllabus;
+  if (!(SYLLABUS_IDS as readonly string[]).includes(effectiveSyllabus)) {
     throw new Error(
-      `Invalid syllabus "${String(request.syllabus)}". Supported: ${SYLLABUS_IDS.join(", ")}`,
+      `Invalid syllabus "${String(effectiveSyllabus)}". Supported: ${SYLLABUS_IDS.join(", ")}`,
     );
   }
 
-  const catalogue = getSyllabusCatalogue(request.syllabus);
-  let resolvedLevel = request.level?.trim();
+  const catalogue = getSyllabusCatalogue(effectiveSyllabus);
+  let resolvedLevel = (normalizedBlueprint?.level ?? request.level)?.trim();
   if (resolvedLevel) {
     const matchedLevel = catalogue.levels.find(
       (lvl) => lvl.toLowerCase() === resolvedLevel!.toLowerCase(),
     );
     if (!matchedLevel) {
       throw new Error(
-        `Invalid level "${resolvedLevel}" for syllabus "${request.syllabus}". Allowed levels: ${catalogue.levels.join(", ")}`,
+        `Invalid level "${resolvedLevel}" for syllabus "${effectiveSyllabus}". Allowed levels: ${catalogue.levels.join(", ")}`,
       );
     }
     resolvedLevel = matchedLevel;
   }
 
+  const effectiveDomain = normalizedBlueprint?.domain ?? request.domain;
   if (
-    request.domain !== undefined &&
-    !(PHYSICS_DOMAIN_IDS as readonly string[]).includes(request.domain)
+    effectiveDomain !== undefined &&
+    !(PHYSICS_DOMAIN_IDS as readonly string[]).includes(effectiveDomain)
   ) {
     throw new Error(
-      `Invalid domain "${String(request.domain)}". Supported domains: ${PHYSICS_DOMAIN_IDS.join(", ")}`,
+      `Invalid domain "${String(effectiveDomain)}". Supported domains: ${PHYSICS_DOMAIN_IDS.join(", ")}`,
     );
   }
 
-  const difficulty: QuestionDifficulty = request.difficulty ?? "standard";
-  const format: QuestionFormat = request.format;
+  const difficulty: QuestionDifficulty =
+    normalizedBlueprint?.difficulty ?? request.difficulty ?? "standard";
+  const format: QuestionFormat = normalizedBlueprint?.format ?? request.format;
   const totalMarks =
-    request.totalMarks ?? (format === "mcq" ? 1 : 6);
+    normalizedBlueprint?.totalMarks ??
+    request.totalMarks ??
+    (format === "mcq" ? 1 : 6);
   const seed =
-    request.seed !== undefined && Number.isInteger(request.seed)
-      ? request.seed
-      : Math.floor(Date.now() % 1_000_000_000);
+    normalizedBlueprint?.seed !== undefined &&
+    Number.isInteger(normalizedBlueprint.seed)
+      ? normalizedBlueprint.seed
+      : request.seed !== undefined && Number.isInteger(request.seed)
+        ? request.seed
+        : Math.floor(Date.now() % 1_000_000_000);
 
-  let pool = buildCandidateSlicePool(request.syllabus, format, resolvedLevel);
+  let pool = buildCandidateSlicePool(effectiveSyllabus, format, resolvedLevel);
 
-  if (request.domain) {
-    pool = pool.filter((s) => s.domain === request.domain);
+  if (effectiveDomain) {
+    pool = pool.filter((s) => s.domain === effectiveDomain);
   }
-  if (request.conceptId?.trim()) {
-    const targetConcept = normalizeQuery(request.conceptId);
+  const effectiveConceptId = normalizedBlueprint?.conceptId ?? request.conceptId;
+  if (effectiveConceptId?.trim()) {
+    const targetConcept = normalizeQuery(effectiveConceptId);
     pool = pool.filter((s) => normalizeQuery(s.conceptId) === targetConcept);
   }
-  if (request.topicId?.trim()) {
-    pool = pool.filter((s) => sliceMatchesTopicQuery(s, request.topicId!));
+  const effectiveTopicQuery =
+    request.topicId?.trim() || normalizedBlueprint?.targetNodeIds[0];
+  if (effectiveTopicQuery) {
+    const topicFiltered = pool.filter((s) =>
+      sliceMatchesTopicQuery(s, effectiveTopicQuery),
+    );
+    if (topicFiltered.length > 0 || !normalizedBlueprint) {
+      pool = topicFiltered;
+    }
   }
 
   if (pool.length === 0) {
     const hints: string[] = [
-      `No valid crosswalk slice found for syllabus="${request.syllabus}"`,
+      `No valid crosswalk slice found for syllabus="${effectiveSyllabus}"`,
       resolvedLevel ? `level="${resolvedLevel}"` : undefined,
-      request.topicId ? `topic="${request.topicId}"` : undefined,
-      request.domain ? `domain="${request.domain}"` : undefined,
-      request.conceptId ? `concept="${request.conceptId}"` : undefined,
+      effectiveTopicQuery ? `topic="${effectiveTopicQuery}"` : undefined,
+      effectiveDomain ? `domain="${effectiveDomain}"` : undefined,
+      effectiveConceptId ? `concept="${effectiveConceptId}"` : undefined,
       `format="${format}"`,
     ].filter((x): x is string => Boolean(x));
 
@@ -407,7 +472,7 @@ export function resolvePromptSlice(
       .slice(0, 6)
       .join(", ");
     throw new Error(
-      `${hints.join(", ")}. Run with --list-topics --syllabus ${request.syllabus} to inspect valid topics & domains (e.g. ${availableTopics}).`,
+      `${hints.join(", ")}. Run with --list-topics --syllabus ${effectiveSyllabus} to inspect valid topics & domains (e.g. ${availableTopics}).`,
     );
   }
 
@@ -444,6 +509,22 @@ export function resolvePromptSlice(
     );
   }
 
+  const resolvedShortlist: string[] | undefined =
+    request.shortlistedKinds && request.shortlistedKinds.length > 0
+      ? [...request.shortlistedKinds].slice(0, 4)
+      : normalizedBlueprint
+        ? normalizedBlueprint.shortlistedKinds
+        : request.useShortlistedSchemas
+          ? shortlistCandidateKindsForSlice({
+              syllabus: chosen.syllabus,
+              domain: chosen.domain,
+              conceptId: chosen.conceptId,
+              maxKinds: 3,
+              seed,
+              domainSchemas,
+            })
+          : undefined;
+
   return {
     itemId,
     syllabus: chosen.syllabus,
@@ -458,13 +539,22 @@ export function resolvePromptSlice(
     conceptTitle: chosen.conceptTitle,
     domain: chosen.domain,
     visualFamily: chosen.visualFamily,
-    templateArchetype,
+    templateArchetype: normalizedBlueprint
+      ? `coach-${chosen.conceptId}-${normalizedBlueprint.rotationMove}-${Math.abs(seed) % 997}`
+      : templateArchetype,
     format,
     difficulty,
     totalMarks,
     seed,
-    gravityConventionMs2: chosen.syllabus === "ib" ? 9.8 : 9.81,
+    gravityConventionMs2:
+      chosen.syllabus === "ib" ||
+      chosen.syllabus === "ap1" ||
+      chosen.syllabus === "ap2"
+        ? 9.8
+        : 9.81,
     syllabi: [syllabusTag],
+    ...(normalizedBlueprint ? { coachBlueprint: normalizedBlueprint } : {}),
+    ...(resolvedShortlist ? { shortlistedKinds: resolvedShortlist } : {}),
   };
 }
 

@@ -14,6 +14,11 @@ import {
   ItemRolloutEvaluation,
   Step1BatchReceipt,
 } from "@/lib/benchmark/types";
+import type {
+  CoachPaperBlueprint,
+  CoachQuestionBlueprint,
+  CoachQuestionBlueprintInput,
+} from "./coach-blueprint";
 
 export const LIVE_GENERATOR_SCHEMA_VERSION =
   "sixthphysics-live-question/1.0.0" as const;
@@ -118,6 +123,12 @@ export interface LiveGenerationRequest {
   step1MaxTokens?: number;
   step2MaxTokens?: number;
   itemId?: string;
+  /** Optional upstream Coach AI blueprint conditioning & candidate-schema shortlisting */
+  coachBlueprint?: CoachQuestionBlueprintInput;
+  /** When true, emits 1–4 shortlisted candidate schemas instead of the full domain schema block */
+  useShortlistedSchemas?: boolean;
+  /** Optional explicit 1–4 candidate scenarioSpec.kind shortlist */
+  shortlistedKinds?: readonly string[];
 }
 
 export interface ResolvedPromptSlice {
@@ -141,6 +152,8 @@ export interface ResolvedPromptSlice {
   seed: number;
   gravityConventionMs2: 9.8 | 9.81;
   syllabi: [SyllabusTag];
+  coachBlueprint?: CoachQuestionBlueprint;
+  shortlistedKinds?: string[];
 }
 
 export interface Step1UserRequestPayload {
@@ -154,6 +167,7 @@ export interface Step1UserRequestPayload {
   difficulty: QuestionDifficulty;
   totalMarks: number;
   seed: number;
+  coachBlueprint?: CoachQuestionBlueprint;
 }
 
 export interface Step1RetryFeedback {
@@ -200,6 +214,7 @@ export interface VerifiedLiveQuestionPackage {
   solverId: string;
   svgMarkup?: string;
   svgFingerprint?: string | null;
+  coachBlueprint?: CoachQuestionBlueprint;
 }
 
 export interface LiveAttemptTrace {
@@ -265,4 +280,19 @@ export interface TopicListingEntry {
     levels: string[];
     concepts: string[];
   }>;
+}
+
+export interface PersonalizedMockPaperSlotOutcome {
+  slot: CoachQuestionBlueprint;
+  result: LiveGenerationResult;
+  adherent: boolean;
+  adherenceIssues: string[];
+}
+
+export interface PersonalizedMockPaperGenerationResult {
+  blueprint: CoachPaperBlueprint;
+  verifiedSlotCount: number;
+  adherentSlotCount: number;
+  uniqueScenarioKinds: string[];
+  slots: PersonalizedMockPaperSlotOutcome[];
 }
