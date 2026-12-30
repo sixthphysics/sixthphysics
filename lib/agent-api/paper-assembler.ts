@@ -479,9 +479,12 @@ export function assemblePaperFromCompactIndex(
   // Helper: pick `count` rows of a given formatBit (`0` mcq, `1` structured) using
   // balanced round-robin across requested topic groups (or across board topics if unfiltered),
   // strictly enforcing zero duplicate familyGroupKey.
+  // When `bucketOrder` is provided for explicit matchers, traversal follows that balanced order
+  // so trailing subtopics are never starved when `matchers.length > count`.
   const pickFormat = (
     formatBit: 0 | 1,
     count: number,
+    explicitBucketOrder?: readonly number[],
   ): Array<{ tuple: CompactIndexRowTuple; bucketKey: string }> => {
     if (count <= 0) return [];
 
@@ -489,13 +492,17 @@ export function assemblePaperFromCompactIndex(
 
     let buckets: Array<{ key: string; rows: CompactIndexRowTuple[] }>;
     if (matchers.length > 0) {
-      buckets = matchers.map((m) => ({
+      const built = matchers.map((m) => ({
         key: m.key,
         rows: deterministicShuffle(
           pool.filter((t) => tupleMatchesMatcher(t, m)),
           rng,
         ),
       }));
+      buckets =
+        explicitBucketOrder && explicitBucketOrder.length === built.length
+          ? explicitBucketOrder.map((idx) => built[idx])
+          : built;
     } else {
       // Unfiltered paper: balance across board topics cleanly
       const byTopic = new Map<number, CompactIndexRowTuple[]>();
@@ -544,9 +551,42 @@ export function assemblePaperFromCompactIndex(
     return picked;
   };
 
+  // Build even-strided order for structured picks when requested topics > structuredTarget
+  // so trailing topic groups (e.g. thermal after 4 mechanics subtopics) are never starved.
+  let structOrder: number[] | undefined;
+  if (matchers.length > 0 && structuredTarget > 0 && structuredTarget < matchers.length) {
+    const primary: number[] = [];
+    const seen = new Set<number>();
+    for (let k = 0; k < structuredTarget; k += 1) {
+      const idx = Math.floor(((k + 0.5) * matchers.length) / structuredTarget);
+      if (!seen.has(idx)) {
+        seen.add(idx);
+        primary.push(idx);
+      }
+    }
+    for (let i = 0; i < matchers.length; i += 1) {
+      if (!seen.has(i)) primary.push(i);
+    }
+    structOrder = primary;
+  }
+
   // Pick structured first (fewer unique families per topic) so structured questions never get starved by MCQ families!
-  const structPicked = pickFormat(1, structuredTarget);
-  const mcqPicked = pickFormat(0, mcqTarget);
+  const structPicked = pickFormat(1, structuredTarget, structOrder);
+
+  // Balance MCQ remainder slots toward buckets that received fewer structured questions so total counts stay within +-1.
+  let mcqOrder: number[] | undefined;
+  if (matchers.length > 0) {
+    const structCountByKey = new Map<string, number>();
+    for (const entry of structPicked) {
+      structCountByKey.set(entry.bucketKey, (structCountByKey.get(entry.bucketKey) ?? 0) + 1);
+    }
+    mcqOrder = matchers
+      .map((m, idx) => ({ idx, sc: structCountByKey.get(m.key) ?? 0 }))
+      .sort((a, b) => a.sc - b.sc || a.idx - b.idx)
+      .map((e) => e.idx);
+  }
+
+  const mcqPicked = pickFormat(0, mcqTarget, mcqOrder);
 
   // Order within each section by ascending difficulty (foundation -> standard -> higher) when exam-mix
   const sortForExamRamp = (

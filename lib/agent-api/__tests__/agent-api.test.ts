@@ -1273,4 +1273,35 @@ describe('SixthPhysics Zero-Auth Agentic Practice Paper Platform', () => {
     );
     expect(badTotalResp.status).toBe(400);
   });
+
+  test('12. Balanced multi-subtopic structured allocation (no trailing-topic starvation) & nowrap formula values', async () => {
+    const env = createLocalWorkerEnv({ assetsDir });
+    const resp = await worker.fetch(
+      new Request(
+        'https://api.sixthphysics.co.uk/api/v1/paper?board=ncuk&level=IFY&topics=AC2.1,AC2.2,AC2.4,AC2.6,AC3.3,AC3.4&mcq=8&structured=4&seed=2026&format=json',
+      ),
+      env,
+    );
+    expect(resp.status).toBe(200);
+    const data = (await resp.json()) as {
+      paper: {
+        coverageByTopic: Record<string, { mcq: number; structured: number; total: number }>;
+      };
+    };
+    const totals = Object.values(data.paper.coverageByTopic).map((c) => c.total);
+    expect(totals).toEqual([2, 2, 2, 2, 2, 2]);
+    // Trailing thermal subtopics (AC3.3 / AC3.4) MUST receive at least 1 structured question
+    expect(data.paper.coverageByTopic['AC3.3'].structured + data.paper.coverageByTopic['AC3.4'].structured).toBeGreaterThanOrEqual(1);
+
+    const htmlResp = await worker.fetch(
+      new Request(
+        'https://api.sixthphysics.co.uk/api/v1/paper?board=ncuk&topics=mechanics,thermodynamics&mcq=2&structured=1&seed=2026&format=html&mode=paper',
+      ),
+      env,
+    );
+    expect(htmlResp.status).toBe(200);
+    const html = await htmlResp.text();
+    expect(html).toContain('.sp-formula-sheet .sp-table td:nth-child(3)');
+    expect(html).toContain('white-space: nowrap');
+  });
 });

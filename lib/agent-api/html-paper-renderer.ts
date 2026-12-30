@@ -566,6 +566,10 @@ h2, h3, h4 {
 .sp-formula-sheet .sp-table td {
   padding: 2px 5px;
 }
+.sp-formula-sheet .sp-table td:nth-child(1),
+.sp-formula-sheet .sp-table td:nth-child(3) {
+  white-space: nowrap;
+}
 .sp-formula-sheet .sp-box {
   margin-top: 5px;
   padding: 4px 8px;
