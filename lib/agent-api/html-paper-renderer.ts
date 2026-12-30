@@ -17,6 +17,7 @@
 import type { SyllabusId } from '@/lib/sixthphysics-web/types';
 import {
   BOARD_EXAM_METADATA,
+  buildDefaultAgentPaperSubtitle,
   buildDefaultAgentPaperTitle,
 } from './paper-assembler';
 import {
@@ -396,6 +397,20 @@ math {
   background: var(--sp-tint);
   font-weight: 700;
 }
+.sp-cover--compact .sp-banner--cover { margin-bottom: 8px; padding: 6px 9px; }
+.sp-cover--compact .sp-cover-head { padding-bottom: 8px; }
+.sp-cover--compact .sp-subject { font-size: 16pt; }
+.sp-cover--compact .sp-title-block { margin-top: 9px; }
+.sp-cover--compact .sp-candidate-box { margin-top: 8px; padding: 7px 10px; }
+.sp-cover--compact .sp-write-line { height: 15px; }
+.sp-cover--compact .sp-meta-bar { margin-top: 8px; }
+.sp-cover--compact .sp-meta-bar > div { padding: 5px 8px; }
+.sp-cover--compact .sp-box { margin-top: 7px; padding: 6px 10px; }
+.sp-cover--compact .sp-box ul { font-size: 8.6pt; }
+.sp-cover--compact .sp-box li { margin-bottom: 2px; }
+.sp-cover--compact .sp-table { font-size: 8.0pt; margin-top: 4px; }
+.sp-cover--compact .sp-table th,
+.sp-cover--compact .sp-table td { padding: 2.5px 6px; }
 .sp-section-header {
   border-top: 2px solid var(--sp-border);
   border-bottom: 1px solid var(--sp-border);
@@ -680,10 +695,7 @@ export function renderPrebuiltPaperHtml(input: RenderPrebuiltPaperHtmlInput): st
     input.mode === 'markscheme'
       ? `Mark Scheme — ${title} (${input.paperCode})`
       : `${title} (${input.paperCode})`;
-  const topicSummaryText =
-    input.resolvedTopics.length > 0
-      ? input.resolvedTopics.map((t) => t.resolvedLabel).join(' · ')
-      : 'Full Syllabus Coverage';
+  const topicSummaryText = buildDefaultAgentPaperSubtitle(input.resolvedTopics);
   const subtitle =
     clampString(input.subtitle, AGENT_MAX_SUBTITLE_CHARS) || topicSummaryText;
   const institutionLabel =
@@ -726,14 +738,16 @@ ${PAPER_CSS}
     const labelByKey = new Map(
       input.resolvedTopics.map((t) => [t.requested, `${t.resolvedLabel} (${t.requested})`]),
     );
-    const coverageRows = Object.entries(input.coverageByTopic)
+    const coverageEntries = Object.entries(input.coverageByTopic);
+    const coverageRows = coverageEntries
       .map(
         ([k, v]) =>
           `<tr><td>${escapeHtml(labelByKey.get(k) ?? k)}</td><td>${v.mcq}</td><td>${v.structured}</td><td><strong>${v.total}</strong></td></tr>`,
       )
       .join('');
+    const coverClass = coverageEntries.length >= 5 ? 'sp-cover sp-cover--compact' : 'sp-cover';
 
-    chunks.push(`<section class="sp-cover">
+    chunks.push(`<section class="${coverClass}">
 ${renderUnofficialBanner('cover')}
 <div class="sp-cover-head">
   <div>

@@ -25,6 +25,7 @@ import { renderPrebuiltPaperHtml } from '../../../lib/agent-api/html-paper-rende
 import {
   BOARD_EXAM_METADATA,
   assemblePaperFromCompactIndex,
+  buildDefaultAgentPaperSubtitle,
   buildDefaultAgentPaperTitle,
   normalizeLevelForBoard,
   resolveRequestedQuestionCounts,
@@ -1456,11 +1457,7 @@ async function handlePaper(
 
   const meta = BOARD_EXAM_METADATA[board];
   const resolvedTitle = title || buildDefaultAgentPaperTitle(board);
-  const resolvedSubtitle =
-    subtitle ||
-    (effectiveSelections.length > 0
-      ? effectiveSelections.map((t) => t.resolvedLabel).join(' · ')
-      : 'Full Syllabus Coverage');
+  const resolvedSubtitle = subtitle || buildDefaultAgentPaperSubtitle(effectiveSelections);
 
   let response: Response;
   const cacheControl = !isPost && hasExplicitSeed ? 'public, max-age=300' : 'no-store';

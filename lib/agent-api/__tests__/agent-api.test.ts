@@ -1285,6 +1285,7 @@ describe('SixthPhysics Zero-Auth Agentic Practice Paper Platform', () => {
     expect(resp.status).toBe(200);
     const data = (await resp.json()) as {
       paper: {
+        subtitle: string;
         coverageByTopic: Record<string, { mcq: number; structured: number; total: number }>;
       };
     };
@@ -1292,10 +1293,12 @@ describe('SixthPhysics Zero-Auth Agentic Practice Paper Platform', () => {
     expect(totals).toEqual([2, 2, 2, 2, 2, 2]);
     // Trailing thermal subtopics (AC3.3 / AC3.4) MUST receive at least 1 structured question
     expect(data.paper.coverageByTopic['AC3.3'].structured + data.paper.coverageByTopic['AC3.4'].structured).toBeGreaterThanOrEqual(1);
+    // Graceful subtitle summary (no mid-word truncation)
+    expect(data.paper.subtitle).toBe('Targeted Topics (6): AC2.1, AC2.2, AC2.4, AC2.6, AC3.3, AC3.4');
 
     const htmlResp = await worker.fetch(
       new Request(
-        'https://api.sixthphysics.co.uk/api/v1/paper?board=ncuk&topics=mechanics,thermodynamics&mcq=2&structured=1&seed=2026&format=html&mode=paper',
+        'https://api.sixthphysics.co.uk/api/v1/paper?board=ncuk&level=IFY&topics=AC2.1,AC2.2,AC2.4,AC2.6,AC3.3,AC3.4&mcq=8&structured=4&seed=2026&format=html&mode=paper',
       ),
       env,
     );
@@ -1303,5 +1306,7 @@ describe('SixthPhysics Zero-Auth Agentic Practice Paper Platform', () => {
     const html = await htmlResp.text();
     expect(html).toContain('.sp-formula-sheet .sp-table td:nth-child(3)');
     expect(html).toContain('white-space: nowrap');
+    expect(html).toContain('sp-cover--compact');
+    expect(html).toContain('Targeted Topics (6): AC2.1, AC2.2, AC2.4, AC2.6, AC3.3, AC3.4');
   });
 });

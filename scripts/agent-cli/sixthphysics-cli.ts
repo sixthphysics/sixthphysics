@@ -27,6 +27,7 @@ import { renderPrebuiltPaperHtml } from '../../lib/agent-api/html-paper-renderer
 import {
   BOARD_EXAM_METADATA,
   assemblePaperFromCompactIndex,
+  buildDefaultAgentPaperSubtitle,
   buildDefaultAgentPaperTitle,
   normalizeLevelForBoard,
   resolveRequestedQuestionCounts,
@@ -774,10 +775,7 @@ export async function runPaperCommand(req: PaperCliRequest): Promise<PaperCliRes
     const meta = BOARD_EXAM_METADATA[board];
     const resolvedTitle = req.title?.trim() || buildDefaultAgentPaperTitle(board);
     const resolvedSubtitle =
-      req.subtitle?.trim() ||
-      (effectiveSelections.length > 0
-        ? effectiveSelections.map((t) => t.resolvedLabel).join(' · ')
-        : 'Full Syllabus Coverage');
+      req.subtitle?.trim() || buildDefaultAgentPaperSubtitle(effectiveSelections);
 
     const outputs: PaperCliResult['outputs'] = {};
 

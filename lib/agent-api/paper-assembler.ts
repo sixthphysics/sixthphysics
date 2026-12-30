@@ -164,6 +164,19 @@ export function buildDefaultAgentPaperTitle(board: SyllabusId): string {
   return `${meta.shortLabel} Physics Practice Paper`;
 }
 
+export function buildDefaultAgentPaperSubtitle(
+  selections: readonly AgentTopicSelection[],
+): string {
+  if (selections.length === 0) return 'Full Syllabus Coverage';
+  if (selections.length <= 3) {
+    const joined = selections.map((t) => t.resolvedLabel).join(' · ');
+    if (joined.length <= 160) return joined;
+  }
+  const compactCodes = selections.map((t) => t.requested).join(', ');
+  const summary = `Targeted Topics (${selections.length}): ${compactCodes}`;
+  return summary.length <= 160 ? summary : `${summary.slice(0, 157).trimEnd()}…`;
+}
+
 export function generateAgentPaperCode(
   board: SyllabusId,
   seed: number,
