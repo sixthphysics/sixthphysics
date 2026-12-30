@@ -240,15 +240,15 @@ export function OnboardingModal({
             <div className="flex items-center gap-2.5">
               <span
                 aria-hidden="true"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] shadow-[0_3px_0_var(--sp-accent-lip)]"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/brand/sixthphysics-mark.png"
                   alt=""
-                  width={32}
-                  height={32}
-                  className="h-8 w-8 object-cover"
+                  width={36}
+                  height={36}
+                  className="h-9 w-9 object-contain"
                 />
               </span>
               <span className="text-[14px] font-extrabold tracking-tight text-[var(--sp-ink)]">
