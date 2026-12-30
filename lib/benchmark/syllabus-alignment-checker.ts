@@ -278,6 +278,8 @@ const CONCEPT_ALLOWED_SCENARIO_KINDS_RAW: Readonly<
     "al-cg-units-repeatability-rp-polish",
     "al-prac-instruments-cro",
     "al-prac-worst-fit-error-bars",
+    "ap-eda-qqt-linearization",
+    "caie-p3-p5-uncertainty-validity",
     "conceptual-classification",
     "false-origin-gradient-experiment",
     "ib-tools-paper1b-experiment-suite",
@@ -287,6 +289,8 @@ const CONCEPT_ALLOWED_SCENARIO_KINDS_RAW: Readonly<
   "graphical-linearization-gradients": [
     "al-prac-log-linearization",
     "al-prac-worst-fit-error-bars",
+    "ap-eda-qqt-linearization",
+    "caie-p3-p5-uncertainty-validity",
     "false-origin-gradient-experiment",
     "ib-tools-paper1b-experiment-suite",
     "piecewise-linear-graph",
@@ -340,6 +344,7 @@ const CONCEPT_ALLOWED_SCENARIO_KINDS_RAW: Readonly<
     "al-as-terminal-velocity-n3l-impulse",
     "al-xb-stokes-viscosity-flow",
     "alloy-composite-density",
+    "ap1-fluids-bernoulli-continuity",
     "conceptual-classification",
     "hydrostatic-pressure-base-force",
     "hydrostatic-tank-brownian",
@@ -922,50 +927,58 @@ const CONCEPT_ALLOWED_SCENARIO_KINDS: Readonly<
 const EXPLICIT_KIND_ALLOWED_SYLLABI: Readonly<
   Record<string, readonly SyllabusId[]>
 > = {
-  // Cross-syllabus A-Level + IB + NCUK kinds
-  "al-a2-damped-oscillation-decay": ["alevel", "ib", "ncuk"],
-  "al-a2-damping-resonance-curves": ["alevel", "ib", "ncuk"],
-  "al-a2-grav-vs-electric-fields": ["alevel", "ib", "ncuk"],
-  "al-a2-lenz-law-energy-conservation": ["alevel", "ib", "ncuk"],
-  "al-a2-nz-nuclear-stability-curve": ["alevel", "ib", "ncuk"],
-  "al-a2-satellite-orbits-comparison": ["alevel", "ib", "ncuk"],
+  // Cross-syllabus A-Level + IB + NCUK (+ CAIE / IAL / AP where applicable) kinds
+  "al-a2-damped-oscillation-decay": ["alevel", "ib", "ncuk", "caie", "edexcel-ial"],
+  "al-a2-damping-resonance-curves": ["alevel", "ib", "ncuk", "caie", "edexcel-ial"],
+  "al-a2-grav-vs-electric-fields": ["alevel", "ib", "ncuk", "caie", "edexcel-ial"],
+  "al-a2-lenz-law-energy-conservation": ["alevel", "ib", "ncuk", "caie", "edexcel-ial", "ap2"],
+  "al-a2-nz-nuclear-stability-curve": ["alevel", "ib", "ncuk", "caie", "edexcel-ial"],
+  "al-a2-satellite-orbits-comparison": ["alevel", "ib", "ncuk", "caie", "edexcel-ial", "ap1"],
   "al-a2-thermal-nuclear-reactor-lor": ["alevel", "ib", "ncuk"],
-  // Cross-syllabus A-Level + IB kinds (excluded from NCUK IFY)
-  "al-a2-continuous-flow-calorimetry": ["alevel", "ib"],
-  "al-a2-kinetic-theory-assumptions-lor": ["alevel", "ib"],
-  "al-as-photoelectric-wave-failure": ["alevel", "ib"],
-  "al-as-si-base-fermi-estimation": ["alevel", "ib"],
-  "al-as-white-light-diffraction": ["alevel", "ib"],
-  "al-cg-binding-energy-per-nucleon": ["alevel", "ib"],
+  // Cross-syllabus A-Level + IB (+ CAIE / IAL / AP2) kinds (excluded from NCUK IFY)
+  "al-a2-continuous-flow-calorimetry": ["alevel", "ib", "caie", "edexcel-ial"],
+  "ap1-fluids-bernoulli-continuity": ["ap1", "ib", "ncuk"],
+  "caie-p3-p5-uncertainty-validity": ["caie", "ib", "alevel", "ncuk"],
+  "ap-eda-qqt-linearization": ["ap1", "ap2", "ib", "alevel", "ncuk", "caie", "edexcel-ial"],
+  "al-a2-kinetic-theory-assumptions-lor": ["alevel", "ib", "caie", "edexcel-ial", "ap2"],
+  "al-as-photoelectric-wave-failure": ["alevel", "ib", "caie", "edexcel-ial", "ap2"],
+  "al-as-si-base-fermi-estimation": ["alevel", "ib", "caie", "edexcel-ial"],
+  "al-as-white-light-diffraction": ["alevel", "ib", "caie", "edexcel-ial", "ap2"],
+  "al-cg-binding-energy-per-nucleon": ["alevel", "ib", "caie", "edexcel-ial", "ap2"],
   "al-cg-iterative-rate-modelling": ["alevel", "ib"],
-  "al-cg-molar-decay-c14-critical-mass": ["alevel", "ib"],
-  "al-cg-nuclear-energy-levels": ["alevel", "ib"],
-  "al-cg-radial-field-potential-graphs": ["alevel", "ib"],
-  "al-cg-radiation-absorption-hazards": ["alevel", "ib"],
-  "al-cg-stationary-wave-superposition": ["alevel", "ib"],
-  "al-cg-white-light-interference-grating": ["alevel", "ib"],
-  "al-og-astro-hr-blackbody-aqa": ["alevel", "ib"],
-  "al-og-eng-nonuniform-angular-graphs": ["alevel", "ib"],
-  "al-opt-eng-angular-momentum-impulse": ["alevel", "ib"],
-  "al-opt-eng-moment-inertia-suvat": ["alevel", "ib"],
-  "al-opt-tp-electron-microscopy": ["alevel", "ib"],
-  "al-opt-tp-thomson-em": ["alevel", "ib"],
-  "al-prac-instruments-cro": ["alevel", "ib"],
-  "al-prac-log-linearization": ["alevel", "ib"],
-  "al-xb-2d-momentum-p2-over-2m": ["alevel", "ib"],
-  // Cross-syllabus A-Level + NCUK kinds (excluded from IB 2025)
-  "al-a2-electron-diffraction-vs-rutherford": ["alevel", "ncuk"],
+  "al-cg-molar-decay-c14-critical-mass": ["alevel", "ib", "caie", "edexcel-ial"],
+  "al-cg-nuclear-energy-levels": ["alevel", "ib", "caie"],
+  "al-cg-radial-field-potential-graphs": ["alevel", "ib", "caie", "edexcel-ial", "ap2"],
+  "al-cg-radiation-absorption-hazards": ["alevel", "ib", "caie", "edexcel-ial"],
+  "al-cg-stationary-wave-superposition": ["alevel", "ib", "caie", "edexcel-ial", "ap2"],
+  "al-cg-white-light-interference-grating": ["alevel", "ib", "caie", "edexcel-ial", "ap2"],
+  "al-og-astro-hr-blackbody-aqa": ["alevel", "ib", "edexcel-ial"],
+  "al-og-eng-nonuniform-angular-graphs": ["alevel", "ib", "ap1"],
+  "al-opt-eng-angular-momentum-impulse": ["alevel", "ib", "ap1"],
+  "al-opt-eng-moment-inertia-suvat": ["alevel", "ib", "ap1"],
+  "al-opt-tp-electron-microscopy": ["alevel", "ib", "caie", "edexcel-ial", "ap2"],
+  "al-opt-tp-thomson-em": ["alevel", "ib", "caie", "edexcel-ial", "ap2"],
+  "al-prac-instruments-cro": ["alevel", "ib", "caie", "edexcel-ial"],
+  "al-prac-log-linearization": ["alevel", "ib", "caie", "edexcel-ial"],
+  "al-xb-2d-momentum-p2-over-2m": ["alevel", "ib", "caie", "edexcel-ial", "ap1"],
+  "al-xb-stokes-viscosity-flow": ["alevel", "ib", "edexcel-ial"],
+  // Cross-syllabus A-Level + NCUK (+ CAIE / IAL) kinds (excluded from IB 2025)
+  "al-a2-electron-diffraction-vs-rutherford": ["alevel", "ncuk", "caie", "edexcel-ial"],
   "al-a2-transformer-losses-design": ["alevel", "ncuk"],
-  "al-prac-rp10-mag-force-balance": ["alevel", "ncuk"],
-  "al-prac-rp3-freefall-g": ["alevel", "ncuk"],
-  "al-prac-rp4-young-modulus": ["alevel", "ncuk"],
-  "al-prac-rp5-rp6-resistivity-emf": ["alevel", "ncuk"],
-  "al-prac-rp7-shm-pendulum-spring": ["alevel", "ncuk"],
-  "al-prac-rp9-capacitor-rc-log": ["alevel", "ncuk"],
-  "al-prac-worst-fit-error-bars": ["alevel", "ncuk"],
+  "al-prac-rp10-mag-force-balance": ["alevel", "ncuk", "caie", "edexcel-ial"],
+  "al-prac-rp3-freefall-g": ["alevel", "ncuk", "caie", "edexcel-ial"],
+  "al-prac-rp4-young-modulus": ["alevel", "ncuk", "caie", "edexcel-ial"],
+  "al-prac-rp5-rp6-resistivity-emf": ["alevel", "ncuk", "caie", "edexcel-ial"],
+  "al-prac-rp7-shm-pendulum-spring": ["alevel", "ncuk", "caie", "edexcel-ial"],
+  "al-prac-rp9-capacitor-rc-log": ["alevel", "ncuk", "caie", "edexcel-ial"],
+  "al-prac-worst-fit-error-bars": ["alevel", "ncuk", "caie"],
   // NCUK-exclusive 10-mark synoptic kinds
   "synoptic-density-statics-energy-10m": ["ncuk"],
   "thermal-phase-cooling-gas-10m": ["ncuk"],
+  // Unprefixed board-restricted core kinds
+  "carnot-cycle": ["ib", "alevel"],
+  "thin-lens": ["alevel", "ap2"],
+  "special-relativity": ["ib", "alevel"],
 };
 
 export function getAllowedScenarioKindsForConcept(
@@ -984,6 +997,11 @@ export function getAllowedSyllabiForSpecKind(
   if (normalized.startsWith("ib-")) return ["ib"];
   if (normalized.startsWith("al-")) return ["alevel"];
   if (normalized.startsWith("ncuk-")) return ["ncuk"];
+  if (normalized.startsWith("caie-")) return ["caie"];
+  if (normalized.startsWith("ial-")) return ["edexcel-ial"];
+  if (normalized.startsWith("ap1-")) return ["ap1"];
+  if (normalized.startsWith("ap2-")) return ["ap2"];
+  if (normalized.startsWith("ap-")) return ["ap1", "ap2"];
   return undefined;
 }
 
@@ -1014,6 +1032,10 @@ const ALLOWED_PAPER_FORMATS: Readonly<
   ib: buildAllowedFormatsByLevel("ib"),
   alevel: buildAllowedFormatsByLevel("alevel"),
   ncuk: buildAllowedFormatsByLevel("ncuk"),
+  caie: buildAllowedFormatsByLevel("caie"),
+  "edexcel-ial": buildAllowedFormatsByLevel("edexcel-ial"),
+  ap1: buildAllowedFormatsByLevel("ap1"),
+  ap2: buildAllowedFormatsByLevel("ap2"),
 };
 
 function extractExplicitEarthGravityMentions(text: string): {
@@ -1309,7 +1331,9 @@ export function checkSyllabusAlignment(
           const isHigherTierLeak =
             (syl === "ib" && level === "SL") ||
             (syl === "alevel" && level === "Y12") ||
-            (syl === "ncuk" && level === "IFY-S1");
+            (syl === "ncuk" && level === "IFY-S1") ||
+            (syl === "caie" && level === "AS") ||
+            (syl === "edexcel-ial" && level === "IAS");
           issues.push({
             code: isHigherTierLeak ? "level-leakage" : "concept-level-mismatch",
             syllabus: syl,
@@ -1432,14 +1456,96 @@ export function checkSyllabusAlignment(
     }
   }
 
-  // 5. Gravity Convention Check (`g = 9.8` IB 2025 vs `g = 9.81` UK A-Level / NCUK IFY)
+  // 4b. Multi-Board Specific Exclusions (CAIE 9702, Edexcel IAL, AP Physics 1 & 2 Fall 2024 CED)
+  if (checkedSyllabiSet.has("caie")) {
+    if (specKind === "transformer" || /\btransformers?\b|\bturns\s+ratio\b/i.test(studentProse)) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "caie",
+        message:
+          "Ideal transformers and turns-ratio equations were retired from CAIE 9702 (2022+ syllabus revision)",
+      });
+    }
+    if (
+      specKind === "planar-refraction" ||
+      specKind === "optical-fiber" ||
+      specKind === "thin-lens" ||
+      /\bsnell'?s?\s+law\b|\bthin[- ]lens\s+equation\b/i.test(studentProse)
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "caie",
+        message:
+          "Geometric optics (Snell's law, optical fibres, and thin lenses) is excluded from CAIE 9702 AS/A2",
+      });
+    }
+  }
+
+  if (checkedSyllabiSet.has("ap1")) {
+    if (
+      /\byoung'?s?\s+modulus\b|\btensile\s+stress\b|\btensile\s+strain\b/i.test(
+        studentProse,
+      ) ||
+      specKind === "al-as-stress-strain-materials" ||
+      specKind === "al-prac-rp4-young-modulus"
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "ap1",
+        message:
+          "AP Physics 1 covers ideal spring Hooke's law only; bulk tensile stress/strain and Young's modulus are excluded",
+      });
+    }
+    if (
+      /\bstokes'?s?\s+law\b|\b6\s*(?:π|\\pi)\s*(?:η|\\eta)\s*r\s*v\b/i.test(
+        studentProse,
+      ) ||
+      specKind === "al-xb-stokes-viscosity-flow"
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "ap1",
+        message:
+          "Stokes' viscous drag F = 6πηrv is excluded from AP Physics 1 Unit 8 Fluids (ideal non-viscous flow only)",
+      });
+    }
+  }
+
+  if (checkedSyllabiSet.has("ap2")) {
+    if (
+      specKind === "hydrostatic-pressure-base-force" ||
+      specKind === "hydrostatic-tank-brownian" ||
+      specKind.startsWith("ap1-fluids-") ||
+      /\bbernoulli'?s?\s+(?:equation|principle)\b|\barchimedes'?s?\s+principle\b|\bbuoyant\s+force\b|\bhydrostatic\s+pressure\b/i.test(
+        studentProse,
+      )
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "ap2",
+        message:
+          "Unit 8 Fluids (hydrostatics, buoyancy, continuity, Bernoulli) migrated out of AP Physics 2 into AP Physics 1 effective Fall 2024 CED",
+      });
+    }
+  }
+
+  // 5. Multi-Board Gravity Convention Check
+  //    - 9.81 m s^-2 boards: 'alevel', 'ncuk', 'caie', 'edexcel-ial'
+  //    - 9.8 m s^-2 strict board: 'ib'
+  //    - 9.8 or 10 m s^-2 boards: 'ap1', 'ap2'
   const specEarthG = extractScenarioEarthGravity(input.scenarioSpec);
   const proseG = extractExplicitEarthGravityMentions(fullText);
   const hasIb = checkedSyllabiSet.has("ib");
-  const has981Board =
-    checkedSyllabiSet.has("alevel") || checkedSyllabiSet.has("ncuk");
+  const boards981 = (
+    ["alevel", "ncuk", "caie", "edexcel-ial"] as const
+  ).filter((b) => checkedSyllabiSet.has(b));
+  const has981Board = boards981.length > 0;
+  const boardsAp = (["ap1", "ap2"] as const).filter((b) =>
+    checkedSyllabiSet.has(b),
+  );
+  const hasApBoard = boardsAp.length > 0;
 
-  if (hasIb && has981Board) {
+  if ((hasIb || hasApBoard) && has981Board) {
     if (
       specEarthG !== undefined ||
       proseG.mentions98 ||
@@ -1448,8 +1554,7 @@ export function checkSyllabusAlignment(
     ) {
       issues.push({
         code: "gravity-convention-mismatch",
-        message:
-          "Earth-gravity item cannot simultaneously tag IB (g = 9.8 m s^-2) and UK A-Level/NCUK (g = 9.81 m s^-2)",
+        message: `Earth-gravity item cannot simultaneously tag 9.8 m s^-2 board(s) (${[...(hasIb ? ["ib"] : []), ...boardsAp].join(", ")}) and 9.81 m s^-2 board(s) (${boards981.join(", ")})`,
       });
     }
   } else if (hasIb) {
@@ -1469,24 +1574,130 @@ export function checkSyllabusAlignment(
       });
     }
   } else if (has981Board) {
-    const targetSyl: SyllabusId = checkedSyllabiSet.has("alevel")
-      ? "alevel"
-      : "ncuk";
+    const targetSyl: SyllabusId = boards981[0];
     if (specEarthG !== undefined && Math.abs(specEarthG - 9.81) > 1e-6) {
       issues.push({
         code: "gravity-convention-mismatch",
         syllabus: targetSyl,
-        message: `UK A-Level / NCUK IFY Data Booklet specifies g = 9.81 m s^-2, but scenarioSpec sets g = ${String(specEarthG)}`,
+        message: `${targetSyl.toUpperCase()} Data Booklet specifies g = 9.81 m s^-2, but scenarioSpec sets g = ${String(specEarthG)}`,
       });
     }
     if (proseG.mentions98 || proseG.mentions10) {
       issues.push({
         code: "gravity-convention-mismatch",
         syllabus: targetSyl,
-        message:
-          "UK A-Level / NCUK IFY question prose/solution states g = 9.8 or g = 10 instead of Booklet value g = 9.81 m s^-2",
+        message: `${targetSyl.toUpperCase()} question prose/solution states g = 9.8 or g = 10 instead of Booklet value g = 9.81 m s^-2`,
       });
     }
+  } else if (hasApBoard) {
+    const targetSyl: SyllabusId = boardsAp[0];
+    if (
+      specEarthG !== undefined &&
+      Math.abs(specEarthG - 9.8) > 1e-6 &&
+      Math.abs(specEarthG - 10) > 1e-6
+    ) {
+      issues.push({
+        code: "gravity-convention-mismatch",
+        syllabus: targetSyl,
+        message: `${targetSyl.toUpperCase()} Equations Sheet specifies g = 9.8 m s^-2 (or 10 m s^-2 accepted), but scenarioSpec sets g = ${String(specEarthG)}`,
+      });
+    }
+    if (proseG.mentions981) {
+      issues.push({
+        code: "gravity-convention-mismatch",
+        syllabus: targetSyl,
+        message: `${targetSyl.toUpperCase()} question prose/solution states g = 9.81 m s^-2 instead of AP Equations Sheet value g = 9.8 m s^-2 (or 10 m s^-2)`,
+      });
+    }
+  }
+
+  // 6. Kelvin Offset Convention Check (`+ 273.2` NCUK-only vs `+ 273.15` CAIE / `+ 273` IB & AP)
+  const normalizedFull = fullText.replace(/[\u2212\u2013]/g, "-");
+  const usesExplicitOffset2732 =
+    /[+−-]\s*273\.2(?!\d)/.test(normalizedFull) ||
+    /\b273\.2\s*\+/.test(normalizedFull);
+  const usesExplicitFormulaOffsetNon2732 =
+    /\b(?:T|temperature)\s*(?:\/\s*K|\(\s*K\s*\))?\s*=\s*(?:θ|\\theta|T_?C|\d+(?:\.\d+)?\s*°\s*C)\s*\+\s*273(?:\.15)?(?!\.2|\d)/i.test(
+      normalizedFull,
+    );
+  const usesExplicitIntegerOffset273Formula =
+    /\b(?:T|temperature)\s*(?:\/\s*K|\(\s*K\s*\))?\s*=\s*(?:θ|\\theta|T(?:\s*\/\s*°\s*C)?)\s*\+\s*273(?!\.\d|\d)/i.test(
+      normalizedFull,
+    );
+
+  const nonNcukBoards = [...checkedSyllabiSet].filter((s) => s !== "ncuk");
+  if (usesExplicitOffset2732 && nonNcukBoards.length > 0) {
+    issues.push({
+      code: "kelvin-convention-mismatch",
+      syllabus: nonNcukBoards[0],
+      message: `Kelvin offset 273.2 is specific to the NCUK IFYPH005 Data Booklet and must not be used on ${nonNcukBoards.join(", ").toUpperCase()}`,
+    });
+  }
+  if (
+    checkedSyllabiSet.has("ncuk") &&
+    checkedSyllabiSet.size === 1 &&
+    usesExplicitFormulaOffsetNon2732
+  ) {
+    issues.push({
+      code: "kelvin-convention-mismatch",
+      syllabus: "ncuk",
+      message:
+        "NCUK IFYPH005 Data Booklet specifies T / K = θ / °C + 273.2, not + 273 or + 273.15 in explicit Celsius-to-Kelvin conversion formulas",
+    });
+  }
+  if (
+    checkedSyllabiSet.has("caie") &&
+    usesExplicitIntegerOffset273Formula
+  ) {
+    issues.push({
+      code: "kelvin-convention-mismatch",
+      syllabus: "caie",
+      message:
+        "CAIE 9702 Data and Formulae sheet specifies T / K = T / °C + 273.15 (not integer + 273)",
+    });
+  }
+
+  // 7. First Law of Thermodynamics Sign Convention Check
+  //    - Work BY gas (`Q = ΔU + W` / `ΔU = Q - W`): 'ib', 'alevel'
+  //    - Work ON gas (`ΔU = Q + W` / `ΔU = ΔQ + ΔW` / `ΔU = q + w`): 'ncuk', 'caie', 'ap2'
+  const statesWorkByGasFormula =
+    /\bQ\s*=\s*(?:Δ|\\Delta)\s*U\s*\+\s*W\b|(?:(?<![A-Za-z0-9_])Δ|\b\\Delta)\s*U\s*=\s*(?:Δ|\\Delta)?\s*Q\s*-\s*(?:Δ|\\Delta)?\s*W\b|\bW\s*(?:is|=)[^.;\n]{0,35}\bwork\s+done\s+by\s+(?:the\s+)?(?:gas|system)\b/i.test(
+      normalizedFull,
+    );
+  const statesWorkOnGasFormula =
+    /(?:(?<![A-Za-z0-9_])Δ|\b\\Delta)\s*U\s*=\s*(?:(?:Δ|\\Delta)?\s*Q|q)\s*\+\s*(?:(?:Δ|\\Delta)?\s*W|w)\b|\b(?:W|w)\s*=\s*-\s*[pP]\s*(?:Δ|\\Delta)\s*V\b|\b(?:W|w)\s*(?:is|=)[^.;\n]{0,35}\bwork\s+done\s+on\s+(?:the\s+)?(?:gas|system)\b/i.test(
+      normalizedFull,
+    );
+
+  const workOnBoards = (["ncuk", "caie", "ap2"] as const).filter((b) =>
+    checkedSyllabiSet.has(b),
+  );
+  const workByBoards = (["ib", "alevel"] as const).filter((b) =>
+    checkedSyllabiSet.has(b),
+  );
+
+  if (
+    workOnBoards.length > 0 &&
+    statesWorkByGasFormula &&
+    !statesWorkOnGasFormula
+  ) {
+    issues.push({
+      code: "first-law-sign-mismatch",
+      syllabus: workOnBoards[0],
+      message: `${workOnBoards[0].toUpperCase()} defines the First Law of Thermodynamics as ΔU = Q + W (or ΔU = q + w) where +W is work done ON the system, contradicting Q = ΔU + W (work done BY the gas)`,
+    });
+  }
+  if (
+    workByBoards.length > 0 &&
+    workOnBoards.length === 0 &&
+    statesWorkOnGasFormula &&
+    !statesWorkByGasFormula
+  ) {
+    issues.push({
+      code: "first-law-sign-mismatch",
+      syllabus: workByBoards[0],
+      message: `${workByBoards[0].toUpperCase()} defines the First Law of Thermodynamics as Q = ΔU + W where +W = +PΔV is work done BY the gas, contradicting ΔU = Q + W / W = -PΔV`,
+    });
   }
 
   return {

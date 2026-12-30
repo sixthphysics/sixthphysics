@@ -636,7 +636,7 @@ describe("Syllabus Alignment Checker — Hardened Guards (Track 2)", () => {
       const doc = buildDeterministicDomainToolSchemas();
       expect(doc.zeroDatasetReadsVerified).toBe(true);
       expect(doc.totalDomains).toBe(11);
-      expect(doc.totalScenarioKinds).toBe(253);
+      expect(doc.totalScenarioKinds).toBe(256);
 
       // 1. component-iv-curve enum values
       const graphsSummary = doc.domains.graphs.compactPromptSummary;
@@ -677,7 +677,7 @@ describe("Syllabus Alignment Checker — Hardened Guards (Track 2)", () => {
           fs.readFileSync(bankSchemasPath, "utf8"),
         ) as typeof doc;
         expect(onDisk.zeroDatasetReadsVerified).toBe(true);
-        expect(onDisk.totalScenarioKinds).toBe(253);
+        expect(onDisk.totalScenarioKinds).toBe(256);
         for (const domain of doc.domainOrder) {
           expect(onDisk.domains[domain].compactPromptSummary).toBe(
             doc.domains[domain].compactPromptSummary,

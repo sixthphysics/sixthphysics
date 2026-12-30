@@ -892,7 +892,7 @@ describe("SixthPhysics-Bench v1.0 — Novel-1500 Stratified Prompt Suite", () =>
     expect(prompts[0].seed).toBe(90_000_001);
     expect(prompts[1499].seed).toBe(90_001_500);
 
-    const bySyl = { ib: 0, alevel: 0, ncuk: 0 };
+    const bySyl: Record<string, number> = { ib: 0, alevel: 0, ncuk: 0 };
     const domains = new Set<string>();
     const subtopics = new Set<string>();
     const seeds = new Set<number>();

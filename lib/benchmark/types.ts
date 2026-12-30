@@ -106,6 +106,8 @@ export type SyllabusAlignmentIssueCode =
   | "concept-subtopic-mismatch"
   | "retired-ib-2016-exclusion"
   | "gravity-convention-mismatch"
+  | "kelvin-convention-mismatch"
+  | "first-law-sign-mismatch"
   | "paper-format-disallowed"
   | "paper-marks-out-of-bounds";
 

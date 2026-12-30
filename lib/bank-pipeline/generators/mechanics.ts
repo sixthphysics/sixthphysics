@@ -339,6 +339,7 @@ export function resolveMechanicsSyllabusTags(
       : requestedProfile;
 
   const compatible = getCompatibleSyllabiForConcept(descriptor.conceptId, {
+    syllabi: ["ib", "alevel", "ncuk"],
     format,
     excludeOptionTopics: true,
   });
@@ -2476,6 +2477,8 @@ function buildSingleArchetypeCandidate(
       const pBefore = Number(q.momentumBeforeKgMs);
       const vx = Number(q.finalXMs);
       if (Math.abs(pBefore) < 0.8 || Math.abs(vx) < 0.5) return null;
+      // Non-pass-through 1D collision guard (cart X starts left of cart Y with initialXMs > initialYMs)
+      if (vx > finalYMs - 0.05) return null;
       // Check passive collision energy bound K_f <= K_i
       const ki = 0.5 * massXKg * initialXMs ** 2 + 0.5 * massYKg * uYMag ** 2;
       const kf = 0.5 * massXKg * vx ** 2 + 0.5 * massYKg * finalYMs ** 2;

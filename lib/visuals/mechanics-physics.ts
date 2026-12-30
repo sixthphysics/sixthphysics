@@ -92,10 +92,22 @@ export function solveMechanicsScenario(
       const momentumBefore =
         scenario.massXKg * scenario.initialXMs +
         scenario.massYKg * scenario.initialYMs;
+      const finalXMs =
+        (momentumBefore - scenario.massYKg * scenario.finalYMs) /
+        scenario.massXKg;
+      const initialKineticJ =
+        0.5 * scenario.massXKg * scenario.initialXMs ** 2 +
+        0.5 * scenario.massYKg * scenario.initialYMs ** 2;
+      const finalKineticJ =
+        0.5 * scenario.massXKg * finalXMs ** 2 +
+        0.5 * scenario.massYKg * scenario.finalYMs ** 2;
+      if (initialKineticJ > 0 && finalKineticJ > initialKineticJ + 1e-6) {
+        throw new Error(
+          "Unphysical passive collision: cannot create kinetic energy (final kinetic energy exceeds initial kinetic energy)",
+        );
+      }
       return {
-        finalXMs:
-          (momentumBefore - scenario.massYKg * scenario.finalYMs) /
-          scenario.massXKg,
+        finalXMs,
         momentumBeforeKgMs: momentumBefore,
       };
     }

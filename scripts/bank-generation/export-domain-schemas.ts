@@ -5,6 +5,7 @@ import {
   ALEVEL_V3_DOMAIN_PLUGINS,
   getDomainAdapter,
   IB_V3_DOMAIN_PLUGINS,
+  MULTIBOARD_V4_DOMAIN_PLUGINS,
   NCUK_V3_DOMAIN_PLUGINS,
   PHYSICS_DOMAIN_IDS,
   PhysicsDomainId,
@@ -92,6 +93,10 @@ export interface DomainToolSchemasDocument {
       readonly ib: "g = 9.8 m s^-2";
       readonly alevel: "g = 9.81 m s^-2";
       readonly ncuk: "g = 9.81 m s^-2";
+      readonly caie: "g = 9.81 m s^-2";
+      readonly "edexcel-ial": "g = 9.81 m s^-2";
+      readonly ap1: "g = 9.8 m s^-2";
+      readonly ap2: "g = 9.8 m s^-2";
     };
   };
   readonly domainOrder: readonly PhysicsDomainId[];
@@ -201,6 +206,7 @@ const ALL_V3_DOMAIN_PLUGINS = [
   ...NCUK_V3_DOMAIN_PLUGINS,
   ...ALEVEL_V3_DOMAIN_PLUGINS,
   ...IB_V3_DOMAIN_PLUGINS,
+  ...MULTIBOARD_V4_DOMAIN_PLUGINS,
 ];
 
 const SI_DIMENSIONAL_KEYS = Object.keys(SI_DIMENSIONAL_TABLE);
@@ -2916,6 +2922,10 @@ export function buildDeterministicDomainToolSchemas(): DomainToolSchemasDocument
         ib: "g = 9.8 m s^-2",
         alevel: "g = 9.81 m s^-2",
         ncuk: "g = 9.81 m s^-2",
+        caie: "g = 9.81 m s^-2",
+        "edexcel-ial": "g = 9.81 m s^-2",
+        ap1: "g = 9.8 m s^-2",
+        ap2: "g = 9.8 m s^-2",
       },
     },
     domainOrder: [...PHYSICS_DOMAIN_IDS],

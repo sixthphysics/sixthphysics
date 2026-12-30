@@ -115,6 +115,7 @@ import { IB_PARTIAL_COMPLETE_PLUGINS } from "@/lib/visuals/ib-partial-complete";
 import { NCUK_AC4_PLUGINS } from "@/lib/visuals/ncuk-ac4";
 import { NCUK_QUAL_EXAM_PLUGINS } from "@/lib/visuals/ncuk-conceptual";
 import { NCUK_STATICS_FLUIDS_PLUGINS } from "@/lib/visuals/ncuk-statics-fluids";
+import { MULTIBOARD_V4_DOMAIN_PLUGINS as MULTIBOARD_EXTENSION_PLUGINS } from "@/lib/visuals/multiboard-extensions";
 
 import { formatSignificantFigures } from "./numeric-checker";
 import { PhysicsDomainId, VerifiedQuantityMap, VerifiedScalar } from "./types";
@@ -2082,6 +2083,10 @@ export const IB_V3_DOMAIN_PLUGINS: readonly DomainKindPlugin[] = [
   ...IB_PARTIAL_COMPLETE_PLUGINS,
 ];
 
+export const MULTIBOARD_V4_DOMAIN_PLUGINS: readonly DomainKindPlugin[] = [
+  ...MULTIBOARD_EXTENSION_PLUGINS,
+];
+
 /**
  * Attaches deterministic per-kind scenario plugins onto their corresponding
  * registered domain adapters without adding new top-level domains.
@@ -2298,6 +2303,7 @@ export function resetDomainRegistryToDefaults(): void {
   registerDomainKindPlugins(NCUK_V3_DOMAIN_PLUGINS);
   registerDomainKindPlugins(ALEVEL_V3_DOMAIN_PLUGINS);
   registerDomainKindPlugins(IB_V3_DOMAIN_PLUGINS);
+  registerDomainKindPlugins(MULTIBOARD_V4_DOMAIN_PLUGINS);
 }
 
 export function hasDomainAdapter(domain: string): domain is PhysicsDomainId {
