@@ -13,7 +13,8 @@ import {
 } from "@/lib/bank-pipeline/types";
 import {
   checkSyllabusAlignment,
-  getAllowedSyllabiForSpecKind,
+  getAllowedScenarioKindsForConcept,
+  isScenarioKindAllowedOnSyllabus,
 } from "@/lib/benchmark/syllabus-alignment-checker";
 import {
   GeneratableSlice,
@@ -33,6 +34,7 @@ import {
   buildCoachShortlistedSystemPrompt,
   CoachQuestionBlueprint,
   normalizeCoachQuestionBlueprint,
+  resolveLegalDomainAndShortlistForConcept,
   shortlistCandidateKindsForSlice,
 } from "./coach-blueprint";
 import {
@@ -306,6 +308,11 @@ function buildCandidateSlicePool(
   syllabus: SyllabusId,
   format: QuestionFormat,
   level?: string,
+  domainSchemas: DomainToolSchemasDocument = getDomainToolSchemas(),
+  explicitCrossDomainForConcept?: {
+    conceptId: string;
+    domain: PhysicsDomainId;
+  },
 ): CandidateSliceOption[] {
   const rawSlices: GeneratableSlice[] = getGeneratableSlices({
     syllabus,
@@ -316,15 +323,31 @@ function buildCandidateSlicePool(
   });
 
   const pool: CandidateSliceOption[] = [];
-  for (const s of rawSlices) {
+  const seenKeys = new Set<string>();
+
+  const pushSliceDomain = (s: GeneratableSlice, dom: PhysicsDomainId): void => {
+    if (!hasDomainAdapter(dom)) return;
+    const legalKindsInDom = shortlistCandidateKindsForSlice({
+      syllabus: s.syllabus,
+      domain: dom,
+      conceptId: s.conceptId,
+      format: s.format,
+      maxKinds: 1,
+      domainSchemas,
+    });
+    if (legalKindsInDom.length === 0) return;
+
+    const dedupeKey = `${s.syllabus}::${s.level}::${s.topicId}::${s.subtopicId}::${s.conceptId}::${dom}::${s.format}`;
+    if (seenKeys.has(dedupeKey)) return;
+    seenKeys.add(dedupeKey);
+
     const topicSpec = getTopicById(s.topicId);
     const subtopicSpec = getSubtopicById(s.subtopicId);
-    const domain = s.visualFamily as PhysicsDomainId;
-    if (!hasDomainAdapter(domain)) {
-      continue;
-    }
-    const visualFamily = getDomainAdapter(domain).defaultVisualFamily;
-    const baseOption: CandidateSliceOption = {
+    const visualFamily =
+      dom === "pure-calculation"
+        ? "none"
+        : getDomainAdapter(dom).defaultVisualFamily;
+    pool.push({
       syllabus: s.syllabus,
       level: s.level,
       topicId: s.topicId,
@@ -335,18 +358,48 @@ function buildCandidateSlicePool(
       subtopicTitle: subtopicSpec?.title ?? s.subtopicId,
       conceptId: s.conceptId,
       conceptTitle: s.conceptTitle,
-      domain,
+      domain: dom,
       visualFamily,
       format: s.format,
-    };
-    pool.push(baseOption);
+    });
+  };
+
+  for (const s of rawSlices) {
+    const nominalDomain = s.visualFamily as PhysicsDomainId;
+    const nominalLegal = shortlistCandidateKindsForSlice({
+      syllabus: s.syllabus,
+      domain: nominalDomain,
+      conceptId: s.conceptId,
+      format: s.format,
+      maxKinds: 1,
+      domainSchemas,
+    });
+
+    if (nominalLegal.length > 0) {
+      pushSliceDomain(s, nominalDomain);
+    } else {
+      const fallbackResolved = resolveLegalDomainAndShortlistForConcept({
+        syllabus: s.syllabus,
+        conceptId: s.conceptId,
+        format: s.format,
+        preferredDomain: nominalDomain,
+        domainSchemas,
+      });
+      if (fallbackResolved) {
+        pushSliceDomain(s, fallbackResolved.domain);
+      }
+    }
 
     if (PURE_CALCULATION_ELIGIBLE_CONCEPTS.has(s.conceptId)) {
-      pool.push({
-        ...baseOption,
-        domain: "pure-calculation",
-        visualFamily: "none",
-      });
+      pushSliceDomain(s, "pure-calculation");
+    }
+
+    if (
+      explicitCrossDomainForConcept &&
+      normalizeQuery(s.conceptId) ===
+        normalizeQuery(explicitCrossDomainForConcept.conceptId)
+    ) {
+      pushSliceDomain(s, explicitCrossDomainForConcept.domain);
     }
   }
 
@@ -439,12 +492,20 @@ export function resolvePromptSlice(
         ? request.seed
         : Math.floor(Date.now() % 1_000_000_000);
 
-  let pool = buildCandidateSlicePool(effectiveSyllabus, format, resolvedLevel);
+  const effectiveConceptId = normalizedBlueprint?.conceptId ?? request.conceptId;
+  let pool = buildCandidateSlicePool(
+    effectiveSyllabus,
+    format,
+    resolvedLevel,
+    domainSchemas,
+    effectiveConceptId?.trim() && effectiveDomain
+      ? { conceptId: effectiveConceptId.trim(), domain: effectiveDomain }
+      : undefined,
+  );
 
   if (effectiveDomain) {
     pool = pool.filter((s) => s.domain === effectiveDomain);
   }
-  const effectiveConceptId = normalizedBlueprint?.conceptId ?? request.conceptId;
   if (effectiveConceptId?.trim()) {
     const targetConcept = normalizeQuery(effectiveConceptId);
     pool = pool.filter((s) => normalizeQuery(s.conceptId) === targetConcept);
@@ -514,23 +575,33 @@ export function resolvePromptSlice(
 
   let explicitValidatedShortlist: string[] | undefined;
   if (request.shortlistedKinds && request.shortlistedKinds.length > 0) {
+    const conceptAllowed = getAllowedScenarioKindsForConcept(chosen.conceptId);
     const validForSlice = Array.from(
       new Set(
         request.shortlistedKinds
           .map((k) => k.trim())
           .filter((k) => {
-            if (!k || !domainSchemas.domains[chosen.domain]?.kinds[k]) {
+            const ks = domainSchemas.domains[chosen.domain]?.kinds[k];
+            if (!k || !ks) {
               return false;
             }
-            const allowedSyllabi = getAllowedSyllabiForSpecKind(k);
-            return !allowedSyllabi || allowedSyllabi.includes(chosen.syllabus);
+            if (
+              format === "structured" &&
+              !ks.verifiedQuantities.some((vq) => vq.type === "number")
+            ) {
+              return false;
+            }
+            if (conceptAllowed && !conceptAllowed.has(k)) {
+              return false;
+            }
+            return isScenarioKindAllowedOnSyllabus(k, chosen.syllabus);
           }),
       ),
     ).slice(0, 4);
 
     if (validForSlice.length === 0) {
       throw new Error(
-        `None of request.shortlistedKinds [${request.shortlistedKinds.join(", ")}] are valid for domain="${chosen.domain}" on syllabus="${chosen.syllabus}"`,
+        `None of request.shortlistedKinds [${request.shortlistedKinds.join(", ")}] are valid for concept="${chosen.conceptId}" domain="${chosen.domain}" on syllabus="${chosen.syllabus}"`,
       );
     }
     explicitValidatedShortlist = validForSlice;
@@ -558,6 +629,7 @@ export function resolvePromptSlice(
             syllabus: chosen.syllabus,
             domain: chosen.domain,
             conceptId: chosen.conceptId,
+            format,
             maxKinds: 3,
             seed,
             domainSchemas,

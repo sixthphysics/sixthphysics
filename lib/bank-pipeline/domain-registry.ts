@@ -1482,8 +1482,36 @@ function buildMechanicsAdapter(): DomainAdapter {
         publicLabels,
       };
     },
-    sampleScenario(seed) {
+    sampleScenario(seed, requestedKind) {
       const rand = seededPrng(seed);
+      if (requestedKind === "elastic-rope") {
+        return {
+          kind: "elastic-rope",
+          massKg: 60 + Math.floor(rand() * 20),
+          lengthM: 10 + Math.floor(rand() * 6),
+          extensionM: 4 + Math.floor(rand() * 4),
+          intervalS: 0.8 + Math.floor(rand() * 4) * 0.2,
+          gravityMs2: 9.8,
+        };
+      }
+      if (requestedKind === "cart-collision") {
+        return {
+          kind: "cart-collision",
+          massXKg: 2,
+          massYKg: 2,
+          initialXMs: 4,
+          initialYMs: 0,
+          finalYMs: 3,
+        };
+      }
+      if (requestedKind === "projectile-kinematics") {
+        return {
+          kind: "projectile-kinematics",
+          launchSpeedMs: 18 + Math.floor(rand() * 10),
+          launchAngleDegrees: 30 + Math.floor(rand() * 5) * 5,
+          gravityMs2: 9.8,
+        };
+      }
       const massKg = Number((0.5 + Math.floor(rand() * 6) * 0.5).toFixed(1));
       const lengthM = 3 + Math.floor(rand() * 5);
       const angleDegrees = 20 + Math.floor(rand() * 4) * 5;
@@ -1644,8 +1672,38 @@ function buildPureCalculationAdapter(): DomainAdapter {
     renderSvg() {
       return undefined;
     },
-    sampleScenario(seed) {
+    sampleScenario(seed, requestedKind) {
       const rand = seededPrng(seed);
+      if (requestedKind === "power-efficiency") {
+        const inputPowerW = 800 + Math.floor(rand() * 6) * 200;
+        const usefulPowerW = Math.round(inputPowerW * 0.75);
+        return {
+          kind: "power-efficiency",
+          inputPowerW,
+          usefulPowerW,
+          durationS: 20 + Math.floor(rand() * 5) * 10,
+        };
+      }
+      if (requestedKind === "uncertainty-power-product") {
+        return {
+          kind: "uncertainty-power-product",
+          aValue: 4.0,
+          aAbsUnc: 0.1,
+          aPower: 2,
+          bValue: 2.5,
+          bAbsUnc: 0.05,
+          bPower: -1,
+        };
+      }
+      if (requestedKind === "momentum-impulse") {
+        return {
+          kind: "momentum-impulse",
+          massKg: 2.0,
+          initialVelocityMs: 6.0,
+          finalVelocityMs: -4.0,
+          contactTimeS: 0.08,
+        };
+      }
       return {
         kind: "suvat-motion",
         uMs: 2 + Math.floor(rand() * 8),

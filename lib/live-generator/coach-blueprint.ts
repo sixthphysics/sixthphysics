@@ -8,7 +8,7 @@ import {
 } from "@/lib/bank-pipeline/types";
 import {
   getAllowedScenarioKindsForConcept,
-  getAllowedSyllabiForSpecKind,
+  isScenarioKindAllowedOnSyllabus,
 } from "@/lib/benchmark/syllabus-alignment-checker";
 import {
   getCrosswalkEntry,
@@ -474,11 +474,7 @@ function isKindAllowedForSyllabus(
   kind: string,
   syllabus: SyllabusId,
 ): boolean {
-  const allowedSyllabi = getAllowedSyllabiForSpecKind(kind);
-  if (!allowedSyllabi) {
-    return true;
-  }
-  return allowedSyllabi.includes(syllabus);
+  return isScenarioKindAllowedOnSyllabus(kind, syllabus);
 }
 
 function scoreKindForRotationMove(
@@ -529,6 +525,7 @@ export function shortlistCandidateKindsForSlice(params: {
   syllabus: SyllabusId;
   domain: PhysicsDomainId;
   conceptId: string;
+  format?: QuestionFormat;
   rotationMove?: ExamRotationMoveInput;
   preferredKinds?: readonly string[];
   avoidKinds?: readonly string[];
@@ -543,22 +540,33 @@ export function shortlistCandidateKindsForSlice(params: {
     .map((k) => k.trim())
     .filter(Boolean);
 
-  const supportedInDomain = params.domainSchemas
-    ? params.domainSchemas.domains[params.domain]?.supportedScenarioKinds ?? []
-    : [];
+  const domSchema = params.domainSchemas?.domains[params.domain];
+  const supportedInDomain = domSchema?.supportedScenarioKinds ?? [];
 
   const conceptAllowed = getAllowedScenarioKindsForConcept(params.conceptId);
 
-  const legalInDomain = supportedInDomain.filter((kind) =>
-    isKindAllowedForSyllabus(kind, params.syllabus),
-  );
+  const legalInDomain = supportedInDomain.filter((kind) => {
+    if (!isKindAllowedForSyllabus(kind, params.syllabus)) {
+      return false;
+    }
+    // Structured package-gate requires >= 1 numeric verifiedQuantity targetQuantityKey
+    if (params.format === "structured" && domSchema?.kinds[kind]) {
+      const hasNumericOutput = domSchema.kinds[kind].verifiedQuantities.some(
+        (vq) => vq.type === "number",
+      );
+      if (!hasNumericOutput) {
+        return false;
+      }
+    }
+    return true;
+  });
 
-  let conceptMatched = conceptAllowed
+  const conceptMatched = conceptAllowed
     ? legalInDomain.filter((k) => conceptAllowed.has(k))
     : [...legalInDomain];
 
   if (conceptMatched.length === 0) {
-    conceptMatched = [...legalInDomain];
+    return [];
   }
 
   const nonAvoided = conceptMatched.filter((k) => !avoidSet.has(k));
@@ -575,6 +583,83 @@ export function shortlistCandidateKindsForSlice(params: {
 
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, maxKinds).map((s) => s.kind);
+}
+
+const FALLBACK_DOMAIN_SEARCH_ORDER: readonly PhysicsDomainId[] = [
+  "mechanics",
+  "thermal",
+  "circuits",
+  "fields",
+  "em-induction",
+  "waves",
+  "optics-shm",
+  "grav-astro",
+  "quantum-nuclear",
+  "graphs",
+  "pure-calculation",
+];
+
+/**
+ * Resolves a domain and 1–4 shortlisted `scenarioSpec.kind` schemas that are
+ * simultaneously syllabus-legal AND concept-aligned (`CONCEPT_ALLOWED_SCENARIO_KINDS`),
+ * seamlessly routing cross-domain concepts (e.g. `si-units-dimensional-analysis` ->
+ * `pure-calculation`, `capacitor-networks-energy` -> `em-induction`, or NCUK/CAIE
+ * `fluid-drag-buoyancy` -> `pure-calculation`/`thermal`) when a subtopic's
+ * nominal `visualFamily` holds zero legal solver kinds for that board.
+ */
+export function resolveLegalDomainAndShortlistForConcept(params: {
+  syllabus: SyllabusId;
+  conceptId: string;
+  format?: QuestionFormat;
+  preferredDomain?: PhysicsDomainId;
+  lockDomain?: boolean;
+  rotationMove?: ExamRotationMoveInput;
+  preferredKinds?: readonly string[];
+  avoidKinds?: readonly string[];
+  maxKinds?: number;
+  seed?: number;
+  domainSchemas: DomainToolSchemasDocument;
+}): { domain: PhysicsDomainId; shortlistedKinds: string[] } | null {
+  const avoidSet = new Set((params.avoidKinds ?? []).map((k) => k.trim()));
+  const domainsToTry: PhysicsDomainId[] =
+    params.lockDomain && params.preferredDomain
+      ? [params.preferredDomain]
+      : [
+          ...(params.preferredDomain ? [params.preferredDomain] : []),
+          ...FALLBACK_DOMAIN_SEARCH_ORDER.filter(
+            (d) => d !== params.preferredDomain,
+          ),
+        ];
+
+  let firstLegalFallback: {
+    domain: PhysicsDomainId;
+    shortlistedKinds: string[];
+  } | null = null;
+
+  for (const dom of domainsToTry) {
+    if (!hasDomainAdapter(dom)) continue;
+    const kinds = shortlistCandidateKindsForSlice({
+      syllabus: params.syllabus,
+      domain: dom,
+      conceptId: params.conceptId,
+      format: params.format,
+      rotationMove: params.rotationMove,
+      preferredKinds: params.preferredKinds,
+      avoidKinds: params.avoidKinds,
+      maxKinds: params.maxKinds,
+      seed: params.seed,
+      domainSchemas: params.domainSchemas,
+    });
+    if (kinds.length === 0) continue;
+    if (!firstLegalFallback) {
+      firstLegalFallback = { domain: dom, shortlistedKinds: kinds };
+    }
+    if (kinds.some((k) => !avoidSet.has(k))) {
+      return { domain: dom, shortlistedKinds: kinds };
+    }
+  }
+
+  return firstLegalFallback;
 }
 
 function formatFieldCompact(f: ScenarioFieldSchema): string {
@@ -791,12 +876,30 @@ export function normalizeCoachQuestionBlueprint(
     }
   }
 
+  const hasKnownConceptTarget = rawTargets.some((q) =>
+    Boolean(getCrosswalkEntry(q.trim())),
+  );
+  if (resolvedSubtopics.length === 0 && !hasKnownConceptTarget) {
+    throw new Error(
+      `None of targetNodeIds [${rawTargets.join(", ")}] matched any subtopic or concept in syllabus="${syllabus}" at level="${level}"`,
+    );
+  }
+  if (
+    resolvedSubtopics.length > 0 &&
+    !resolvedSubtopics.some((sub) => sub.questionFormats.includes(format))
+  ) {
+    throw new Error(
+      `Target subtopic(s) [${resolvedSubtopics.map((s) => s.id).join(", ")}] on syllabus="${syllabus}" level="${level}" do not support format="${format}"`,
+    );
+  }
+
   const normalizedNodeIds = dedupeNonEmpty(
     resolvedSubtopics.length > 0
       ? resolvedSubtopics.map((s) => s.id)
       : rawTargets,
   );
 
+  const callerLockedDomain = input.domain !== undefined;
   let conceptId = input.conceptId?.trim() ?? "";
   let domain = input.domain;
 
@@ -811,14 +914,51 @@ export function normalizeCoachQuestionBlueprint(
     const subSet = new Set(resolvedSubtopics.map((s) => s.id));
     const filtered = candidateSlices.filter((sl) => {
       if (conceptId && sl.conceptId !== conceptId) return false;
-      if (domain && sl.visualFamily !== domain) return false;
+      if (callerLockedDomain && domain) {
+        const hasKindsInLockedDom =
+          shortlistCandidateKindsForSlice({
+            syllabus,
+            domain,
+            conceptId: sl.conceptId,
+            format,
+            maxKinds: 1,
+            domainSchemas,
+          }).length > 0;
+        if (!hasKindsInLockedDom) return false;
+      }
       if (subSet.size > 0 && !subSet.has(sl.subtopicId)) return false;
-      return hasDomainAdapter(sl.visualFamily);
+      return (
+        resolveLegalDomainAndShortlistForConcept({
+          syllabus,
+          conceptId: sl.conceptId,
+          format,
+          preferredDomain: sl.visualFamily as PhysicsDomainId,
+          domainSchemas,
+        }) !== null
+      );
     });
+
+    if (subSet.size > 0 && filtered.length === 0) {
+      throw new Error(
+        `No valid generatable slice found for targetNodeIds [${normalizedNodeIds.join(", ")}] with format="${format}"${conceptId ? ` conceptId="${conceptId}"` : ""}${domain ? ` domain="${domain}"` : ""} on syllabus="${syllabus}" level="${level}"`,
+      );
+    }
+
     const fallbackPool =
       filtered.length > 0
         ? filtered
-        : candidateSlices.filter((sl) => hasDomainAdapter(sl.visualFamily));
+        : candidateSlices.filter(
+            (sl) =>
+              (!conceptId || sl.conceptId === conceptId) &&
+              resolveLegalDomainAndShortlistForConcept({
+                syllabus,
+                conceptId: sl.conceptId,
+                format,
+                preferredDomain: domain ?? (sl.visualFamily as PhysicsDomainId),
+                lockDomain: callerLockedDomain,
+                domainSchemas,
+              }) !== null,
+          );
     if (fallbackPool.length === 0) {
       throw new Error(
         `No generatable slice found for CoachQuestionBlueprint on syllabus="${syllabus}" level="${level}" format="${format}"`,
@@ -848,40 +988,70 @@ export function normalizeCoachQuestionBlueprint(
   const callerProvidedShortlist =
     (input.shortlistedKinds !== undefined && input.shortlistedKinds.length > 0) ||
     (input.candidateKinds !== undefined && input.candidateKinds.length > 0);
+  const conceptAllowed = getAllowedScenarioKindsForConcept(conceptId);
 
-  const explicitShortlist = dedupeNonEmpty(
-    input.shortlistedKinds ?? input.candidateKinds ?? [],
-  ).filter(
-    (k) =>
-      Boolean(domainSchemas.domains[domain!]?.kinds[k]) &&
-      isKindAllowedForSyllabus(k, syllabus),
-  );
-
-  if (callerProvidedShortlist && explicitShortlist.length === 0) {
-    throw new Error(
-      `None of the provided shortlistedKinds are valid for domain="${domain!}" and syllabus="${syllabus}"`,
+  let shortlistedKinds: string[] = [];
+  if (callerProvidedShortlist) {
+    const rawExplicit = dedupeNonEmpty(
+      input.shortlistedKinds ?? input.candidateKinds ?? [],
     );
-  }
-
-  const shortlistedKinds =
-    explicitShortlist.length > 0
-      ? explicitShortlist.slice(0, 4)
-      : dedupeNonEmpty(
-          shortlistCandidateKindsForSlice({
-            syllabus,
-            domain: domain!,
-            conceptId,
-            rotationMove,
-            avoidKinds: rawAvoidKinds,
-            maxKinds: 3,
-            seed: normalizedSeed,
-            domainSchemas,
-          }),
-        ).slice(0, 4);
-
-  if (shortlistedKinds.length === 0) {
-    throw new Error(
-      `No syllabus-legal shortlistedKinds available for domain="${domain!}" concept="${conceptId}" on syllabus="${syllabus}"`,
+    const kindValidForFormat = (dom: PhysicsDomainId, k: string): boolean => {
+      const ks = domainSchemas.domains[dom]?.kinds[k];
+      if (!ks) return false;
+      if (
+        format === "structured" &&
+        !ks.verifiedQuantities.some((vq) => vq.type === "number")
+      ) {
+        return false;
+      }
+      return (
+        isKindAllowedForSyllabus(k, syllabus) &&
+        (!conceptAllowed || conceptAllowed.has(k))
+      );
+    };
+    let explicitShortlist = rawExplicit.filter((k) =>
+      kindValidForFormat(domain!, k),
+    );
+    if (explicitShortlist.length === 0 && !callerLockedDomain) {
+      for (const candidateDom of FALLBACK_DOMAIN_SEARCH_ORDER) {
+        const matchedInDom = rawExplicit.filter((k) =>
+          kindValidForFormat(candidateDom, k),
+        );
+        if (matchedInDom.length > 0) {
+          domain = candidateDom;
+          explicitShortlist = matchedInDom;
+          break;
+        }
+      }
+    }
+    if (explicitShortlist.length === 0) {
+      throw new Error(
+        `None of the provided shortlistedKinds are valid for concept="${conceptId}" domain="${domain!}" format="${format}" and syllabus="${syllabus}"`,
+      );
+    }
+    shortlistedKinds = explicitShortlist.slice(0, 4);
+  } else {
+    const resolvedDomAndKinds = resolveLegalDomainAndShortlistForConcept({
+      syllabus,
+      conceptId,
+      format,
+      preferredDomain: domain,
+      lockDomain: callerLockedDomain,
+      rotationMove,
+      avoidKinds: rawAvoidKinds,
+      maxKinds: 3,
+      seed: normalizedSeed,
+      domainSchemas,
+    });
+    if (!resolvedDomAndKinds || resolvedDomAndKinds.shortlistedKinds.length === 0) {
+      throw new Error(
+        `No syllabus-legal concept-aligned shortlistedKinds available for domain="${domain!}" concept="${conceptId}" on syllabus="${syllabus}"`,
+      );
+    }
+    domain = resolvedDomAndKinds.domain;
+    shortlistedKinds = dedupeNonEmpty(resolvedDomAndKinds.shortlistedKinds).slice(
+      0,
+      4,
     );
   }
 
@@ -1003,7 +1173,10 @@ export function checkCoachBlueprintAdherence(params: {
     const opening = extractOpeningPhrase5Gram(params.stem);
     for (const forbidden of bp.avoidOpeningPhrases ?? []) {
       const normForbidden = extractOpeningPhrase5Gram(forbidden);
-      if (normForbidden && opening.startsWith(normForbidden)) {
+      if (
+        normForbidden &&
+        (opening === normForbidden || opening.startsWith(`${normForbidden} `))
+      ) {
         issues.push(
           `coach-opening-phrase-collision: stem starts with avoided opening phrase "${normForbidden}"`,
         );
@@ -1075,7 +1248,17 @@ export function planPersonalizedCoachPaperBlueprint(
     requestedLevel = matchedLvl;
   }
 
-  const baseSeed = Math.abs(Math.trunc(request.seed ?? 20260420));
+  if (
+    request.seed !== undefined &&
+    (typeof request.seed !== "number" ||
+      !Number.isFinite(request.seed) ||
+      !Number.isInteger(request.seed))
+  ) {
+    throw new RangeError(
+      `planPersonalizedCoachPaperBlueprint seed must be a finite integer (received ${String(request.seed)})`,
+    );
+  }
+  const baseSeed = Math.abs(request.seed ?? 20260420);
 
   // Resolve weak subtopics and focus sibling subtopics
   const weakSubtopics: SubtopicSpec[] = [];
@@ -1188,7 +1371,16 @@ export function planPersonalizedCoachPaperBlueprint(
     level: inferredLevel,
     includeOptionTopics: true,
     includeSecondarySubtopics: true,
-  }).filter((s) => hasDomainAdapter(s.visualFamily));
+  }).filter(
+    (s) =>
+      resolveLegalDomainAndShortlistForConcept({
+        syllabus: request.syllabus,
+        conceptId: s.conceptId,
+        format: s.format,
+        preferredDomain: s.visualFamily as PhysicsDomainId,
+        domainSchemas,
+      }) !== null,
+  );
 
   const hasMcqSlices = allSlices.some((s) => s.format === "mcq");
   const hasStructuredSlices = allSlices.some((s) => s.format === "structured");
@@ -1279,18 +1471,21 @@ export function planPersonalizedCoachPaperBlueprint(
   ) => {
     for (let offset = 0; offset < pool.length; offset += 1) {
       const candidate = pool[(baseSeed + idx * 7 + offset) % pool.length];
-      const domain = candidate.visualFamily as PhysicsDomainId;
-      const kinds = shortlistCandidateKindsForSlice({
+      const resolved = resolveLegalDomainAndShortlistForConcept({
         syllabus: request.syllabus,
-        domain,
         conceptId: candidate.conceptId,
+        format: candidate.format,
+        preferredDomain: candidate.visualFamily as PhysicsDomainId,
         rotationMove,
         avoidKinds: rollingAvoidKinds,
         maxKinds: 3,
         seed: baseSeed + idx,
         domainSchemas,
       });
-      if (kinds.some((k) => !rollingAvoidKinds.includes(k))) {
+      if (
+        resolved &&
+        resolved.shortlistedKinds.some((k) => !rollingAvoidKinds.includes(k))
+      ) {
         return candidate;
       }
     }
@@ -1360,17 +1555,19 @@ export function planPersonalizedCoachPaperBlueprint(
         ? exactSubSlices[(baseSeed + idx * 7) % exactSubSlices.length]
         : formatSlices[(baseSeed + idx * 7) % formatSlices.length]);
 
-    const slotDomain = chosenSlice.visualFamily as PhysicsDomainId;
-    const rawShortlist = shortlistCandidateKindsForSlice({
+    const resolvedForSlot = resolveLegalDomainAndShortlistForConcept({
       syllabus: request.syllabus,
-      domain: slotDomain,
       conceptId: chosenSlice.conceptId,
+      format,
+      preferredDomain: chosenSlice.visualFamily as PhysicsDomainId,
       rotationMove,
       avoidKinds: rollingAvoidKinds,
       maxKinds: 3,
       seed: baseSeed + idx * 13,
       domainSchemas,
-    });
+    })!;
+    const slotDomain = resolvedForSlot.domain;
+    const rawShortlist = resolvedForSlot.shortlistedKinds;
     const nonAvoidedShortlist = rawShortlist.filter(
       (k) => !rollingAvoidKinds.includes(k),
     );

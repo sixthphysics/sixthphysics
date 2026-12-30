@@ -40,6 +40,20 @@ export const AP2_EQUATIONS_SHEET_CONSTANTS: readonly AP2PhysicalConstantSpec[] =
     siUnit: 'm s^-2',
   },
   {
+    symbol: 'G',
+    name: 'Universal gravitational constant',
+    valueText: '6.67 × 10^-11',
+    numericValue: 6.67e-11,
+    siUnit: 'm^3 kg^-1 s^-2',
+  },
+  {
+    symbol: '1 atm',
+    name: 'Standard atmospheric pressure',
+    valueText: '1.0 × 10^5',
+    numericValue: 1.0e5,
+    siUnit: 'Pa',
+  },
+  {
     symbol: 'c',
     name: 'Speed of light in vacuum',
     valueText: '3.00 × 10^8',
@@ -295,10 +309,19 @@ export const AP_PHYSICS_2_TOPICS: SyllabusTopicSpec[] = [
           {
             id: 'ap2-eq-capacitance',
             label: 'Parallel-plate dielectric capacitance and stored energy',
-            latex: 'C = \\kappa\\varepsilon_0\\frac{A}{d}, \\quad U_C = \\tfrac{1}{2}Q\\Delta V = \\tfrac{1}{2}C(\\Delta V)^2',
-            plainText: 'C = κ ε_0 A / d; U_C = (1/2)QΔV = (1/2)C(ΔV)^2',
+            latex: 'C = \\kappa\\varepsilon_0\\frac{A}{d}, \\quad U_C = \\tfrac{1}{2}Q\\Delta V',
+            plainText: 'C = κ ε_0 A / d; U_C = (1/2)QΔV',
             siUnitsSummary: 'C in F, κ dimensionless, U_C in J',
             inDataBooklet: true,
+            level: 'AP2',
+          },
+          {
+            id: 'ap2-eq-capacitance-derived-energy',
+            label: 'Derived capacitor stored-energy forms',
+            latex: 'U_C = \\tfrac{1}{2}C(\\Delta V)^2 = \\frac{Q^2}{2C}',
+            plainText: 'U_C = (1/2)C(ΔV)^2 = Q^2 / (2C)',
+            siUnitsSummary: 'U_C in J, C in F, Q in C, ΔV in V',
+            inDataBooklet: false,
             level: 'AP2',
           },
         ],
@@ -432,7 +455,7 @@ export const AP_PHYSICS_2_TOPICS: SyllabusTopicSpec[] = [
       },
       {
         id: 'ap2-14-waves-sound-physical-optics',
-        code: '14.1–14.8',
+        code: '14.1–14.9',
         title: 'Mechanical & EM Waves, Polarisation, Doppler, Standing Waves and Interference/Diffraction',
         syllabus: 'ap2',
         level: 'AP2',
@@ -458,7 +481,7 @@ export const AP_PHYSICS_2_TOPICS: SyllabusTopicSpec[] = [
         ],
         siUnits: ['Hz', 'm', 'm s^-1', 'W m^-2'],
         quantitativeSkills: [
-          'Calculate string/pipe standing-wave harmonics, beat frequencies, Malus polariser intensities, double-slit/grating fringe positions, and single-slit/thin-film path differences.',
+          'Calculate string/pipe standing-wave harmonics, beat frequencies, double-slit/grating fringe positions, and single-slit/thin-film path differences.',
         ],
         qualitativeSkills: [
           'Explain Doppler wavefront compression/expansion and 180° reflection phase inversions in thin-film interference.',

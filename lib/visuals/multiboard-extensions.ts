@@ -213,7 +213,7 @@ function renderAp1FluidsBernoulliSvg(
     hidden.has("dynamicPressure2Pa") ||
     hidden.has("areaRatioA1OverA2");
   const maskP2 =
-    hidden.has("pressure2Pa") || hidden.has("pressureDifferencePa");
+    maskV2 || hidden.has("pressure2Pa") || hidden.has("pressureDifferencePa");
 
   const w = 560;
   const h = 250;

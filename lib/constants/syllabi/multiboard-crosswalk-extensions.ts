@@ -1013,9 +1013,9 @@ const RAW_OVERRIDES: Readonly<
   },
   'fundamental-particles-quarks-leptons': {
     caie: {
-      equationsUsed: ['u (+2/3 e), d (-1/3 e), s (-1/3 e)', 'n -> p + e^- + anti-ν_e'],
+      equationsUsed: ['u, c, t (+2/3 e); d, s, b (-1/3 e)', 'n -> p + e^- + anti-ν_e'],
       assumptionAndSignNotes:
-        'LEVEL NOTE: CAIE 9702 assesses Standard Model quarks (u, d, s; top/bottom/charm optional examples), hadrons (baryons/mesons), leptons, and quark-level β⁻/β⁺ decay at AS Topic 11 (Feynman diagrams and exchange bosons other than qualitative weak interaction are NOT examined).',
+        'LEVEL NOTE: CAIE 9702 assesses all six Standard Model quark flavours (u, d, s, c, b, t), hadrons (baryons qqq and mesons qq̄), leptons, and quark-level β⁻/β⁺ decay at AS Topic 11 (Feynman diagrams and exchange bosons other than qualitative weak interaction are NOT examined).',
     },
     'edexcel-ial': {
       levels: ['IA2'],

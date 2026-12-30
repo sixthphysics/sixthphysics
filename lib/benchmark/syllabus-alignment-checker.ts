@@ -580,6 +580,7 @@ const CONCEPT_ALLOWED_SCENARIO_KINDS_RAW: Readonly<
   "capacitor-rc-decay": [
     "al-opt-elec-timing-astable-555",
     "al-prac-rp9-capacitor-rc-log",
+    "capacitor-network",
     "conceptual-classification",
     "rc-ln-linearization",
     "rc-transient",
@@ -725,7 +726,9 @@ const CONCEPT_ALLOWED_SCENARIO_KINDS_RAW: Readonly<
     "matter-waves",
   ],
   "compton-scattering-heisenberg-uncertainty": [
+    "conceptual-classification",
     "ib-e2-compton-scattering-duality",
+    "matter-waves",
   ],
   "radioactive-decay-half-life": [
     "al-a2-nz-nuclear-stability-curve",
@@ -975,12 +978,15 @@ const EXPLICIT_KIND_ALLOWED_SYLLABI: Readonly<
   // NCUK-exclusive 10-mark synoptic kinds
   "synoptic-density-statics-energy-10m": ["ncuk"],
   "thermal-phase-cooling-gas-10m": ["ncuk"],
-  // Unprefixed board-restricted core kinds
+  // Unprefixed & cross-board restricted core kinds
   "carnot-cycle": ["ib", "alevel"],
   "thin-lens": ["alevel", "ap2"],
   "special-relativity": ["ib", "alevel"],
   "hr-diagram": ["ib", "alevel", "ncuk", "edexcel-ial"],
   "transformer": ["alevel", "ncuk"],
+  "rc-transient": ["alevel", "ncuk", "caie", "edexcel-ial"],
+  "switched-rc-multistage": ["alevel", "ncuk", "caie", "edexcel-ial"],
+  "rc-ln-linearization": ["alevel", "ncuk", "caie", "edexcel-ial"],
 };
 
 export function getAllowedScenarioKindsForConcept(
@@ -1005,6 +1011,87 @@ export function getAllowedSyllabiForSpecKind(
   if (normalized.startsWith("ap2-")) return ["ap2"];
   if (normalized.startsWith("ap-")) return ["ap1", "ap2"];
   return undefined;
+}
+
+const CAIE_EXCLUDED_SPEC_KINDS = new Set<string>([
+  "transformer",
+  "planar-refraction",
+  "optical-fiber",
+  "thin-lens",
+  "hr-diagram",
+  "al-og-astro-hr-blackbody-aqa",
+  "al-xb-stokes-viscosity-flow",
+]);
+
+const EDEXCEL_IAL_EXCLUDED_SPEC_KINDS = new Set<string>([
+  "transformer",
+  "thin-lens",
+  "double-slit",
+  "al-prac-worst-fit-error-bars",
+]);
+
+const NCUK_EXCLUDED_SPEC_KINDS = new Set<string>([
+  "ap1-fluids-bernoulli-continuity",
+  "thin-lens",
+  "carnot-cycle",
+]);
+
+const AP1_EXCLUDED_SPEC_KINDS = new Set<string>([
+  "al-as-stress-strain-materials",
+  "al-prac-rp4-young-modulus",
+  "al-xb-stokes-viscosity-flow",
+]);
+
+const AP2_EXCLUDED_SPEC_KINDS = new Set<string>([
+  "hydrostatic-pressure-base-force",
+  "hydrostatic-tank-brownian",
+  "transformer",
+  "rc-transient",
+  "switched-rc-multistage",
+  "rc-ln-linearization",
+]);
+
+/**
+ * Single source of truth for whether a deterministic `scenarioSpec.kind` is
+ * permitted on `syllabus` (unifying prefix allow-lists, IB 2025 retired kinds,
+ * and CAIE / Edexcel IAL / NCUK / AP1 / AP2 spec-kind exclusions).
+ */
+export function isScenarioKindAllowedOnSyllabus(
+  specKind: string,
+  syllabus: SyllabusId,
+): boolean {
+  const normalized = specKind.trim().toLowerCase();
+  if (!normalized) return false;
+  const allowedSyllabi = getAllowedSyllabiForSpecKind(normalized);
+  if (allowedSyllabi && !allowedSyllabi.includes(syllabus)) {
+    return false;
+  }
+  if (syllabus === "ib" && RETIRED_IB_2016_SPEC_KINDS.has(normalized)) {
+    return false;
+  }
+  if (syllabus === "caie" && CAIE_EXCLUDED_SPEC_KINDS.has(normalized)) {
+    return false;
+  }
+  if (
+    syllabus === "edexcel-ial" &&
+    EDEXCEL_IAL_EXCLUDED_SPEC_KINDS.has(normalized)
+  ) {
+    return false;
+  }
+  if (syllabus === "ncuk" && NCUK_EXCLUDED_SPEC_KINDS.has(normalized)) {
+    return false;
+  }
+  if (syllabus === "ap1" && AP1_EXCLUDED_SPEC_KINDS.has(normalized)) {
+    return false;
+  }
+  if (
+    syllabus === "ap2" &&
+    (normalized.startsWith("ap1-fluids-") ||
+      AP2_EXCLUDED_SPEC_KINDS.has(normalized))
+  ) {
+    return false;
+  }
+  return true;
 }
 
 function buildAllowedFormatsByLevel(
@@ -1541,7 +1628,7 @@ export function checkSyllabusAlignment(
     if (
       specKind === "hr-diagram" ||
       specKind === "al-og-astro-hr-blackbody-aqa" ||
-      /\bhertzsprung[-– ]russell\b|\bHR\s+diagram\b/i.test(studentProse)
+      /\bhertzsprung[-– ]russell\b|\bH[-–]?\s*R\s+diagrams?\b/i.test(fullText)
     ) {
       issues.push({
         code: "concept-excluded-from-syllabus",
@@ -1568,8 +1655,8 @@ export function checkSyllabusAlignment(
   if (checkedSyllabiSet.has("edexcel-ial")) {
     if (
       specKind === "transformer" ||
-      /\btransformers?\b|\bturns\s+ratio\b|\b(?:V|I)_?\{\s*rms\s*\}|\b\d+(?:\.\d+)?\s*(?:V|A)\s+r\.?m\.?s\.?\b/i.test(
-        studentProse,
+      /\btransformers?\b|\bturns\s+ratio\b|\b[VI]_?(?:\{\s*(?:\\text\{\s*)?rms(?:\s*\})?\s*\}|rms)\b|\b(?:root[- ]mean[- ]square|r\.?m\.?s\.?)\s+(?:voltage|current|p\.?d\.?|e\.?m\.?f\.?|supply|value)\b|\b\d+(?:\.\d+)?\s*(?:V|A)\s+r\.?m\.?s\.?\b/i.test(
+        fullText,
       )
     ) {
       issues.push({
@@ -1666,8 +1753,8 @@ export function checkSyllabusAlignment(
     }
     if (
       specKind === "transformer" ||
-      /\btransformers?\b|\bturns\s+ratio\b|\b(?:V|I)_?\{\s*rms\s*\}|\b\d+(?:\.\d+)?\s*(?:V|A)\s+r\.?m\.?s\.?\b/i.test(
-        studentProse,
+      /\btransformers?\b|\bturns\s+ratio\b|\b[VI]_?(?:\{\s*(?:\\text\{\s*)?rms(?:\s*\})?\s*\}|rms)\b|\b(?:root[- ]mean[- ]square|r\.?m\.?s\.?)\s+(?:voltage|current|p\.?d\.?|e\.?m\.?f\.?|supply|value)\b|\b\d+(?:\.\d+)?\s*(?:V|A)\s+r\.?m\.?s\.?\b/i.test(
+        fullText,
       )
     ) {
       issues.push({
@@ -1678,13 +1765,28 @@ export function checkSyllabusAlignment(
       });
     }
     if (
-      /\bmalus'?s?\s+law\b|\bI_?0\s*\\?cos\^2/i.test(fullText)
+      /\bmalus'?s?\s+law\b|\bI_?0\s*\\?cos(?:\s*\^\s*2|²)/i.test(fullText)
     ) {
       issues.push({
         code: "concept-excluded-from-syllabus",
         syllabus: "ap2",
         message:
           "Quantitative Malus's law (I = I_0 cos^2 θ) is excluded from AP Physics 2 CED 14.3 (qualitative polarization only)",
+      });
+    }
+    if (
+      specKind === "rc-transient" ||
+      specKind === "switched-rc-multistage" ||
+      specKind === "rc-ln-linearization" ||
+      /(?:e\s*\^\s*[\(\{]\s*-\s*t\s*\/\s*\(?\s*R\s*C|\bexp\s*\(\s*-\s*t\s*\/\s*\(?\s*R\s*C)/i.test(
+        fullText.replace(/[\u2212\u2013]/g, "-"),
+      )
+    ) {
+      issues.push({
+        code: "concept-excluded-from-syllabus",
+        syllabus: "ap2",
+        message:
+          "Quantitative exponential RC time-function equations (e^{-t/RC}) are excluded from AP Physics 2 CED 11.8 (algebra-based t = 0, steady-state, and τ = RC only)",
       });
     }
   }
@@ -1774,27 +1876,46 @@ export function checkSyllabusAlignment(
   // 6. Kelvin Offset Convention Check (`+ 273.2` NCUK-only vs `+ 273.15` CAIE / `+ 273` IB & AP)
   const normalizedFull = fullText.replace(/[\u2212\u2013]/g, "-");
   const hasThermalKelvinContext =
-    /\b(?:kelvin|celsius|temperature|ideal\s+gas|charles|boyle|gay[- ]lussac|thermodynamic|calorimetr)/i.test(
+    /\b(?:kelvin|celsius|temperature|ideal\s+gas|charles|boyle|gay[- ]lussac|thermodynamic|calorimetr|internal\s+energy|specific\s+heat|latent\s+heat)/i.test(
       normalizedFull,
     ) ||
-    /(?:°\s*C|\bdeg\s*C|\d+(?:\.\d+)?\s*K\b|\bT\s*(?:\/\s*K|\(\s*K\s*\))?\s*=)/i.test(
+    /(?:°\s*C|\bdeg\s*C|\d+(?:\.\d+)?\s*K\b|\bT(?:_?\{?[A-Za-z0-9]+\}?)?\s*(?:\/\s*K|\(\s*K\s*\))\s*=)/i.test(
       normalizedFull,
     );
   const usesExplicitOffset2732 =
     hasThermalKelvinContext &&
     (/[+−-]\s*273\.2(?!\d)/.test(normalizedFull) ||
       /\b273\.2\s*\+/.test(normalizedFull));
+  const tempVarPrefix =
+    "\\b(?:T(?:_?\\{?[A-Za-z0-9]+\\}?|\\s*\\/\\s*K|\\s*\\(\\s*K\\s*\\))?|temperature)";
+  const celsiusOperand =
+    "(?:θ|\\\\theta|T(?:_?\\{?[A-Za-z0-9]+\\}?|\\s*\\/\\s*°\\s*C)?|\\d+(?:\\.\\d+)?(?:\\s*°\\s*C)?)";
   const usesExplicitIntegerOffset273Formula =
-    /\b(?:T|temperature)\s*(?:\/\s*K|\(\s*K\s*\))?\s*=\s*(?:θ|\\theta|T(?:_?C|\s*\/\s*°\s*C)?|\d+(?:\.\d+)?(?:\s*°\s*C)?)\s*\+\s*273(?!\.\d|\d)/i.test(
+    (hasThermalKelvinContext &&
+      (new RegExp(
+        `${tempVarPrefix}\\s*=\\s*(?:${celsiusOperand}\\s*\\+\\s*273(?!\\.\\d|\\d)|273(?!\\.\\d|\\d)\\s*\\+\\s*${celsiusOperand})`,
+        "i",
+      ).test(normalizedFull) ||
+        /\d+(?:\.\d+)?\s*°\s*C\s*\+\s*273(?!\.\d|\d)|\b273(?!\.\d|\d)\s*\+\s*\d+(?:\.\d+)?\s*°\s*C/i.test(
+          normalizedFull,
+        ))) ||
+    /\bT\s*(?:\/\s*K|\(\s*K\s*\))\s*=\s*(?:θ|\\theta|T(?:\s*\/\s*°\s*C)?)\s*\+\s*273(?!\.\d|\d)/i.test(
       normalizedFull,
-    ) ||
-    /\d+(?:\.\d+)?\s*°\s*C\s*\+\s*273(?!\.\d|\d)/i.test(normalizedFull);
+    );
+  const usesExplicitOffset27315Formula =
+    (hasThermalKelvinContext &&
+      (new RegExp(
+        `${tempVarPrefix}\\s*=\\s*(?:${celsiusOperand}\\s*\\+\\s*273\\.15(?!\\d)|273\\.15(?!\\d)\\s*\\+\\s*${celsiusOperand})`,
+        "i",
+      ).test(normalizedFull) ||
+        /\d+(?:\.\d+)?\s*°\s*C\s*\+\s*273\.15(?!\d)|\b273\.15(?!\d)\s*\+\s*\d+(?:\.\d+)?\s*°\s*C/i.test(
+          normalizedFull,
+        ))) ||
+    /\bT\s*(?:\/\s*K|\(\s*K\s*\))\s*=\s*(?:θ|\\theta|T(?:\s*\/\s*°\s*C)?)\s*\+\s*273\.15(?!\d)/i.test(
+      normalizedFull,
+    );
   const usesExplicitFormulaOffsetNon2732 =
-    usesExplicitIntegerOffset273Formula ||
-    /\b(?:T|temperature)\s*(?:\/\s*K|\(\s*K\s*\))?\s*=\s*(?:θ|\\theta|T(?:_?C|\s*\/\s*°\s*C)?|\d+(?:\.\d+)?(?:\s*°\s*C)?)\s*\+\s*273\.15(?!\d)/i.test(
-      normalizedFull,
-    ) ||
-    /\d+(?:\.\d+)?\s*°\s*C\s*\+\s*273\.15(?!\d)/i.test(normalizedFull);
+    usesExplicitIntegerOffset273Formula || usesExplicitOffset27315Formula;
 
   const nonNcukBoards = [...checkedSyllabiSet].filter((s) => s !== "ncuk");
   if (usesExplicitOffset2732 && nonNcukBoards.length > 0) {

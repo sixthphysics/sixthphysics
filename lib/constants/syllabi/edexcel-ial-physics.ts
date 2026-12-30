@@ -214,7 +214,7 @@ export const EDEXCEL_IAL_PHYSICS_CONVENTIONS: SyllabusConventionsSpec = {
   significantFiguresRule:
     'Final numerical answers typically match the minimum significant figures of input data (2 or 3 s.f.), with intermediate unrounded values retained; in WPH13/WPH16 tables, all values in a column must have consistent decimal places matching instrument resolution.',
   uncertaintyAndGraphConventions: [
-    'Single measurement uncertainty = ± instrument resolution (or ± half smallest division on analogue scales where justified); repeated readings uncertainty = ± half the range, (max - min) / 2.',
+    'Single measurement uncertainty (analogue or digital) = ± 0.5 × instrument resolution (half the smallest scale division / least count; 2025 PEF penalises ± 1.0 × resolution on single readings); repeated readings uncertainty = ± half the range, (max - min) / 2.',
     'Percentage uncertainty combinations add for products/quotients and multiply by power index for exponents.',
     'WPH16 requires natural-logarithm linearization (ln V vs t, ln R vs t, ln T vs ln L) and evaluation of physical constants from gradients with matching units.',
     'Conclusion-driven validity checks ("Assess"/"Comment on") require an explicit quantitative comparison (or percentage difference comparison against percentage uncertainty) followed by a clear verdict.',
@@ -295,11 +295,20 @@ export const EDEXCEL_IAL_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'ial-eq-u1-stokes',
-            label: 'Stokes’ viscous drag and terminal-speed force balance',
-            latex: 'F = 6\\pi\\eta rv, \\quad W = U + F_{\\text{drag}}',
-            plainText: 'F = 6πηrv; W = U + F_drag',
+            label: 'Stokes’ viscous drag',
+            latex: 'F = 6\\pi\\eta rv',
+            plainText: 'F = 6πηrv',
             siUnitsSummary: 'F in N, η in Pa s, r in m, v in m s^-1',
             inDataBooklet: true,
+            level: 'IAS',
+          },
+          {
+            id: 'ial-eq-u1-terminal-balance',
+            label: 'Terminal-speed force balance in a viscous fluid',
+            latex: 'W = U + F_{\\text{drag}}',
+            plainText: 'W = U + F_drag',
+            siUnitsSummary: 'W, U, F_drag in N',
+            inDataBooklet: false,
             level: 'IAS',
           },
           {

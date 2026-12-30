@@ -106,10 +106,12 @@ export function solveMechanicsScenario(
           "Unphysical passive collision: cannot create kinetic energy (final kinetic energy exceeds initial kinetic energy)",
         );
       }
-      if (
-        scenario.initialXMs > scenario.initialYMs &&
-        finalXMs > scenario.finalYMs + 1e-6
-      ) {
+      if (scenario.initialXMs <= scenario.initialYMs) {
+        throw new Error(
+          "Unphysical passive collision: trailing cart X must approach cart Y in 1D (initialXMs > initialYMs)",
+        );
+      }
+      if (finalXMs > scenario.finalYMs + 1e-6) {
         throw new Error(
           "Unphysical passive collision: trailing cart X cannot pass through cart Y in 1D (finalXMs > finalYMs)",
         );

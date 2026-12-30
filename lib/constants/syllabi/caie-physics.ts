@@ -916,7 +916,7 @@ export const CAIE_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
             latex: 'E = hf',
             plainText: 'E = hf',
             siUnitsSummary: 'E in J, f in Hz',
-            inDataBooklet: true,
+            inDataBooklet: false,
             level: 'A2',
           },
           {
@@ -1010,11 +1010,20 @@ export const CAIE_PHYSICS_TOPICS: SyllabusTopicSpec[] = [
         equations: [
           {
             id: 'caie-eq-stellar-flux-stefan',
-            label: 'Wien’s displacement law and Stefan-Boltzmann luminosity',
-            latex: '\\lambda_{\\max} \\propto \\frac{1}{T}, \\quad L = 4\\pi \\sigma r^2 T^4',
-            plainText: 'λ_max ∝ 1 / T; L = 4πσr^2 T^4',
+            label: 'Stefan-Boltzmann stellar luminosity',
+            latex: 'L = 4\\pi \\sigma r^2 T^4',
+            plainText: 'L = 4πσr^2 T^4',
             siUnitsSummary: 'L in W, r in m, T in K',
             inDataBooklet: true,
+            level: 'A2',
+          },
+          {
+            id: 'caie-eq-wiens-displacement',
+            label: 'Wien’s displacement law',
+            latex: '\\lambda_{\\max} \\propto \\frac{1}{T}',
+            plainText: 'λ_max ∝ 1 / T',
+            siUnitsSummary: 'λ_max in m, T in K',
+            inDataBooklet: false,
             level: 'A2',
           },
           {

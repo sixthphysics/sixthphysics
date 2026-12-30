@@ -1,10 +1,14 @@
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 import { getDomainAdapter } from "@/lib/bank-pipeline/domain-registry";
+import type { PhysicsDomainId } from "@/lib/bank-pipeline/types";
 import { formatSignificantFigures } from "@/lib/bank-pipeline/numeric-checker";
 import { solveStep1Proposal } from "@/lib/benchmark/rollout-evaluator";
 import { checkSyllabusAlignment } from "@/lib/benchmark/syllabus-alignment-checker";
 import {
+  AP2_EQUATIONS_SHEET_CONSTANTS,
   AP_PHYSICS_1_SYLLABUS,
   AP_PHYSICS_2_SYLLABUS,
   CAIE_DATA_BOOKLET_CONSTANTS,
@@ -13,6 +17,7 @@ import {
   EDEXCEL_IAL_PHYSICS_SYLLABUS,
   getCrosswalkEntry,
   getGeneratableSlices,
+  getSubtopicById,
   SYLLABUS_IDS,
 } from "@/lib/constants/syllabi";
 import {
@@ -29,7 +34,9 @@ import {
   LiveInferenceClient,
   normalizeCoachQuestionBlueprint,
   planPersonalizedCoachPaperBlueprint,
+  resolveLegalDomainAndShortlistForConcept,
   resolvePromptSlice,
+  writeGenerationArtifacts,
 } from "@/lib/live-generator";
 import { filterIndexRows } from "@/lib/sixthphysics-web/client-loader";
 import {
@@ -1529,5 +1536,853 @@ describe("Phase 2 Track B — Coach Blueprint Hard Gate, Schema Conformance & Di
       seed: 42,
     });
     expect(boundedSession.totalMarks).toBeLessThanOrEqual(16);
+  });
+});
+
+describe("Phase 2 Track B Round-2 Falsification Suite — Cross-Layer Satisfiability & Residual Guards", () => {
+  it("proves 100% cross-layer satisfiability across all 969 generatable slices and executes a full 10-slot verified NCUK AC3.3 mock paper", async () => {
+    const schemas = getDomainToolSchemas();
+    const all969 = getGeneratableSlices({
+      includeOptionTopics: true,
+      includeSecondarySubtopics: true,
+    });
+    expect(all969.length).toBeGreaterThanOrEqual(900);
+
+    for (const sl of all969) {
+      const resolved = resolveLegalDomainAndShortlistForConcept({
+        syllabus: sl.syllabus,
+        conceptId: sl.conceptId,
+        format: sl.format,
+        preferredDomain: sl.visualFamily as PhysicsDomainId,
+        domainSchemas: schemas,
+      });
+      expect(resolved).not.toBeNull();
+      expect(resolved!.shortlistedKinds.length).toBeGreaterThanOrEqual(1);
+
+      for (const kind of resolved!.shortlistedKinds) {
+        if (sl.format === "structured") {
+          const ks = schemas.domains[resolved!.domain]?.kinds[kind];
+          expect(
+            ks?.verifiedQuantities.some((vq) => vq.type === "number"),
+          ).toBe(true);
+        }
+        const check = checkSyllabusAlignment({
+          id: `sat-${sl.syllabus}-${sl.subtopicId}-${kind}`,
+          syllabi: [
+            {
+              syllabus: sl.syllabus,
+              level: sl.level,
+              topicId: sl.topicId,
+              subtopicId: sl.subtopicId,
+            },
+          ],
+          conceptId: sl.conceptId,
+          domain: resolved!.domain,
+          format: sl.format,
+          totalMarks: sl.format === "mcq" ? 1 : 6,
+          scenarioSpec: { kind },
+        });
+        const blockingCodes = check.issues.filter(
+          (i) =>
+            i.code === "concept-subtopic-mismatch" ||
+            i.code === "concept-excluded-from-syllabus" ||
+            i.code === "paper-format-disallowed" ||
+            i.code === "retired-ib-2016-exclusion",
+        );
+        expect(blockingCodes).toEqual([]);
+      }
+    }
+
+    // CAIE A2 structured-only subtopic rejects format="mcq" cleanly
+    expect(() =>
+      normalizeCoachQuestionBlueprint(
+        {
+          syllabus: "caie",
+          level: "A2",
+          targetNodeIds: ["caie-t19-capacitance"],
+          format: "mcq",
+        },
+        schemas,
+      ),
+    ).toThrow(/do not support format="mcq"/i);
+
+    // Compton scattering on AP2 and NCUK resolves to legal non-IB-exclusive solver kind
+    const ap2Compton = normalizeCoachQuestionBlueprint(
+      {
+        syllabus: "ap2",
+        level: "AP2",
+        targetNodeIds: ["ap2-15-quantum-atomic-nuclear"],
+        conceptId: "compton-scattering-heisenberg-uncertainty",
+        format: "structured",
+        totalMarks: 6,
+      },
+      schemas,
+    );
+    expect(ap2Compton.shortlistedKinds.length).toBeGreaterThanOrEqual(1);
+    expect(ap2Compton.shortlistedKinds).not.toContain(
+      "ib-e2-compton-scattering-duality",
+    );
+
+    // All 10 realistic 10-slot paper plans emit 100% alignment-valid shortlistedKinds
+    const planCases: ReadonlyArray<{
+      syllabus: (typeof SYLLABUS_IDS)[number];
+      weakNodeIds: string[];
+      focusTopicIds?: string[];
+    }> = [
+      { syllabus: "ncuk", weakNodeIds: ["AC3.3"], focusTopicIds: ["AC3"] },
+      { syllabus: "caie", weakNodeIds: ["caie-t19-capacitance"] },
+      { syllabus: "caie", weakNodeIds: ["caie-t02-kinematics"] },
+      { syllabus: "ap1", weakNodeIds: ["ap1-8-fluids"] },
+      { syllabus: "ap2", weakNodeIds: ["ap2-9-thermodynamics"] },
+      { syllabus: "ap2", weakNodeIds: ["ap2-11-dc-and-rc-circuits"] },
+      { syllabus: "ib", weakNodeIds: ["ib-a2-forces-momentum"] },
+      { syllabus: "alevel", weakNodeIds: ["AQA-3.4.1"] },
+      { syllabus: "edexcel-ial", weakNodeIds: ["WPH12.2"] },
+      { syllabus: "ncuk", weakNodeIds: ["ncuk-ac2-2"] },
+    ];
+
+    for (const pc of planCases) {
+      const plan = planPersonalizedCoachPaperBlueprint(
+        {
+          ...pc,
+          questionCount: 10,
+          seed: 20260425,
+        },
+        schemas,
+      );
+      assertValidCoachPaperBlueprintSchema(plan);
+      for (const slot of plan.slots) {
+        const subId = slot.targetNodeIds[0]!;
+        const subSpec = getSubtopicById(subId);
+        expect(subSpec).toBeDefined();
+        const parentTopic =
+          [
+            CAIE_PHYSICS_SYLLABUS,
+            EDEXCEL_IAL_PHYSICS_SYLLABUS,
+            AP_PHYSICS_1_SYLLABUS,
+            AP_PHYSICS_2_SYLLABUS,
+          ]
+            .flatMap((c) => c.topics)
+            .find((t) => t.subtopics.some((s) => s.id === subId))?.id ??
+          resolvePromptSlice({
+            syllabus: slot.syllabus,
+            level: slot.level,
+            domain: slot.domain,
+            conceptId: slot.conceptId,
+            format: slot.format,
+            coachBlueprint: slot,
+          }).topicId;
+        for (const kind of slot.shortlistedKinds) {
+          const check = checkSyllabusAlignment({
+            id: `${plan.paperId}-${slot.slotId}-${kind}`,
+            syllabi: [
+              {
+                syllabus: slot.syllabus,
+                level: slot.level,
+                topicId: parentTopic,
+                subtopicId: subId,
+              },
+            ],
+            conceptId: slot.conceptId,
+            domain: slot.domain,
+            format: slot.format,
+            totalMarks: slot.totalMarks,
+            scenarioSpec: { kind },
+          });
+          expect(check.issues.map((i) => i.code)).not.toContain(
+            "concept-subtopic-mismatch",
+          );
+          expect(check.issues.map((i) => i.code)).not.toContain(
+            "concept-excluded-from-syllabus",
+          );
+        }
+      }
+    }
+
+    // Full 10-slot execution of flagship NCUK AC3.3 paper achieving 10/10 verified & 10/10 adherent
+    const tenSlotNcukPlan = planPersonalizedCoachPaperBlueprint(
+      {
+        syllabus: "ncuk",
+        weakNodeIds: ["AC3.3"],
+        focusTopicIds: ["AC3"],
+        questionCount: 10,
+        mcqCount: 4,
+        structuredCount: 6,
+        seed: 20260425,
+      },
+      schemas,
+    );
+
+    const tenOpenings = [
+      "Inside a lagged copper calorimeter vessel,",
+      "During an undergraduate thermodynamics bench run,",
+      "Within a sealed laboratory gas cylinder,",
+      "Across a calibrated immersion heating trial,",
+      "In a controlled constant-pressure thermal bath,",
+      "A technician monitors an insulated phase-change rig",
+      "At a materials metrology workbench station,",
+      "Using a jacketed electrical calorimeter block,",
+      "Inside a rigid constant-volume pressure vessel,",
+      "During a multi-stage cooling balance experiment,",
+    ];
+    let step1Counter = 0;
+
+    const tenSlotClient: LiveInferenceClient = {
+      backend: "ollama",
+      model: "ten-slot-verified-mock",
+      async chat(
+        messages: readonly ChatMessage[],
+      ): Promise<ChatCompletionResult> {
+        const lastMsg = messages[messages.length - 1]!;
+        if (lastMsg.role === "user") {
+          step1Counter += 1;
+          const userObj = JSON.parse(lastMsg.content.split("\n\n")[0]!) as {
+            domain: PhysicsDomainId;
+            coachBlueprint: { shortlistedKinds: string[] };
+          };
+          const chosenKind = userObj.coachBlueprint.shortlistedKinds[0]!;
+          const adapter = getDomainAdapter(userObj.domain);
+          const rawSampled = adapter.sampleScenario!(
+            200 + step1Counter,
+            chosenKind,
+          );
+          const sampled: Record<string, unknown> = {
+            ...rawSampled,
+            kind: chosenKind,
+          };
+          if (typeof sampled.gravityMs2 === "number") sampled.gravityMs2 = 9.81;
+          if (typeof sampled.gMs2 === "number") sampled.gMs2 = 9.81;
+          if (typeof sampled.g === "number" && sampled.g >= 9.7 && sampled.g <= 10.1) {
+            sampled.g = 9.81;
+          }
+          const solved = adapter.solveScenario(sampled);
+          const sampledKeys = new Set(Object.keys(sampled));
+          const targetEntry =
+            Object.entries(solved.quantities).find(
+              ([k, v]) =>
+                !sampledKeys.has(k) &&
+                typeof v === "number" &&
+                Number.isFinite(v) &&
+                v !== 0,
+            ) ??
+            Object.entries(solved.quantities).find(
+              ([, v]) => typeof v === "number" && Number.isFinite(v) && v !== 0,
+            ) ??
+            Object.entries(solved.quantities)[0]!;
+          return {
+            text: JSON.stringify({
+              action: "solve_and_render_scenario",
+              domain: userObj.domain,
+              scenarioSpec: sampled,
+              hiddenQuantities: [targetEntry[0]],
+              questionPlan: { targetSummary: `Determine ${targetEntry[0]}` },
+            }),
+            latencyMs: 2,
+            model: "ten-slot-verified-mock",
+            backend: "ollama",
+          };
+        }
+
+        const userMsg = messages.find((m) => m.role === "user")!;
+        const userObj = JSON.parse(userMsg.content.split("\n\n")[0]!) as {
+          format: "mcq" | "structured";
+          difficulty: string;
+          totalMarks: number;
+          coachBlueprint: {
+            slotId: string;
+            requireShowThatPart?: boolean;
+          };
+        };
+        const assistantMsg = messages.find((m) => m.role === "assistant")!;
+        const step1Parsed = JSON.parse(assistantMsg.content) as {
+          scenarioSpec: Record<string, unknown>;
+          hiddenQuantities: string[];
+        };
+        const hiddenSet = new Set(step1Parsed.hiddenQuantities);
+        const givenPairs = Object.entries(step1Parsed.scenarioSpec)
+          .filter(
+            ([k, v]) =>
+              k !== "kind" &&
+              !hiddenSet.has(k) &&
+              typeof v === "number" &&
+              Number.isFinite(v),
+          )
+          .slice(0, 4)
+          .map(([k, v]) => `${k} = ${v}`);
+        const givenClause =
+          givenPairs.length > 0
+            ? ` Given ${givenPairs.join(", ")},`
+            : "";
+
+        const slotNum = Number(userObj.coachBlueprint.slotId.replace(/\D+/g, "")) || 1;
+        const opening = tenOpenings[(slotNum - 1) % tenOpenings.length]!;
+        const toolObj = JSON.parse(lastMsg.content) as {
+          verifiedQuantities: Record<string, number | string>;
+          formattedQuantities3sf: Record<string, string>;
+          hiddenQuantities: string[];
+        };
+        const targetKey = toolObj.hiddenQuantities[0]!;
+        const rawVal = toolObj.verifiedQuantities[targetKey];
+        const isNum = typeof rawVal === "number" && Number.isFinite(rawVal);
+        const ans3sf =
+          toolObj.formattedQuantities3sf[targetKey] ??
+          (isNum ? formatSignificantFigures(rawVal, 3) : String(rawVal));
+
+        if (userObj.format === "mcq") {
+          const baseNum = isNum ? rawVal : 12.4;
+          const d1 = formatSignificantFigures(baseNum * 1.45 + 0.9, 3);
+          const d2 = formatSignificantFigures(baseNum * 0.55 + 0.3, 3);
+          const d3 = formatSignificantFigures(baseNum * 2.15 + 2.4, 3);
+          return {
+            text: JSON.stringify({
+              format: "mcq",
+              difficulty: userObj.difficulty,
+              stem: `${opening}${givenClause} an experiment is performed. Determine ${targetKey}.`,
+              options: [
+                {
+                  label: "A",
+                  text: isNum ? `${ans3sf} units` : ans3sf,
+                  isCorrect: true,
+                },
+                {
+                  label: "B",
+                  text: `${d1} units`,
+                  isCorrect: false,
+                  distractorRationale: "Omits a factor in the governing relation.",
+                },
+                {
+                  label: "C",
+                  text: `${d2} units`,
+                  isCorrect: false,
+                  distractorRationale: "Halves the proportionality constant.",
+                },
+                {
+                  label: "D",
+                  text: `${d3} units`,
+                  isCorrect: false,
+                  distractorRationale: "Inverts the ratio of state variables.",
+                },
+              ],
+              correctOptionIndex: 0,
+              workedSolution: `Evaluating the governing equation gives ${targetKey} = ${isNum ? `${ans3sf} units` : ans3sf}.`,
+              markScheme: [
+                {
+                  code: "A1",
+                  criterion: `Obtains ${targetKey} = ${isNum ? `${ans3sf} units` : ans3sf}.`,
+                  marks: 1,
+                },
+              ],
+              totalMarks: 1,
+            }),
+            latencyMs: 2,
+            model: "ten-slot-verified-mock",
+            backend: "ollama",
+          };
+        }
+
+        const calcMarks = Math.max(2, userObj.totalMarks - 2);
+        const qualMarks = userObj.totalMarks - calcMarks;
+        const partAPrompt = userObj.coachBlueprint.requireShowThatPart
+          ? `Show that ${targetKey} is approximately ${isNum ? `${ans3sf} units` : ans3sf}.`
+          : `Calculate the value of ${targetKey}.`;
+        return {
+          text: JSON.stringify({
+            format: "structured",
+            difficulty: userObj.difficulty,
+            stem: `${opening}${givenClause} measurements are recorded for analysis.`,
+            parts: [
+              {
+                partId: "a",
+                prompt: partAPrompt,
+                marks: calcMarks,
+                targetMode: "quantitative",
+                targetQuantityKey: targetKey,
+                expectedAnswer: isNum ? `${ans3sf} units` : ans3sf,
+                workingSteps: [
+                  `Substituting the measured quantities gives ${targetKey} = ${isNum ? `${ans3sf} units` : ans3sf}.`,
+                ],
+              },
+              {
+                partId: "b",
+                prompt:
+                  "Explain one physical precaution that reduces systematic heat or measurement error in this setup.",
+                marks: qualMarks,
+                targetMode: "qualitative",
+                expectedAnswer:
+                  "Lagging the apparatus reduces thermal energy exchange with surrounding air.",
+                workingSteps: [
+                  "Thermal lagging reduces heat transfer to or from the surroundings.",
+                ],
+              },
+            ],
+            workedSolution: `(a) Direct evaluation gives ${targetKey} = ${isNum ? `${ans3sf} units` : ans3sf}. (b) Lagging minimises systematic energy exchange with the surroundings.`,
+            markScheme: [
+              {
+                code: "M1",
+                partId: "a",
+                criterion: "Substitutes values into the governing physical equation.",
+                marks: 1,
+              },
+              {
+                code: "A1",
+                partId: "a",
+                criterion: `Evaluates ${isNum ? `${ans3sf} units` : ans3sf}.`,
+                marks: calcMarks - 1,
+              },
+              {
+                code: "B1",
+                partId: "b",
+                criterion: "States valid physical precaution reducing systematic loss.",
+                marks: qualMarks,
+              },
+            ],
+            totalMarks: userObj.totalMarks,
+          }),
+          latencyMs: 2,
+          model: "ten-slot-verified-mock",
+          backend: "ollama",
+        };
+      },
+    };
+
+    const tenRes = await generatePersonalizedMockPaper(
+      tenSlotNcukPlan,
+      tenSlotClient,
+    );
+    expect(tenRes.verifiedSlotCount).toBe(10);
+    expect(tenRes.adherentSlotCount).toBe(10);
+  });
+
+  it("closes all Round-2 convention, exclusion, booklet, retry tie-break, Bernoulli P2 masking, seed=NaN, and collision edge cases", async () => {
+    // 1. TRB-R2-HIGH-01: V_rms without curly braces & in workedSolution, Unicode cos², AP2 exponential RC, T_1/reversed Kelvin, H-R diagram, and IB Tension T = 100 + 273.2 N
+    expect(
+      checkSyllabusAlignment({
+        id: "r2-ial-vrms",
+        syllabi: [
+          {
+            syllabus: "edexcel-ial",
+            level: "IA2",
+            topicId: "ial-wph14-further-mechanics-fields-particles",
+            subtopicId: "ial-u4-further-mechanics-fields",
+          },
+        ],
+        conceptId: "electromagnetic-induction-faraday-lenz",
+        domain: "em-induction",
+        format: "structured",
+        totalMarks: 6,
+        stem: "An AC generator produces peak voltage 325 V.",
+        workedSolution: "V_rms = V_0 / sqrt(2) = 230 V.",
+      }).aligned,
+    ).toBe(false);
+
+    expect(
+      checkSyllabusAlignment({
+        id: "r2-ap2-vrms",
+        syllabi: [
+          {
+            syllabus: "ap2",
+            level: "AP2",
+            topicId: "ap2-u12-u13-u14-magnetism-optics-waves",
+            subtopicId: "ap2-12-magnetism-induction",
+          },
+        ],
+        conceptId: "electromagnetic-induction-faraday-lenz",
+        domain: "em-induction",
+        format: "mcq",
+        totalMarks: 1,
+        stem: "Calculate V_rms for the AC generator output of peak voltage 170 V.",
+      }).aligned,
+    ).toBe(false);
+
+    expect(
+      checkSyllabusAlignment({
+        id: "r2-ap2-malus-unicode",
+        syllabi: [
+          {
+            syllabus: "ap2",
+            level: "AP2",
+            topicId: "ap2-u12-u13-u14-magnetism-optics-waves",
+            subtopicId: "ap2-14-waves-sound-physical-optics",
+          },
+        ],
+        conceptId: "progressive-waves-polarization",
+        domain: "waves",
+        format: "mcq",
+        totalMarks: 1,
+        workedSolution:
+          "Using I = I_0 cos²(30°), the transmitted intensity is 0.75 I_0.",
+      }).aligned,
+    ).toBe(false);
+
+    for (const rcKind of [
+      "rc-transient",
+      "switched-rc-multistage",
+      "rc-ln-linearization",
+    ]) {
+      expect(
+        checkSyllabusAlignment({
+          id: `r2-ap2-${rcKind}`,
+          syllabi: [
+            {
+              syllabus: "ap2",
+              level: "AP2",
+              topicId: "ap2-u10-u11-electrostatics-circuits",
+              subtopicId: "ap2-11-dc-and-rc-circuits",
+            },
+          ],
+          conceptId: "capacitor-rc-decay",
+          domain: "em-induction",
+          format: "structured",
+          totalMarks: 6,
+          scenarioSpec: { kind: rcKind },
+          workedSolution: "V(t) = V_0 e^(-t/RC) = 12 * e^(-2/4) = 7.28 V.",
+        }).aligned,
+      ).toBe(false);
+    }
+
+    expect(
+      checkSyllabusAlignment({
+        id: "r2-caie-kelvin-sub",
+        syllabi: [
+          {
+            syllabus: "caie",
+            level: "A2",
+            topicId: "caie-a2-circular-grav-thermal-oscillations",
+            subtopicId: "caie-t14-t15-t16-thermal-gases-thermodynamics",
+          },
+        ],
+        conceptId: "ideal-gas-kinetic-theory",
+        domain: "thermal",
+        format: "structured",
+        totalMarks: 4,
+        workedSolution: "T_1 = 25 + 273 = 298 K and T_2 = 100 + 273 = 373 K.",
+      }).aligned,
+    ).toBe(false);
+
+    expect(
+      checkSyllabusAlignment({
+        id: "r2-ncuk-kelvin-sub",
+        syllabi: [
+          {
+            syllabus: "ncuk",
+            level: "IFY-S1",
+            topicId: "ncuk-ac3",
+            subtopicId: "ncuk-ac3-4",
+          },
+        ],
+        conceptId: "ideal-gas-kinetic-theory",
+        domain: "thermal",
+        format: "mcq",
+        totalMarks: 1,
+        workedSolution: "T_1 = 25 + 273 = 298 K.",
+      }).aligned,
+    ).toBe(false);
+
+    expect(
+      checkSyllabusAlignment({
+        id: "r2-caie-kelvin-rev",
+        syllabi: [
+          {
+            syllabus: "caie",
+            level: "A2",
+            topicId: "caie-a2-circular-grav-thermal-oscillations",
+            subtopicId: "caie-t14-t15-t16-thermal-gases-thermodynamics",
+          },
+        ],
+        conceptId: "ideal-gas-kinetic-theory",
+        domain: "thermal",
+        format: "structured",
+        totalMarks: 4,
+        workedSolution: "T = 273 + 25 = 298 K.",
+      }).aligned,
+    ).toBe(false);
+
+    expect(
+      checkSyllabusAlignment({
+        id: "r2-caie-hr-hyphen",
+        syllabi: [
+          {
+            syllabus: "caie",
+            level: "A2",
+            topicId: "caie-a2-quantum-nuclear-medical-astro",
+            subtopicId: "caie-t25-astronomy-cosmology",
+          },
+        ],
+        conceptId: "stellar-radiation-hr-diagram",
+        domain: "grav-astro",
+        format: "structured",
+        totalMarks: 4,
+        stem: "The H-R diagram plots luminosity against surface temperature.",
+      }).aligned,
+    ).toBe(false);
+
+    expect(
+      checkSyllabusAlignment({
+        id: "r2-ib-tension-no-fp",
+        syllabi: [
+          {
+            syllabus: "ib",
+            level: "SL",
+            topicId: "ib-theme-a",
+            subtopicId: "ib-a2-forces-momentum",
+          },
+        ],
+        conceptId: "newtonian-dynamics-friction",
+        domain: "mechanics",
+        format: "mcq",
+        totalMarks: 1,
+        workedSolution: "Tension T = 100.0 + 273.2 = 373.2 N.",
+      }).aligned,
+    ).toBe(true);
+
+    // 2. TRB-R2-HIGH-02 & TRB-R2-LOW-02: Booklet & skill parity checks
+    const caieEqs = CAIE_PHYSICS_SYLLABUS.topics.flatMap((t) =>
+      t.subtopics.flatMap((s) => s.equations),
+    );
+    expect(
+      caieEqs.find((e) => e.id === "caie-eq-photon-energy")?.inDataBooklet,
+    ).toBe(false);
+    expect(
+      caieEqs
+        .filter((e) => e.inDataBooklet)
+        .some((e) => e.plainText.includes("λ_max")),
+    ).toBe(false);
+
+    const ap2Eqs = AP_PHYSICS_2_SYLLABUS.topics.flatMap((t) =>
+      t.subtopics.flatMap((s) => s.equations),
+    );
+    expect(
+      ap2Eqs
+        .filter((e) => e.inDataBooklet)
+        .some((e) => e.plainText.includes("C(ΔV)^2")),
+    ).toBe(false);
+    expect(
+      JSON.stringify(AP_PHYSICS_2_SYLLABUS.topics).toLowerCase(),
+    ).not.toContain("malus polariser");
+    expect(
+      AP2_EQUATIONS_SHEET_CONSTANTS.some((c) => c.symbol === "G"),
+    ).toBe(true);
+    expect(
+      AP2_EQUATIONS_SHEET_CONSTANTS.some((c) => c.symbol === "1 atm"),
+    ).toBe(true);
+
+    expect(
+      EDEXCEL_IAL_PHYSICS_SYLLABUS.conventions.uncertaintyAndGraphConventions[0],
+    ).toContain("± 0.5 × instrument resolution");
+    const ialEqs = EDEXCEL_IAL_PHYSICS_SYLLABUS.topics.flatMap((t) =>
+      t.subtopics.flatMap((s) => s.equations),
+    );
+    expect(
+      ialEqs
+        .filter((e) => e.inDataBooklet)
+        .some((e) => e.plainText.includes("F_drag")),
+    ).toBe(false);
+
+    // 3. TRB-R2-MED-02, TRB-R2-MED-03, TRB-R2-LOW-01: Bernoulli speed2Ms P2 mask, seed=NaN RangeError, word-boundary opening, separating collision
+    const mechAdapter = getDomainAdapter("mechanics");
+    const speedHiddenSvg = mechAdapter.renderSvg!(
+      {
+        kind: "ap1-fluids-bernoulli-continuity",
+        fluidDensityKgM3: 1000,
+        area1M2: 0.012,
+        area2M2: 0.004,
+        speed1Ms: 1.5,
+        pressure1Pa: 180_000,
+        height1M: 0,
+        height2M: 1.2,
+        gravityMs2: 9.8,
+      },
+      { hiddenQuantities: ["speed2Ms"] },
+    );
+    expect(speedHiddenSvg?.svgMarkup).toContain("v₂ = ?");
+    expect(speedHiddenSvg?.svgMarkup).toContain("P₂ = ?");
+
+    const schemas = getDomainToolSchemas();
+    expect(() =>
+      planPersonalizedCoachPaperBlueprint(
+        {
+          syllabus: "ncuk",
+          weakNodeIds: ["AC3.3"],
+          seed: Number.NaN,
+        },
+        schemas,
+      ),
+    ).toThrow(RangeError);
+
+    const bpForPrefix = normalizeCoachQuestionBlueprint(
+      {
+        syllabus: "ncuk",
+        level: "IFY-S1",
+        targetNodeIds: ["AC3.3"],
+        format: "mcq",
+        avoidOpeningPhrases: ["a metal"],
+      },
+      schemas,
+    );
+    expect(
+      checkCoachBlueprintAdherence({
+        blueprint: bpForPrefix,
+        stem: "A metallic rod conducts heat steadily.",
+      }).adherent,
+    ).toBe(true);
+
+    expect(() =>
+      solveMechanicsScenario({
+        kind: "cart-collision",
+        massXKg: 2,
+        massYKg: 2,
+        initialXMs: -2,
+        initialYMs: 2,
+        finalYMs: 0,
+      }),
+    ).toThrow(/must approach/i);
+
+    // 4. TRB-R2-MED-01: Retry with 3 blueprint issues does NOT overwrite Attempt 0 with 1 blueprint issue + writeGenerationArtifacts persists blueprintIssues
+    const thermalAdapter = getDomainAdapter("thermal");
+    const calSpec = thermalAdapter.sampleScenario!(9, "phase-change-curve");
+    const calSolved = thermalAdapter.solveScenario(calSpec);
+    const calSampledKeys = new Set(Object.keys(calSpec));
+    const calKey =
+      Object.entries(calSolved.quantities).find(
+        ([k, v]) =>
+          !calSampledKeys.has(k) &&
+          typeof v === "number" &&
+          Number.isFinite(v) &&
+          v !== 0,
+      )?.[0] ?? Object.keys(calSolved.quantities)[0]!;
+
+    let step2Call = 0;
+    const retryWorseningClient: LiveInferenceClient = {
+      backend: "ollama",
+      model: "retry-tiebreak-mock",
+      async chat(
+        messages: readonly ChatMessage[],
+      ): Promise<ChatCompletionResult> {
+        const last = messages[messages.length - 1]!;
+        if (last.role === "user") {
+          return {
+            text: JSON.stringify({
+              action: "solve_and_render_scenario",
+              domain: "thermal",
+              scenarioSpec: { ...calSpec, kind: "phase-change-curve" },
+              hiddenQuantities: [calKey],
+              questionPlan: { targetSummary: `Find ${calKey}` },
+            }),
+            latencyMs: 2,
+            model: "retry-tiebreak-mock",
+            backend: "ollama",
+          };
+        }
+        step2Call += 1;
+        const receipt = JSON.parse(last.content) as {
+          formattedQuantities3sf: Record<string, string>;
+        };
+        const ans = receipt.formattedQuantities3sf[calKey];
+        if (step2Call === 1) {
+          // Attempt 0: ONLY 1 blueprint issue (missing "Show that..."), clean opening + has qualitative part
+          return {
+            text: JSON.stringify({
+              format: "structured",
+              difficulty: "standard",
+              stem: "Clean attempt zero stem describes a phase-change experiment.",
+              parts: [
+                {
+                  partId: "a",
+                  prompt: `Calculate ${calKey}.`,
+                  marks: 2,
+                  targetMode: "quantitative",
+                  targetQuantityKey: calKey,
+                  expectedAnswer: `${ans} units`,
+                  workingSteps: [`${calKey} = ${ans} units.`],
+                },
+                {
+                  partId: "b",
+                  prompt: "Explain why temperature stays constant during melting.",
+                  marks: 2,
+                  targetMode: "qualitative",
+                  expectedAnswer: "Energy breaks intermolecular bonds.",
+                  workingSteps: ["Energy increases potential energy rather than kinetic energy."],
+                },
+              ],
+              workedSolution: `(a) ${calKey} = ${ans} units. (b) Energy breaks bonds.`,
+              markScheme: [
+                { code: "M1", partId: "a", criterion: "Substitutes values.", marks: 1 },
+                { code: "A1", partId: "a", criterion: `Obtains ${ans} units.`, marks: 1 },
+                { code: "B1", partId: "b", criterion: "Explains bond breaking.", marks: 2 },
+              ],
+              totalMarks: 4,
+            }),
+            latencyMs: 2,
+            model: "retry-tiebreak-mock",
+            backend: "ollama",
+          };
+        }
+        // Attempt 1 (retry): WORSENS to 3 blueprint issues (avoided opening + missing show_that + missing qualitative)
+        return {
+          text: JSON.stringify({
+            format: "structured",
+            difficulty: "standard",
+            stem: "Forbidden boilerplate stem opening here in retry attempt.",
+            parts: [
+              {
+                partId: "a",
+                prompt: `Calculate ${calKey}.`,
+                marks: 4,
+                targetMode: "quantitative",
+                targetQuantityKey: calKey,
+                expectedAnswer: `${ans} units`,
+                workingSteps: [`${calKey} = ${ans} units.`],
+              },
+            ],
+            workedSolution: `${calKey} = ${ans} units.`,
+            markScheme: [
+              { code: "M1", partId: "a", criterion: "Substitutes values.", marks: 2 },
+              { code: "A1", partId: "a", criterion: `Obtains ${ans} units.`, marks: 2 },
+            ],
+            totalMarks: 4,
+          }),
+          latencyMs: 2,
+          model: "retry-tiebreak-mock",
+          backend: "ollama",
+        };
+      },
+    };
+
+    const tieRes = await generateVerifiedQuestion(
+      {
+        syllabus: "ncuk",
+        level: "IFY-S1",
+        format: "structured",
+        maxRetries: 1,
+        coachBlueprint: {
+          syllabus: "ncuk",
+          level: "IFY-S1",
+          targetNodeIds: ["ncuk-ac3-3"],
+          domain: "thermal",
+          conceptId: "specific-heat-latent-heat",
+          format: "structured",
+          totalMarks: 4,
+          rotationMove: "show_that",
+          shortlistedKinds: ["phase-change-curve"],
+          avoidOpeningPhrases: ["forbidden boilerplate stem opening"],
+          requireShowThatPart: true,
+          requireQualitativePart: true,
+          seed: 91,
+        },
+      },
+      retryWorseningClient,
+    );
+
+    expect(tieRes.verified).toBe(false);
+    expect(tieRes.blueprintIssues).toHaveLength(1);
+    expect(tieRes.questionPackage?.stem).toContain("Clean attempt zero stem");
+
+    const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), "sp-r2-art-"));
+    const saved = writeGenerationArtifacts(tieRes, tmpOut);
+    const persistedJson = JSON.parse(fs.readFileSync(saved.jsonPath, "utf8")) as {
+      blueprintIssues?: string[];
+    };
+    expect(persistedJson.blueprintIssues).toEqual(tieRes.blueprintIssues);
+    fs.rmSync(tmpOut, { recursive: true, force: true });
   });
 });

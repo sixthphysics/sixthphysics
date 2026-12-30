@@ -95,14 +95,17 @@ function rankEvaluation(
   blueprintIssueCount = 0,
 ): number {
   const fullyVerified = ev.endToEndVerified && blueprintIssueCount === 0;
-  return (
-    (fullyVerified ? 32 : 0) +
-    (ev.endToEndVerified ? 16 : 0) +
-    (blueprintIssueCount === 0 ? 8 : 0) +
-    (ev.step2AuthorGatePass ? 4 : 0) +
-    (ev.syllabusAligned ? 2 : 0) +
-    (ev.step2JsonValid ? 1 : 0)
-  );
+  const flagScore =
+    (fullyVerified ? 1024 : 0) +
+    (ev.endToEndVerified ? 512 : 0) +
+    (blueprintIssueCount === 0 ? 256 : 0) +
+    (ev.step2AuthorGatePass ? 128 : 0) +
+    (ev.syllabusAligned ? 64 : 0) +
+    (ev.step2JsonValid ? 32 : 0);
+  const issuePenalty =
+    Math.min(7, blueprintIssueCount) * 4 +
+    Math.min(3, ev.gateIssues.length + ev.syllabusIssues.length);
+  return flagScore + Math.max(0, 31 - issuePenalty);
 }
 
 function parseStep2PackageFields(rawStep2: string): {
@@ -583,7 +586,7 @@ export async function generateVerifiedQuestion(
 
     if (
       !bestEval ||
-      rankEvaluation(ev, step2BlueprintIssues.length) >=
+      rankEvaluation(ev, step2BlueprintIssues.length) >
         rankEvaluation(bestEval, bestBlueprintIssues.length)
     ) {
       bestEval = ev;
@@ -941,6 +944,9 @@ export function writeGenerationArtifacts(
     slice: result.slice,
     questionPackage: result.questionPackage ?? null,
     evaluation: result.evaluation,
+    ...(result.blueprintIssues && result.blueprintIssues.length > 0
+      ? { blueprintIssues: result.blueprintIssues }
+      : {}),
     stats: result.stats,
   };
   fs.writeFileSync(
