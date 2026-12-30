@@ -2385,4 +2385,273 @@ describe("Phase 2 Track B Round-2 Falsification Suite — Cross-Layer Satisfiabi
     expect(persistedJson.blueprintIssues).toEqual(tieRes.blueprintIssues);
     fs.rmSync(tmpOut, { recursive: true, force: true });
   });
+
+  it("enforces Round-3 LaTeX/kinetic-theory regex guards, concept targetNodeIds inference, QQT underflow check, and AP1 CED codes", () => {
+    const schemas = getDomainToolSchemas();
+
+    // 1. TRB-R3-HIGH-01: Valid AP2 & Edexcel IAL kinetic theory lowercase v_rms / "r.m.s. value of the molecular speed" MUST pass!
+    for (const ktCase of [
+      {
+        syllabus: "ap2" as const,
+        level: "AP2",
+        topicId: "ap2-u9-thermodynamics-experimental",
+        subtopicId: "ap2-9-thermodynamics",
+        stem: "A monatomic ideal gas of molar mass M is at temperature T = 300 K. Determine the root-mean-square speed v_rms of the gas molecules.",
+        workedSolution:
+          "Using K_avg = (3/2) k_B T = (1/2) m v_rms^2, we obtain $v_{\\text{rms}} = \\sqrt{3 k_B T / m} = 480\\text{ m/s}$.",
+      },
+      {
+        syllabus: "ap2" as const,
+        level: "AP2",
+        topicId: "ap2-u9-thermodynamics-experimental",
+        subtopicId: "ap2-9-thermodynamics",
+        stem: "Determine the r.m.s. value of the molecular speed of argon gas at 300 K.",
+        workedSolution: "$v_{rms} = 433\\text{ m/s}$.",
+      },
+      {
+        syllabus: "edexcel-ial" as const,
+        level: "IA2",
+        topicId: "ial-wph15-thermo-radiation-oscillations-cosmology",
+        subtopicId: "ial-u5-thermal-kinetic-theory",
+        stem: "Calculate the r.m.s. value of the molecular speed in helium at 290 K.",
+        workedSolution: "$v_{rms} = \\sqrt{3kT/m} = 1345\\text{ m s}^{-1}$.",
+      },
+    ]) {
+      const res = checkSyllabusAlignment({
+        id: `test-kt-vrms-${ktCase.syllabus}`,
+        syllabi: [
+          {
+            syllabus: ktCase.syllabus,
+            level: ktCase.level,
+            topicId: ktCase.topicId,
+            subtopicId: ktCase.subtopicId,
+          },
+        ],
+        conceptId: "ideal-gas-kinetic-theory",
+        domain: "thermal",
+        format: "structured",
+        totalMarks: 4,
+        scenarioSpec: { kind: "kinetic-theory" },
+        stem: ktCase.stem,
+        workedSolution: ktCase.workedSolution,
+      });
+      expect(res.aligned).toBe(true);
+    }
+
+    // Braced LaTeX uppercase V_{rms} / I_{rms} / V_{\text{rms}} / V_{\mathrm{rms}} MUST be rejected on edexcel-ial & ap2!
+    for (const acTex of [
+      "$V_{rms} = V_0 / \\sqrt{2} = 230\\text{ V}$",
+      "$V_{\\text{rms}} = V_0 / \\sqrt{2} = 120\\text{ V}$",
+      "$V_{\\mathrm{rms}} = 120\\text{ V}$",
+      "$I_{rms} = 2.0\\text{ A}$",
+      "$I_{\\text{rms}} = 1.5\\text{ A}$",
+      "Calculate V_{rms} for the circuit.",
+    ]) {
+      const ialAc = checkSyllabusAlignment({
+        id: "test-ial-ac-braced",
+        syllabi: [
+          {
+            syllabus: "edexcel-ial",
+            level: "IA2",
+            topicId: "ial-wph14-further-mechanics-fields-particles",
+            subtopicId: "ial-u4-further-mechanics-fields",
+          },
+        ],
+        conceptId: "electromagnetic-induction-faraday-lenz",
+        domain: "em-induction",
+        format: "structured",
+        totalMarks: 4,
+        scenarioSpec: { kind: "motional-emf-rails" },
+        workedSolution: acTex,
+      });
+      expect(ialAc.aligned).toBe(false);
+
+      const ap2Ac = checkSyllabusAlignment({
+        id: "test-ap2-ac-braced",
+        syllabi: [
+          {
+            syllabus: "ap2",
+            level: "AP2",
+            topicId: "ap2-u12-u13-u14-magnetism-optics-waves",
+            subtopicId: "ap2-12-magnetism-and-em-induction",
+          },
+        ],
+        conceptId: "electromagnetic-induction-faraday-lenz",
+        domain: "em-induction",
+        format: "structured",
+        totalMarks: 4,
+        scenarioSpec: { kind: "motional-emf-rails" },
+        workedSolution: acTex,
+      });
+      expect(ap2Ac.aligned).toBe(false);
+    }
+
+    // 2. TRB-R3-HIGH-02: AP2 LaTeX RC e^{-\frac{t}{RC}} & e^{-t/\tau}, AP2 Malus \cos^{2}, CAIE/NCUK LaTeX/inline/reverse Kelvin, and IB "10 k" non-thermal
+    for (const rcTex of [
+      "Using $V(t) = V_0 e^{-\\frac{t}{RC}}$, after 2.0 s the voltage is 7.28 V.",
+      "$q(t) = Q_0 (1 - e^{-t/\\tau}) = 0.63 Q_0$.",
+    ]) {
+      const ap2Rc = checkSyllabusAlignment({
+        id: "test-ap2-rc-latex",
+        syllabi: [
+          {
+            syllabus: "ap2",
+            level: "AP2",
+            topicId: "ap2-u10-u11-electrostatics-circuits",
+            subtopicId: "ap2-11-dc-and-rc-circuits",
+          },
+        ],
+        conceptId: "capacitor-rc-decay",
+        domain: "circuits",
+        format: "structured",
+        totalMarks: 4,
+        scenarioSpec: { kind: "dc-series-parallel" },
+        workedSolution: rcTex,
+      });
+      expect(ap2Rc.aligned).toBe(false);
+    }
+
+    const ap2MalusBrace = checkSyllabusAlignment({
+      id: "test-ap2-malus-brace",
+      syllabi: [
+        {
+          syllabus: "ap2",
+          level: "AP2",
+          topicId: "ap2-u12-u13-u14-magnetism-optics-waves",
+          subtopicId: "ap2-14-waves-sound-physical-optics",
+        },
+      ],
+      conceptId: "progressive-waves-polarization",
+      domain: "waves",
+      format: "mcq",
+      totalMarks: 1,
+      scenarioSpec: { kind: "progressive-wave" },
+      workedSolution: "$I = I_0 \\cos^{2}(30^\\circ) = 0.75 I_0$.",
+    });
+    expect(ap2MalusBrace.aligned).toBe(false);
+
+    for (const badCaieKelvin of [
+      {
+        stem: "An ideal gas is at $25^\\circ\\text{C}$.",
+        ws: "$T = 25^\\circ\\text{C} + 273 = 298\\text{ K}$.",
+      },
+      {
+        stem: "An ideal gas is warmed.",
+        ws: "$T_{\\text{initial}} = 25 + 273 = 298\\text{ K}$.",
+      },
+      {
+        stem: "An ideal gas occupies 0.050 m^3.",
+        ws: "p = nRT / V = 2.0 * 8.31 * (25 + 273) / 0.050 = 9.91e4 Pa.",
+      },
+      {
+        stem: "An ideal gas is cooled to 300 K.",
+        ws: "θ = 300 - 273 = 27 °C.",
+      },
+    ]) {
+      const caieKelv = checkSyllabusAlignment({
+        id: "test-caie-kelvin-latex",
+        syllabi: [
+          {
+            syllabus: "caie",
+            level: "A2",
+            topicId: "caie-a2-circular-grav-thermal-oscillations",
+            subtopicId: "caie-t14-t15-t16-thermal-gases-thermodynamics",
+          },
+        ],
+        conceptId: "ideal-gas-kinetic-theory",
+        domain: "thermal",
+        format: "structured",
+        totalMarks: 4,
+        scenarioSpec: { kind: "kinetic-theory" },
+        stem: badCaieKelvin.stem,
+        workedSolution: badCaieKelvin.ws,
+      });
+      expect(caieKelv.aligned).toBe(false);
+      expect(caieKelv.issues.some((i) => i.code === "kelvin-convention-mismatch")).toBe(
+        true,
+      );
+    }
+
+    const ibLowerKSpringOk = checkSyllabusAlignment({
+      id: "test-ib-spring-10k",
+      syllabi: [
+        {
+          syllabus: "ib",
+          level: "SL",
+          topicId: "ib-theme-a",
+          subtopicId: "ib-a2-forces-momentum",
+        },
+      ],
+      conceptId: "newtonian-dynamics-friction",
+      domain: "mechanics",
+      format: "mcq",
+      totalMarks: 1,
+      scenarioSpec: { kind: "incline-friction" },
+      stem: "A spring of constant 10 k pulls a block.",
+      workedSolution: "F = 100 + 273.2 = 373.2 N.",
+    });
+    expect(ibLowerKSpringOk.aligned).toBe(true);
+
+    // 3. TRB-R3-MED-01: normalizeCoachQuestionBlueprint with excluded or multi-concept conceptId in targetNodeIds
+    expect(() =>
+      normalizeCoachQuestionBlueprint(
+        {
+          syllabus: "ap1",
+          targetNodeIds: ["ideal-gas-pv-cycles"],
+          format: "structured",
+        },
+        schemas,
+      ),
+    ).toThrow(/matched any covered subtopic or concept/i);
+
+    expect(() =>
+      normalizeCoachQuestionBlueprint(
+        {
+          syllabus: "ncuk",
+          level: "IFY-S1",
+          targetNodeIds: ["compton-scattering-heisenberg-uncertainty"],
+          format: "structured",
+        },
+        schemas,
+      ),
+    ).toThrow(/matched any covered subtopic or concept/i);
+
+    const ap2ComptonBp = normalizeCoachQuestionBlueprint(
+      {
+        syllabus: "ap2",
+        targetNodeIds: ["compton-scattering-heisenberg-uncertainty"],
+        format: "structured",
+      },
+      schemas,
+    );
+    expect(ap2ComptonBp.conceptId).toBe(
+      "compton-scattering-heisenberg-uncertainty",
+    );
+    expect(ap2ComptonBp.domain).toBe("quantum-nuclear");
+    expect(ap2ComptonBp.shortlistedKinds).toContain("matter-waves");
+
+    // 4. TRB-R3-LOW-01 & TRB-R3-LOW-02: QQT underflow rejected + AP1 CED codes & equation sheet accuracy
+    const graphsAdapter = getDomainAdapter("graphs")!;
+    const underflowValid = graphsAdapter.validateScenario({
+      kind: "ap-eda-qqt-linearization",
+      transformedXLabel: "x",
+      transformedYLabel: "y",
+      transformedXValues: [1, 2, 3, 4, 5],
+      transformedYValues: [2, 4, 6, 8, 10],
+      qqtScaleFactorX: 1e-100,
+      qqtExponentPower: 5,
+      qqtBaselineOutput: 1,
+    });
+    expect(underflowValid.valid).toBe(false);
+
+    const u2Sub = getSubtopicById("ap1-2-forces-circular-gravitation")!;
+    const u56Sub = getSubtopicById("ap1-5-6-torque-rotational-dynamics")!;
+    expect(u2Sub.code).toBe("2.1–2.9");
+    expect(u56Sub.code).toBe("5.1–6.6");
+    const printedCircEq = u2Sub.equations.find(
+      (e) => e.id === "ap1-eq-circular-gravitation",
+    )!;
+    expect(printedCircEq.inDataBooklet).toBe(true);
+    expect(printedCircEq.plainText).not.toContain("ω^2 r");
+  });
 });

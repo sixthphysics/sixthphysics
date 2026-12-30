@@ -876,12 +876,12 @@ export function normalizeCoachQuestionBlueprint(
     }
   }
 
-  const hasKnownConceptTarget = rawTargets.some((q) =>
-    Boolean(getCrosswalkEntry(q.trim())),
-  );
-  if (resolvedSubtopics.length === 0 && !hasKnownConceptTarget) {
+  const explicitConceptTargets = rawTargets
+    .map((q) => q.trim())
+    .filter((q) => Boolean(getCrosswalkEntry(q)));
+  if (resolvedSubtopics.length === 0) {
     throw new Error(
-      `None of targetNodeIds [${rawTargets.join(", ")}] matched any subtopic or concept in syllabus="${syllabus}" at level="${level}"`,
+      `None of targetNodeIds [${rawTargets.join(", ")}] matched any covered subtopic or concept in syllabus="${syllabus}" at level="${level}"`,
     );
   }
   if (
@@ -901,6 +901,19 @@ export function normalizeCoachQuestionBlueprint(
 
   const callerLockedDomain = input.domain !== undefined;
   let conceptId = input.conceptId?.trim() ?? "";
+  if (!conceptId && explicitConceptTargets.length > 0) {
+    const coveredConceptTarget = explicitConceptTargets.find((cid) =>
+      resolvedSubtopics.some((sub) =>
+        (sub.canonicalConcepts as readonly string[]).includes(cid),
+      ),
+    );
+    if (!coveredConceptTarget) {
+      throw new Error(
+        `Target concept(s) [${explicitConceptTargets.join(", ")}] are excluded or not covered in syllabus="${syllabus}" at level="${level}"`,
+      );
+    }
+    conceptId = coveredConceptTarget;
+  }
   let domain = input.domain;
 
   if (!conceptId || !domain) {

@@ -168,7 +168,7 @@ export const AP_PHYSICS_1_TOPICS: SyllabusTopicSpec[] = [
     subtopics: [
       {
         id: 'ap1-2-forces-circular-gravitation',
-        code: '2.1–2.10',
+        code: '2.1–2.9',
         title: 'Free-Body Diagrams, Friction, Springs, Circular Motion and Universal Gravitation',
         syllabus: 'ap1',
         level: 'AP1',
@@ -192,10 +192,19 @@ export const AP_PHYSICS_1_TOPICS: SyllabusTopicSpec[] = [
           {
             id: 'ap1-eq-circular-gravitation',
             label: 'Centripetal acceleration and universal gravitational force',
-            latex: 'a_c = \\frac{v^2}{r} = \\omega^2 r, \\quad |\\vec{F}_g| = G\\frac{m_1 m_2}{r^2}',
-            plainText: 'a_c = v^2 / r = ω^2 r; |F_g| = G m_1 m_2 / r^2',
+            latex: 'a_c = \\frac{v^2}{r}, \\quad |\\vec{F}_g| = G\\frac{m_1 m_2}{r^2}',
+            plainText: 'a_c = v^2 / r; |F_g| = G m_1 m_2 / r^2',
             siUnitsSummary: 'a_c in m/s^2, r in m, F_g in N',
             inDataBooklet: true,
+            level: 'AP1',
+          },
+          {
+            id: 'ap1-eq-circular-omega-derived',
+            label: 'Angular-speed centripetal acceleration (derived from v = rω)',
+            latex: 'a_c = \\omega^2 r',
+            plainText: 'a_c = ω^2 r',
+            siUnitsSummary: 'a_c in m/s^2, ω in rad/s, r in m',
+            inDataBooklet: false,
             level: 'AP1',
           },
         ],
@@ -292,7 +301,7 @@ export const AP_PHYSICS_1_TOPICS: SyllabusTopicSpec[] = [
     subtopics: [
       {
         id: 'ap1-5-6-torque-rotational-dynamics',
-        code: '5.1–6.5',
+        code: '5.1–6.6',
         title: 'Torque, Rotational Equilibrium, Rolling Motion and Angular Momentum',
         syllabus: 'ap1',
         level: 'AP1',

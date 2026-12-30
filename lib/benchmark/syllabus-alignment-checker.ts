@@ -1652,12 +1652,18 @@ export function checkSyllabusAlignment(
     }
   }
 
+  const acRmsElectricalSymbolCsRe =
+    /\b(?:[VI]|\\varepsilon|ε)\s*_\s*(?:\{\s*(?:\\(?:text|mathrm|rm)\s*\{\s*)?r\.?m\.?s\.?(?:\s*\})?\s*\}|r\.?m\.?s\.?(?![A-Za-z0-9_]))|\b[VI]r\.?m\.?s\.?(?![A-Za-z0-9_])|\b\d+(?:\.\d+)?\s*(?:\\(?:text|mathrm|rm)\s*\{\s*)?[VA](?:\s*\})?\s+r\.?m\.?s\.?(?![A-Za-z0-9_])/;
+  const acRmsOrTransformerProseCiRe =
+    /\btransformers?\b|\bturns\s+ratio\b|\b(?:step[- ]up|step[- ]down)\s+coil\b|\b(?:root[- ]mean[- ]square|r\.?m\.?s\.?)\s+(?:voltage|current|p\.?d\.?|potential\s+difference|e\.?m\.?f\.?|power|a\.?c\.?|alternating\s+(?:voltage|current|supply)|mains|supply)\b|\ba\.?c\.?\s+(?:root[- ]mean[- ]square|r\.?m\.?s\.?)\b/i;
+  const hasExcludedAcRmsOrTransformer =
+    acRmsElectricalSymbolCsRe.test(fullText) ||
+    acRmsOrTransformerProseCiRe.test(fullText);
+
   if (checkedSyllabiSet.has("edexcel-ial")) {
     if (
       specKind === "transformer" ||
-      /\btransformers?\b|\bturns\s+ratio\b|\b[VI]_?(?:\{\s*(?:\\text\{\s*)?rms(?:\s*\})?\s*\}|rms)\b|\b(?:root[- ]mean[- ]square|r\.?m\.?s\.?)\s+(?:voltage|current|p\.?d\.?|e\.?m\.?f\.?|supply|value)\b|\b\d+(?:\.\d+)?\s*(?:V|A)\s+r\.?m\.?s\.?\b/i.test(
-        fullText,
-      )
+      hasExcludedAcRmsOrTransformer
     ) {
       issues.push({
         code: "concept-excluded-from-syllabus",
@@ -1753,9 +1759,7 @@ export function checkSyllabusAlignment(
     }
     if (
       specKind === "transformer" ||
-      /\btransformers?\b|\bturns\s+ratio\b|\b[VI]_?(?:\{\s*(?:\\text\{\s*)?rms(?:\s*\})?\s*\}|rms)\b|\b(?:root[- ]mean[- ]square|r\.?m\.?s\.?)\s+(?:voltage|current|p\.?d\.?|e\.?m\.?f\.?|supply|value)\b|\b\d+(?:\.\d+)?\s*(?:V|A)\s+r\.?m\.?s\.?\b/i.test(
-        fullText,
-      )
+      hasExcludedAcRmsOrTransformer
     ) {
       issues.push({
         code: "concept-excluded-from-syllabus",
@@ -1765,7 +1769,9 @@ export function checkSyllabusAlignment(
       });
     }
     if (
-      /\bmalus'?s?\s+law\b|\bI_?0\s*\\?cos(?:\s*\^\s*2|²)/i.test(fullText)
+      /\bmalus'?s?\s+law\b|\bI(?:_?(?:\{\s*(?:0|\\?(?:max|mathrm\{max\}|text\{max\}))\s*\}|0|max))?\s*\\?cos\s*(?:\^\s*(?:\{\s*2\s*\}|2)|²)/i.test(
+        fullText,
+      )
     ) {
       issues.push({
         code: "concept-excluded-from-syllabus",
@@ -1774,13 +1780,23 @@ export function checkSyllabusAlignment(
           "Quantitative Malus's law (I = I_0 cos^2 θ) is excluded from AP Physics 2 CED 14.3 (qualitative polarization only)",
       });
     }
+    const normalizedAp2Text = fullText.replace(/[\u2212\u2013]/g, "-");
+    const ap2RcDenomSrc = String.raw`(?:\(\s*)?(?:R(?:_?(?:\{(?:[^{}]|\{[^{}]*\})*\}|[A-Za-z0-9]+))?\s*C(?:_?(?:\{(?:[^{}]|\{[^{}]*\})*\}|[A-Za-z0-9]+))?)(?:\s*\))?`;
+    const ap2RcTauDenomSrc = String.raw`(?:\(\s*)?(?:\\tau\b|τ)(?:\s*\))?`;
+    const ap2ExpRcRe = new RegExp(
+      String.raw`(?:\be\s*\^\s*[\(\{]\s*-\s*(?:\\(?:d|t)?frac\s*\{\s*t\s*\}\s*\{\s*${ap2RcDenomSrc}\s*\}|t\s*\/\s*${ap2RcDenomSrc})|\\?\bexp\s*[\(\{]\s*-\s*(?:\\(?:d|t)?frac\s*\{\s*t\s*\}\s*\{\s*${ap2RcDenomSrc}\s*\}|t\s*\/\s*${ap2RcDenomSrc}))`,
+      "i",
+    );
+    const ap2ExpTauRe = new RegExp(
+      String.raw`(?:\be\s*\^\s*[\(\{]\s*-\s*(?:\\(?:d|t)?frac\s*\{\s*t\s*\}\s*\{\s*${ap2RcTauDenomSrc}\s*\}|t\s*\/\s*${ap2RcTauDenomSrc})|\\?\bexp\s*[\(\{]\s*-\s*(?:\\(?:d|t)?frac\s*\{\s*t\s*\}\s*\{\s*${ap2RcTauDenomSrc}\s*\}|t\s*\/\s*${ap2RcTauDenomSrc}))`,
+      "i",
+    );
     if (
       specKind === "rc-transient" ||
       specKind === "switched-rc-multistage" ||
       specKind === "rc-ln-linearization" ||
-      /(?:e\s*\^\s*[\(\{]\s*-\s*t\s*\/\s*\(?\s*R\s*C|\bexp\s*\(\s*-\s*t\s*\/\s*\(?\s*R\s*C)/i.test(
-        fullText.replace(/[\u2212\u2013]/g, "-"),
-      )
+      ap2ExpRcRe.test(normalizedAp2Text) ||
+      (input.domain !== "quantum-nuclear" && ap2ExpTauRe.test(normalizedAp2Text))
     ) {
       issues.push({
         code: "concept-excluded-from-syllabus",
@@ -1875,45 +1891,66 @@ export function checkSyllabusAlignment(
 
   // 6. Kelvin Offset Convention Check (`+ 273.2` NCUK-only vs `+ 273.15` CAIE / `+ 273` IB & AP)
   const normalizedFull = fullText.replace(/[\u2212\u2013]/g, "-");
+  const kelvinSubscriptSrc = String.raw`(?:_?(?:\{(?:[^{}]|\{[^{}]*\})+\}|[A-Za-z0-9]+))?`;
+  const celsiusUnitSrc = String.raw`(?:°\s*C|\^\s*\{\s*\\circ\s*\}\s*(?:\\(?:text|mathrm|rm)\s*\{\s*C\s*\}|C)\b|\^\s*\\circ\s*(?:\\(?:text|mathrm|rm)\s*\{\s*C\s*\}|C(?![A-Za-z]))|\bdeg(?:rees?)?\s*C\b)`;
+  const kelvinUnitCsSrc = String.raw`(?:\\(?:text|mathrm|rm)\s*\{\s*K\s*\}|K\b)`;
   const hasThermalKelvinContext =
-    /\b(?:kelvin|celsius|temperature|ideal\s+gas|charles|boyle|gay[- ]lussac|thermodynamic|calorimetr|internal\s+energy|specific\s+heat|latent\s+heat)/i.test(
+    /\b(?:kelvin|celsius|centigrade|temperature|ideal\s+gas|charles|boyle|gay[- ]lussac|pressure\s+law|thermodynamic|calorimetr|internal\s+energy|specific\s+heat|latent\s+heat)/i.test(
       normalizedFull,
     ) ||
-    /(?:°\s*C|\bdeg\s*C|\d+(?:\.\d+)?\s*K\b|\bT(?:_?\{?[A-Za-z0-9]+\}?)?\s*(?:\/\s*K|\(\s*K\s*\))\s*=)/i.test(
-      normalizedFull,
-    );
+    new RegExp(
+      String.raw`(?:${celsiusUnitSrc}|\b\d+(?:\.\d+)?\s*${kelvinUnitCsSrc}|\bT${kelvinSubscriptSrc}\s*(?:\/\s*${kelvinUnitCsSrc}|\(\s*K\s*\))\s*=)`,
+    ).test(normalizedFull);
   const usesExplicitOffset2732 =
     hasThermalKelvinContext &&
     (/[+−-]\s*273\.2(?!\d)/.test(normalizedFull) ||
       /\b273\.2\s*\+/.test(normalizedFull));
-  const tempVarPrefix =
-    "\\b(?:T(?:_?\\{?[A-Za-z0-9]+\\}?|\\s*\\/\\s*K|\\s*\\(\\s*K\\s*\\))?|temperature)";
-  const celsiusOperand =
-    "(?:θ|\\\\theta|T(?:_?\\{?[A-Za-z0-9]+\\}?|\\s*\\/\\s*°\\s*C)?|\\d+(?:\\.\\d+)?(?:\\s*°\\s*C)?)";
+
+  const matchesExplicitKelvinOffset = (offsetSrc: string): boolean => {
+    if (
+      new RegExp(
+        String.raw`\bT\s*(?:\/\s*${kelvinUnitCsSrc}|\(\s*K\s*\))\s*=\s*(?:θ|\\theta|T(?:\s*\/\s*${celsiusUnitSrc})?)\s*\+\s*${offsetSrc}`,
+      ).test(normalizedFull)
+    ) {
+      return true;
+    }
+    if (!hasThermalKelvinContext) {
+      return false;
+    }
+    const tempLhsC2K = String.raw`(?:\bT${kelvinSubscriptSrc}(?:\s*(?:\/\s*${kelvinUnitCsSrc}|\(\s*K\s*\)))?|\b[Tt]emperature\b)`;
+    const celsiusOperand = String.raw`(?:(?:θ|\\theta)${kelvinSubscriptSrc}|T${kelvinSubscriptSrc}(?:\s*\/\s*${celsiusUnitSrc})?|-?\d+(?:\.\d+)?(?:\s*${celsiusUnitSrc})?)`;
+    if (
+      new RegExp(
+        String.raw`${tempLhsC2K}\s*=\s*(?:${celsiusOperand}\s*\+\s*${offsetSrc}|${offsetSrc}\s*\+\s*${celsiusOperand})`,
+      ).test(normalizedFull)
+    ) {
+      return true;
+    }
+    if (
+      new RegExp(
+        String.raw`-?\d+(?:\.\d+)?\s*${celsiusUnitSrc}\s*\+\s*${offsetSrc}|\b${offsetSrc}\s*\+\s*-?\d+(?:\.\d+)?\s*${celsiusUnitSrc}`,
+      ).test(normalizedFull)
+    ) {
+      return true;
+    }
+    if (
+      new RegExp(
+        String.raw`\(\s*(?:-?\d+(?:\.\d+)?(?:\s*${celsiusUnitSrc})?|(?:θ|\\theta)${kelvinSubscriptSrc})\s*\+\s*${offsetSrc}\s*\)|\(\s*${offsetSrc}\s*\+\s*(?:-?\d+(?:\.\d+)?(?:\s*${celsiusUnitSrc})?|(?:θ|\\theta)${kelvinSubscriptSrc})\s*\)`,
+      ).test(normalizedFull)
+    ) {
+      return true;
+    }
+    const tempLhsK2C = String.raw`(?:(?:θ|\\theta)${kelvinSubscriptSrc}(?:\s*(?:\/\s*${celsiusUnitSrc}|\(\s*${celsiusUnitSrc}\s*\)))?|\bT${kelvinSubscriptSrc}\s*(?:\/\s*${celsiusUnitSrc}|\(\s*${celsiusUnitSrc}\s*\))|\bT_(?:\{\s*(?:\\(?:text|mathrm|rm)\s*\{\s*)?(?:C|c|cel|celsius)(?:\s*\})?\s*\}|(?:C|c)\b)|\b[Tt]emperature\b)`;
+    const kelvinOperand = String.raw`(?:\bT${kelvinSubscriptSrc}|\d+(?:\.\d+)?(?:\s*${kelvinUnitCsSrc})?)`;
+    return new RegExp(
+      String.raw`${tempLhsK2C}\s*=\s*${kelvinOperand}\s*-\s*${offsetSrc}|\b\d+(?:\.\d+)?\s*${kelvinUnitCsSrc}\s*-\s*${offsetSrc}|=\s*\d+(?:\.\d+)?\s*-\s*${offsetSrc}\s*=\s*-?\d+(?:\.\d+)?\s*${celsiusUnitSrc}|\(\s*\d+(?:\.\d+)?\s*-\s*${offsetSrc}\s*\)\s*${celsiusUnitSrc}`,
+    ).test(normalizedFull);
+  };
+
   const usesExplicitIntegerOffset273Formula =
-    (hasThermalKelvinContext &&
-      (new RegExp(
-        `${tempVarPrefix}\\s*=\\s*(?:${celsiusOperand}\\s*\\+\\s*273(?!\\.\\d|\\d)|273(?!\\.\\d|\\d)\\s*\\+\\s*${celsiusOperand})`,
-        "i",
-      ).test(normalizedFull) ||
-        /\d+(?:\.\d+)?\s*°\s*C\s*\+\s*273(?!\.\d|\d)|\b273(?!\.\d|\d)\s*\+\s*\d+(?:\.\d+)?\s*°\s*C/i.test(
-          normalizedFull,
-        ))) ||
-    /\bT\s*(?:\/\s*K|\(\s*K\s*\))\s*=\s*(?:θ|\\theta|T(?:\s*\/\s*°\s*C)?)\s*\+\s*273(?!\.\d|\d)/i.test(
-      normalizedFull,
-    );
+    matchesExplicitKelvinOffset(String.raw`273(?!\.\d|\d)`);
   const usesExplicitOffset27315Formula =
-    (hasThermalKelvinContext &&
-      (new RegExp(
-        `${tempVarPrefix}\\s*=\\s*(?:${celsiusOperand}\\s*\\+\\s*273\\.15(?!\\d)|273\\.15(?!\\d)\\s*\\+\\s*${celsiusOperand})`,
-        "i",
-      ).test(normalizedFull) ||
-        /\d+(?:\.\d+)?\s*°\s*C\s*\+\s*273\.15(?!\d)|\b273\.15(?!\d)\s*\+\s*\d+(?:\.\d+)?\s*°\s*C/i.test(
-          normalizedFull,
-        ))) ||
-    /\bT\s*(?:\/\s*K|\(\s*K\s*\))\s*=\s*(?:θ|\\theta|T(?:\s*\/\s*°\s*C)?)\s*\+\s*273\.15(?!\d)/i.test(
-      normalizedFull,
-    );
+    matchesExplicitKelvinOffset(String.raw`273\.15(?!\d)`);
   const usesExplicitFormulaOffsetNon2732 =
     usesExplicitIntegerOffset273Formula || usesExplicitOffset27315Formula;
 

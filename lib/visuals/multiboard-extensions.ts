@@ -624,7 +624,9 @@ function validateApEdaQqtLinearization(
         !Number.isFinite(extracted) ||
         extracted === 0 ||
         !Number.isFinite(mult) ||
-        !Number.isFinite(scaled)
+        mult === 0 ||
+        !Number.isFinite(scaled) ||
+        scaled === 0
       ) {
         issues.push(
           "Extracted physical constant and QQT scaled output must be finite non-zero numbers",
