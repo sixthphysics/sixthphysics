@@ -96,11 +96,12 @@ describe('SixthPhysics SEO metadata, routes, and structured data', () => {
     );
   });
 
-  it('emits a valid web app manifest with vector and fallback icons', () => {
+  it('emits a valid web app manifest with high-res mascot PNG and fallback ICO icons', () => {
     const result = manifest();
     expect(result.short_name).toBe('SixthPhysics');
     expect(result.start_url).toBe('/');
-    expect(result.icons?.some((icon) => icon.src === '/icon.svg')).toBe(true);
+    expect(result.icons?.some((icon) => icon.src === '/icon-512.png')).toBe(true);
+    expect(result.icons?.some((icon) => icon.src === '/icon-192.png')).toBe(true);
   });
 
   it('builds root schema.org JSON-LD graph linking GitHub, Hugging Face, syllabi, and the zero-auth WebAPI', () => {
