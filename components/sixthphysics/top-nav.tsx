@@ -164,15 +164,15 @@ export function TopNav({
           >
             <span
               aria-hidden="true"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[11px] shadow-[0_3px_0_var(--sp-accent-lip)] transition-transform duration-100 group-hover:-translate-y-px group-active:translate-y-0.5"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105 group-active:scale-95"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/brand/sixthphysics-mark.png"
                 alt=""
-                width={36}
-                height={36}
-                className="h-9 w-9 object-cover"
+                width={40}
+                height={40}
+                className="h-10 w-10 object-contain"
               />
             </span>
             <span className="hidden text-[17px] font-extrabold tracking-tight text-[var(--sp-ink)] min-[480px]:inline">
