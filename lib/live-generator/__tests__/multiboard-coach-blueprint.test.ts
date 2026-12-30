@@ -36,6 +36,7 @@ import {
   planPersonalizedCoachPaperBlueprint,
   resolveLegalDomainAndShortlistForConcept,
   resolvePromptSlice,
+  resolveSyllabusSubtopicsForNodeQuery,
   writeGenerationArtifacts,
 } from "@/lib/live-generator";
 import { filterIndexRows } from "@/lib/sixthphysics-web/client-loader";
@@ -2438,102 +2439,228 @@ describe("Phase 2 Track B Round-2 Falsification Suite — Cross-Layer Satisfiabi
       expect(res.aligned).toBe(true);
     }
 
-    // Braced LaTeX uppercase V_{rms} / I_{rms} / V_{\text{rms}} / V_{\mathrm{rms}} MUST be rejected on edexcel-ial & ap2!
+    // Verify clean baselines are aligned === true BEFORE injecting banned expressions!
+    const ialEmBase = {
+      id: "test-ial-ac-braced",
+      syllabi: [
+        {
+          syllabus: "edexcel-ial" as const,
+          level: "IA2",
+          topicId: "ial-wph14-further-mechanics-fields-particles",
+          subtopicId: "ial-u4-further-mechanics-fields",
+        },
+      ],
+      conceptId: "electromagnetic-induction-faraday-lenz",
+      domain: "em-induction" as const,
+      format: "structured" as const,
+      totalMarks: 4,
+      scenarioSpec: { kind: "motional-emf-rails" },
+    };
+    expect(checkSyllabusAlignment(ialEmBase).aligned).toBe(true);
+
+    const ap2EmBase = {
+      id: "test-ap2-ac-braced",
+      syllabi: [
+        {
+          syllabus: "ap2" as const,
+          level: "AP2",
+          topicId: "ap2-u12-u13-u14-magnetism-optics-waves",
+          subtopicId: "ap2-12-magnetism-induction",
+        },
+      ],
+      conceptId: "electromagnetic-induction-faraday-lenz",
+      domain: "em-induction" as const,
+      format: "structured" as const,
+      totalMarks: 4,
+      scenarioSpec: { kind: "motional-emf-rails" },
+    };
+    expect(checkSyllabusAlignment(ap2EmBase).aligned).toBe(true);
+
+    // Braced & unbraced LaTeX uppercase V_{rms} / I_{rms} / \varepsilon_{\text{rms}} / ε_rms / V_{\rm rms} / 230~\text{V r.m.s.} MUST be rejected on edexcel-ial & ap2 with concept-excluded-from-syllabus!
     for (const acTex of [
       "$V_{rms} = V_0 / \\sqrt{2} = 230\\text{ V}$",
       "$V_{\\text{rms}} = V_0 / \\sqrt{2} = 120\\text{ V}$",
       "$V_{\\mathrm{rms}} = 120\\text{ V}$",
+      "$V_{\\rm rms} = 120\\text{ V}$",
       "$I_{rms} = 2.0\\text{ A}$",
       "$I_{\\text{rms}} = 1.5\\text{ A}$",
+      "$\\varepsilon_{\\text{rms}} = 230\\text{ V}$",
+      "$\\varepsilon_{rms} = 230\\text{ V}$",
+      "$\\varepsilon_rms = 230\\text{ V}$",
+      "Find ε_rms = 230 V.",
+      "Find $ε_{rms} = 230\\text{ V}$.",
+      "The supply provides $230~\\text{V r.m.s.}$",
       "Calculate V_{rms} for the circuit.",
     ]) {
-      const ialAc = checkSyllabusAlignment({
-        id: "test-ial-ac-braced",
-        syllabi: [
-          {
-            syllabus: "edexcel-ial",
-            level: "IA2",
-            topicId: "ial-wph14-further-mechanics-fields-particles",
-            subtopicId: "ial-u4-further-mechanics-fields",
-          },
-        ],
-        conceptId: "electromagnetic-induction-faraday-lenz",
-        domain: "em-induction",
-        format: "structured",
-        totalMarks: 4,
-        scenarioSpec: { kind: "motional-emf-rails" },
-        workedSolution: acTex,
-      });
+      const ialAc = checkSyllabusAlignment({ ...ialEmBase, workedSolution: acTex });
       expect(ialAc.aligned).toBe(false);
+      expect(
+        ialAc.issues.some((i) => i.code === "concept-excluded-from-syllabus"),
+      ).toBe(true);
 
-      const ap2Ac = checkSyllabusAlignment({
-        id: "test-ap2-ac-braced",
-        syllabi: [
-          {
-            syllabus: "ap2",
-            level: "AP2",
-            topicId: "ap2-u12-u13-u14-magnetism-optics-waves",
-            subtopicId: "ap2-12-magnetism-and-em-induction",
-          },
-        ],
-        conceptId: "electromagnetic-induction-faraday-lenz",
-        domain: "em-induction",
-        format: "structured",
-        totalMarks: 4,
-        scenarioSpec: { kind: "motional-emf-rails" },
-        workedSolution: acTex,
-      });
+      const ap2Ac = checkSyllabusAlignment({ ...ap2EmBase, workedSolution: acTex });
       expect(ap2Ac.aligned).toBe(false);
+      expect(
+        ap2Ac.issues.some((i) => i.code === "concept-excluded-from-syllabus"),
+      ).toBe(true);
     }
 
-    // 2. TRB-R3-HIGH-02: AP2 LaTeX RC e^{-\frac{t}{RC}} & e^{-t/\tau}, AP2 Malus \cos^{2}, CAIE/NCUK LaTeX/inline/reverse Kelvin, and IB "10 k" non-thermal
+    // 2. TRB-R3-HIGH-02 & TRB-R4-HIGH-02 & TRB-R4-LOW-01: AP2 LaTeX RC, AP2 Malus, CAIE/NCUK braced/unbraced Kelvin, Total non-false-positive, and IB "10 k" non-thermal
+    const ap2RcBase = {
+      id: "test-ap2-rc-latex",
+      syllabi: [
+        {
+          syllabus: "ap2" as const,
+          level: "AP2",
+          topicId: "ap2-u10-u11-electrostatics-circuits",
+          subtopicId: "ap2-11-dc-and-rc-circuits",
+        },
+      ],
+      conceptId: "capacitor-rc-decay",
+      domain: "em-induction" as const,
+      format: "structured" as const,
+      totalMarks: 4,
+      scenarioSpec: { kind: "capacitor-network" },
+    };
+    expect(checkSyllabusAlignment(ap2RcBase).aligned).toBe(true);
+
     for (const rcTex of [
       "Using $V(t) = V_0 e^{-\\frac{t}{RC}}$, after 2.0 s the voltage is 7.28 V.",
       "$q(t) = Q_0 (1 - e^{-t/\\tau}) = 0.63 Q_0$.",
+      "$V(t) = V_0 \\exp\\left(-\\frac{t}{RC}\\right)$.",
+      "$V(t) = V_0 e^{\\frac{-t}{RC}}$.",
+      "$q(t) = Q_0 e^{\\frac{-t}{\\tau}}$.",
+      "$V(t) = V_0e^{-t/RC}$.",
+      "$V(t) = V_0 \\mathrm{e}^{-t/RC}$.",
     ]) {
-      const ap2Rc = checkSyllabusAlignment({
-        id: "test-ap2-rc-latex",
-        syllabi: [
-          {
-            syllabus: "ap2",
-            level: "AP2",
-            topicId: "ap2-u10-u11-electrostatics-circuits",
-            subtopicId: "ap2-11-dc-and-rc-circuits",
-          },
-        ],
-        conceptId: "capacitor-rc-decay",
-        domain: "circuits",
-        format: "structured",
-        totalMarks: 4,
-        scenarioSpec: { kind: "dc-series-parallel" },
-        workedSolution: rcTex,
-      });
+      const ap2Rc = checkSyllabusAlignment({ ...ap2RcBase, workedSolution: rcTex });
       expect(ap2Rc.aligned).toBe(false);
+      expect(
+        ap2Rc.issues.some((i) => i.code === "concept-excluded-from-syllabus"),
+      ).toBe(true);
     }
 
-    const ap2MalusBrace = checkSyllabusAlignment({
-      id: "test-ap2-malus-brace",
+    // AP2 Unit 15 nuclear decay N(t) = N_0 e^{-\lambda t} / e^{-t/\tau} in quantum-nuclear stays aligned!
+    const ap2NucOk = checkSyllabusAlignment({
+      id: "test-ap2-nuclear-exp-ok",
       syllabi: [
         {
           syllabus: "ap2",
+          level: "AP2",
+          topicId: "ap2-u15-modern-physics",
+          subtopicId: "ap2-15-quantum-atomic-nuclear",
+        },
+      ],
+      conceptId: "radioactive-decay-half-life",
+      domain: "quantum-nuclear",
+      format: "structured",
+      totalMarks: 4,
+      scenarioSpec: { kind: "radioactive-decay" },
+      workedSolution: "$N(t) = N_0 e^{-\\lambda t} = N_0 e^{-t/\\tau}$.",
+    });
+    expect(ap2NucOk.aligned).toBe(true);
+
+    const ap2WaveBase = {
+      id: "test-ap2-malus-brace",
+      syllabi: [
+        {
+          syllabus: "ap2" as const,
           level: "AP2",
           topicId: "ap2-u12-u13-u14-magnetism-optics-waves",
           subtopicId: "ap2-14-waves-sound-physical-optics",
         },
       ],
       conceptId: "progressive-waves-polarization",
-      domain: "waves",
-      format: "mcq",
+      domain: "waves" as const,
+      format: "mcq" as const,
       totalMarks: 1,
       scenarioSpec: { kind: "progressive-wave" },
-      workedSolution: "$I = I_0 \\cos^{2}(30^\\circ) = 0.75 I_0$.",
-    });
-    expect(ap2MalusBrace.aligned).toBe(false);
+    };
+    expect(checkSyllabusAlignment(ap2WaveBase).aligned).toBe(true);
 
-    for (const badCaieKelvin of [
+    for (const malusTex of [
+      "$I = I_0 \\cos^{2}(30^\\circ) = 0.75 I_0$.",
+      "$I_2 = I_1 \\cos^{2}(45^\\circ) = 0.50 I_1$.",
+      "$I = I_0 (\\cos 30^\\circ)^2 = 0.75 I_0$.",
+    ]) {
+      const ap2Malus = checkSyllabusAlignment({
+        ...ap2WaveBase,
+        workedSolution: malusTex,
+      });
+      expect(ap2Malus.aligned).toBe(false);
+      expect(
+        ap2Malus.issues.some((i) => i.code === "concept-excluded-from-syllabus"),
+      ).toBe(true);
+    }
+
+    const caieThermalBase = {
+      id: "test-caie-kelvin-latex",
+      syllabi: [
+        {
+          syllabus: "caie" as const,
+          level: "A2",
+          topicId: "caie-a2-circular-grav-thermal-oscillations",
+          subtopicId: "caie-t14-t15-t16-thermal-gases-thermodynamics",
+        },
+      ],
+      conceptId: "ideal-gas-kinetic-theory",
+      domain: "thermal" as const,
+      format: "structured" as const,
+      totalMarks: 4,
+      scenarioSpec: { kind: "kinetic-theory" },
+    };
+    expect(checkSyllabusAlignment(caieThermalBase).aligned).toBe(true);
+
+    const ncukThermalBase = {
+      id: "test-ncuk-kelvin-latex",
+      syllabi: [
+        {
+          syllabus: "ncuk" as const,
+          level: "IFY-S1",
+          topicId: "ncuk-ac3",
+          subtopicId: "ncuk-ac3-4",
+        },
+      ],
+      conceptId: "ideal-gas-kinetic-theory",
+      domain: "thermal" as const,
+      format: "structured" as const,
+      totalMarks: 4,
+      scenarioSpec: { kind: "kinetic-theory" },
+    };
+    expect(checkSyllabusAlignment(ncukThermalBase).aligned).toBe(true);
+
+    for (const badKelvin of [
       {
         stem: "An ideal gas is at $25^\\circ\\text{C}$.",
         ws: "$T = 25^\\circ\\text{C} + 273 = 298\\text{ K}$.",
+      },
+      {
+        stem: "An ideal gas is at $25^{\\circ}\\text{C}$.",
+        ws: "$T = 25^{\\circ}\\text{C} + 273 = 298\\text{ K}$.",
+      },
+      {
+        stem: "An ideal gas is at $25^{\\circ}\\mathrm{C}$.",
+        ws: "$T = 25^{\\circ}\\mathrm{C} + 273 = 298\\text{ K}$.",
+      },
+      {
+        stem: "An ideal gas is at $25^{\\circ}\\text{C}$.",
+        ws: "$25^{\\circ}\\text{C} + 273 = 298$.",
+      },
+      {
+        stem: "An ideal gas is cooled to 300 K.",
+        ws: "$T = 300 - 273 = 27^{\\circ}\\text{C}$.",
+      },
+      {
+        stem: "An ideal gas is at $25\\,^\\circ\\text{C}$.",
+        ws: "$T = 25\\,^\\circ\\text{C} + 273 = 298\\,\\text{K}$.",
+      },
+      {
+        stem: "An ideal gas is at 25 °C.",
+        ws: "In kelvin: $25 + 273 = 298\\text{ K}$.",
+      },
+      {
+        stem: "An ideal gas is at 300 K.",
+        ws: "Converting to Celsius: $300 - 273 = 27^\\circ\\text{C}$.",
       },
       {
         stem: "An ideal gas is warmed.",
@@ -2549,27 +2676,105 @@ describe("Phase 2 Track B Round-2 Falsification Suite — Cross-Layer Satisfiabi
       },
     ]) {
       const caieKelv = checkSyllabusAlignment({
-        id: "test-caie-kelvin-latex",
-        syllabi: [
-          {
-            syllabus: "caie",
-            level: "A2",
-            topicId: "caie-a2-circular-grav-thermal-oscillations",
-            subtopicId: "caie-t14-t15-t16-thermal-gases-thermodynamics",
-          },
-        ],
-        conceptId: "ideal-gas-kinetic-theory",
-        domain: "thermal",
-        format: "structured",
-        totalMarks: 4,
-        scenarioSpec: { kind: "kinetic-theory" },
-        stem: badCaieKelvin.stem,
-        workedSolution: badCaieKelvin.ws,
+        ...caieThermalBase,
+        stem: badKelvin.stem,
+        workedSolution: badKelvin.ws,
       });
       expect(caieKelv.aligned).toBe(false);
-      expect(caieKelv.issues.some((i) => i.code === "kelvin-convention-mismatch")).toBe(
-        true,
-      );
+      expect(
+        caieKelv.issues.some((i) => i.code === "kelvin-convention-mismatch"),
+      ).toBe(true);
+
+      const ncukKelv = checkSyllabusAlignment({
+        ...ncukThermalBase,
+        stem: badKelvin.stem,
+        workedSolution: badKelvin.ws,
+      });
+      expect(ncukKelv.aligned).toBe(false);
+      expect(
+        ncukKelv.issues.some((i) => i.code === "kelvin-convention-mismatch"),
+      ).toBe(true);
+    }
+
+    // Capitalized English words starting with T ("Total = 120 + 273") MUST NOT trigger kelvin-convention-mismatch!
+    const caieTotalEnergyOk = checkSyllabusAlignment({
+      ...caieThermalBase,
+      stem: "An ideal gas is at temperature 300 K.",
+      workedSolution: "Work done = 120 J, heat supplied = 273 J. Total = 120 + 273 = 393 J.",
+    });
+    expect(caieTotalEnergyOk.aligned).toBe(true);
+
+    // TRB-R4-HIGH-03: LaTeX First Law $\Delta U = Q \pm W$ sign-convention & Edexcel IAL exclusion gates!
+    const ibThermoBase = {
+      id: "test-ib-firstlaw-latex",
+      syllabi: [
+        {
+          syllabus: "ib" as const,
+          level: "HL",
+          topicId: "ib-theme-b",
+          subtopicId: "ib-b4-thermodynamics",
+        },
+      ],
+      conceptId: "ideal-gas-pv-cycles",
+      domain: "thermal" as const,
+      format: "structured" as const,
+      totalMarks: 4,
+      scenarioSpec: { kind: "thermodynamic-process" },
+    };
+    expect(checkSyllabusAlignment(ibThermoBase).aligned).toBe(true);
+    const ibWrongFirstLaw = checkSyllabusAlignment({
+      ...ibThermoBase,
+      workedSolution: "$\\Delta U = Q + W$",
+    });
+    expect(ibWrongFirstLaw.aligned).toBe(false);
+    expect(
+      ibWrongFirstLaw.issues.some((i) => i.code === "first-law-sign-mismatch"),
+    ).toBe(true);
+
+    const caieThermoBase = {
+      ...caieThermalBase,
+      conceptId: "ideal-gas-pv-cycles",
+      scenarioSpec: { kind: "thermodynamic-process" },
+    };
+    expect(checkSyllabusAlignment(caieThermoBase).aligned).toBe(true);
+    const caieWrongFirstLaw = checkSyllabusAlignment({
+      ...caieThermoBase,
+      workedSolution: "$\\Delta U = Q - W$",
+    });
+    expect(caieWrongFirstLaw.aligned).toBe(false);
+    expect(
+      caieWrongFirstLaw.issues.some((i) => i.code === "first-law-sign-mismatch"),
+    ).toBe(true);
+
+    const ialThermalBase = {
+      id: "test-ial-firstlaw-latex",
+      syllabi: [
+        {
+          syllabus: "edexcel-ial" as const,
+          level: "IA2",
+          topicId: "ial-wph15-thermo-radiation-oscillations-cosmology",
+          subtopicId: "ial-u5-thermal-kinetic-theory",
+        },
+      ],
+      conceptId: "ideal-gas-kinetic-theory",
+      domain: "thermal" as const,
+      format: "structured" as const,
+      totalMarks: 4,
+      scenarioSpec: { kind: "kinetic-theory" },
+    };
+    expect(checkSyllabusAlignment(ialThermalBase).aligned).toBe(true);
+    for (const ialBadFl of [
+      "Using $\\Delta U = Q + W$, the internal energy increases.",
+      "Using $\\Delta U = Q - W$, the internal energy increases.",
+    ]) {
+      const ialFlRes = checkSyllabusAlignment({
+        ...ialThermalBase,
+        workedSolution: ialBadFl,
+      });
+      expect(ialFlRes.aligned).toBe(false);
+      expect(
+        ialFlRes.issues.some((i) => i.code === "concept-excluded-from-syllabus"),
+      ).toBe(true);
     }
 
     const ibLowerKSpringOk = checkSyllabusAlignment({
@@ -2629,6 +2834,52 @@ describe("Phase 2 Track B Round-2 Falsification Suite — Cross-Layer Satisfiabi
     );
     expect(ap2ComptonBp.domain).toBe("quantum-nuclear");
     expect(ap2ComptonBp.shortlistedKinds).toContain("matter-waves");
+
+    // TRB-R4-MED-01: explicit conceptId+domain mismatch/exclusion AND mixed excluded+valid targetNodeIds MUST throw!
+    expect(() =>
+      normalizeCoachQuestionBlueprint(
+        {
+          syllabus: "ap1",
+          targetNodeIds: ["ap1-1-kinematics"],
+          conceptId: "ideal-gas-pv-cycles",
+          domain: "thermal",
+          format: "structured",
+        },
+        schemas,
+      ),
+    ).toThrow(/excluded or not covered/i);
+
+    expect(() =>
+      normalizeCoachQuestionBlueprint(
+        {
+          syllabus: "ap1",
+          targetNodeIds: ["ap1-1-kinematics"],
+          conceptId: "fluid-drag-buoyancy",
+          domain: "mechanics",
+          format: "structured",
+        },
+        schemas,
+      ),
+    ).toThrow(/excluded or not covered/i);
+
+    expect(() =>
+      normalizeCoachQuestionBlueprint(
+        {
+          syllabus: "ap1",
+          targetNodeIds: ["ideal-gas-pv-cycles", "newtonian-dynamics-friction"],
+          format: "structured",
+        },
+        schemas,
+      ),
+    ).toThrow(/excluded or not covered/i);
+
+    // TRB-R4-LOW-02: JSDoc flexible node queries "WPH11" and "9702-19" resolve cleanly!
+    expect(
+      resolveSyllabusSubtopicsForNodeQuery("edexcel-ial", "WPH11").length,
+    ).toBeGreaterThan(0);
+    expect(
+      resolveSyllabusSubtopicsForNodeQuery("caie", "9702-19").map((s) => s.id),
+    ).toContain("caie-t19-capacitance");
 
     // 4. TRB-R3-LOW-01 & TRB-R3-LOW-02: QQT underflow rejected + AP1 CED codes & equation sheet accuracy
     const graphsAdapter = getDomainAdapter("graphs")!;

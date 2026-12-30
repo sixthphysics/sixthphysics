@@ -416,14 +416,17 @@ export function resolveSyllabusSubtopicsForNodeQuery(
   if (!rawTrim) return [];
   const norm = normalizeNodeToken(rawTrim);
   const strippedNorm = norm.replace(
-    /^(?:aqa|ocr-a|ocr-b|ocr|edexcel-ial|edexcel|caie-9702|caie|ib-2025|ib|ncuk-ify|ncuk|ap1|ap2)-/,
+    /^(?:aqa|ocr-a|ocr-b|ocr|edexcel-ial|edexcel|caie-9702|9702|caie|ib-2025|ib|ncuk-ify|ncuk|ap1|ap2)-/,
     "",
   );
+  const caieTopicPadded = /^\d{1,2}$/.test(strippedNorm)
+    ? `t${strippedNorm.padStart(2, "0")}`
+    : "";
   const lower = rawTrim.toLowerCase();
 
   const matches: SubtopicSpec[] = [];
   for (const topic of catalogue.topics) {
-    const topicCodePrefix = topic.code.split("/")[0].trim().toLowerCase();
+    const topicCodePrefix = topic.code.split(/[/(]/)[0].trim().toLowerCase();
     const normTopicId = normalizeNodeToken(topic.id);
     const normTopicCode = normalizeNodeToken(topic.code);
     const topicMatched =
@@ -444,7 +447,7 @@ export function resolveSyllabusSubtopicsForNodeQuery(
       ) {
         continue;
       }
-      const subCodePrefix = sub.code.split("/")[0].trim().toLowerCase();
+      const subCodePrefix = sub.code.split(/[/(]/)[0].trim().toLowerCase();
       const normSubId = normalizeNodeToken(sub.id);
       const normSubCode = normalizeNodeToken(sub.code);
       const subMatched =
@@ -455,6 +458,9 @@ export function resolveSyllabusSubtopicsForNodeQuery(
         normalizeNodeToken(subCodePrefix) === norm ||
         normSubCode === norm ||
         sub.id.toLowerCase().endsWith(`-${norm}`) ||
+        (caieTopicPadded.length > 0 &&
+          (normSubId.includes(`-${caieTopicPadded}-`) ||
+            normSubId.endsWith(`-${caieTopicPadded}`))) ||
         (strippedNorm.length >= 2 &&
           (normSubCode === strippedNorm ||
             normalizeNodeToken(subCodePrefix) === strippedNorm ||
@@ -899,20 +905,40 @@ export function normalizeCoachQuestionBlueprint(
       : rawTargets,
   );
 
-  const callerLockedDomain = input.domain !== undefined;
-  let conceptId = input.conceptId?.trim() ?? "";
-  if (!conceptId && explicitConceptTargets.length > 0) {
-    const coveredConceptTarget = explicitConceptTargets.find((cid) =>
-      resolvedSubtopics.some((sub) =>
-        (sub.canonicalConcepts as readonly string[]).includes(cid),
-      ),
+  const isConceptCoveredByResolvedSubtopics = (cid: string): boolean => {
+    const cwMap = getCrosswalkEntry(cid)?.mappings[syllabus];
+    const cwIncludedAtLevel =
+      Boolean(cwMap?.included) &&
+      (cwMap?.levels as readonly string[] | undefined)?.includes(level) === true;
+    return resolvedSubtopics.some(
+      (sub) =>
+        (sub.canonicalConcepts as readonly string[]).includes(cid) ||
+        (cwIncludedAtLevel &&
+          (cwMap?.subtopicIds as readonly string[] | undefined)?.includes(
+            sub.id,
+          ) === true),
     );
-    if (!coveredConceptTarget) {
+  };
+
+  const callerLockedDomain = input.domain !== undefined;
+  if (explicitConceptTargets.length > 0) {
+    const uncoveredTargets = explicitConceptTargets.filter(
+      (cid) => !isConceptCoveredByResolvedSubtopics(cid),
+    );
+    if (uncoveredTargets.length > 0) {
       throw new Error(
-        `Target concept(s) [${explicitConceptTargets.join(", ")}] are excluded or not covered in syllabus="${syllabus}" at level="${level}"`,
+        `Target concept(s) [${uncoveredTargets.join(", ")}] are excluded or not covered in syllabus="${syllabus}" at level="${level}"`,
       );
     }
-    conceptId = coveredConceptTarget;
+  }
+  let conceptId = input.conceptId?.trim() ?? "";
+  if (!conceptId && explicitConceptTargets.length > 0) {
+    conceptId = explicitConceptTargets[0];
+  }
+  if (conceptId && !isConceptCoveredByResolvedSubtopics(conceptId)) {
+    throw new Error(
+      `conceptId="${conceptId}" is excluded or not covered by targetNodeIds [${normalizedNodeIds.join(", ")}] on syllabus="${syllabus}" at level="${level}"`,
+    );
   }
   let domain = input.domain;
 

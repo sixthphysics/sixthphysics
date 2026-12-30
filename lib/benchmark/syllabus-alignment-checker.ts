@@ -1653,7 +1653,7 @@ export function checkSyllabusAlignment(
   }
 
   const acRmsElectricalSymbolCsRe =
-    /\b(?:[VI]|\\varepsilon|ε)\s*_\s*(?:\{\s*(?:\\(?:text|mathrm|rm)\s*\{\s*)?r\.?m\.?s\.?(?:\s*\})?\s*\}|r\.?m\.?s\.?(?![A-Za-z0-9_]))|\b[VI]r\.?m\.?s\.?(?![A-Za-z0-9_])|\b\d+(?:\.\d+)?\s*(?:\\(?:text|mathrm|rm)\s*\{\s*)?[VA](?:\s*\})?\s+r\.?m\.?s\.?(?![A-Za-z0-9_])/;
+    /(?:\b[VI]|\\varepsilon(?![A-Za-z])|(?<![A-Za-z0-9_])ε)\s*_\s*(?:\{\s*(?:\\(?:text|mathrm|rm)\s*\{\s*|\\rm\s+)?r\.?m\.?s\.?(?:\s*\})?\s*\}|r\.?m\.?s\.?(?![A-Za-z0-9_]))|\b[VI]r\.?m\.?s\.?(?![A-Za-z0-9_])|\b\d+(?:\.\d+)?(?:\s|~|\\,)*(?:\\(?:text|mathrm|rm)\s*\{\s*)?[VA](?:\s*\})?\$?(?:\s|~|\\,)+r\.?m\.?s\.?(?![A-Za-z0-9_])|\b\d+(?:\.\d+)?(?:\s|~|\\,)*\\(?:text|mathrm|rm)\s*\{\s*[VA]\s+r\.?m\.?s\.?\s*\}/;
   const acRmsOrTransformerProseCiRe =
     /\btransformers?\b|\bturns\s+ratio\b|\b(?:step[- ]up|step[- ]down)\s+coil\b|\b(?:root[- ]mean[- ]square|r\.?m\.?s\.?)\s+(?:voltage|current|p\.?d\.?|potential\s+difference|e\.?m\.?f\.?|power|a\.?c\.?|alternating\s+(?:voltage|current|supply)|mains|supply)\b|\ba\.?c\.?\s+(?:root[- ]mean[- ]square|r\.?m\.?s\.?)\b/i;
   const hasExcludedAcRmsOrTransformer =
@@ -1769,7 +1769,7 @@ export function checkSyllabusAlignment(
       });
     }
     if (
-      /\bmalus'?s?\s+law\b|\bI(?:_?(?:\{\s*(?:0|\\?(?:max|mathrm\{max\}|text\{max\}))\s*\}|0|max))?\s*\\?cos\s*(?:\^\s*(?:\{\s*2\s*\}|2)|²)/i.test(
+      /\bmalus'?s?\s+law\b|\bI(?:_(?:\{\s*(?:[0-9n]|\\?(?:max|mathrm\{max\}|text\{max\}))\s*\}|[0-9n]|max)|[0-9])?\s*(?:\\?cos\s*(?:\^\s*(?:\{\s*2\s*\}|2)|²)|(?:\\left\s*)?\(\s*\\?cos\b[^()\n]{1,35}(?:\\right\s*)?\)\s*(?:\^\s*(?:\{\s*2\s*\}|2)|²))/i.test(
         fullText,
       )
     ) {
@@ -1783,14 +1783,15 @@ export function checkSyllabusAlignment(
     const normalizedAp2Text = fullText.replace(/[\u2212\u2013]/g, "-");
     const ap2RcDenomSrc = String.raw`(?:\(\s*)?(?:R(?:_?(?:\{(?:[^{}]|\{[^{}]*\})*\}|[A-Za-z0-9]+))?\s*C(?:_?(?:\{(?:[^{}]|\{[^{}]*\})*\}|[A-Za-z0-9]+))?)(?:\s*\))?`;
     const ap2RcTauDenomSrc = String.raw`(?:\(\s*)?(?:\\tau\b|τ)(?:\s*\))?`;
-    const ap2ExpRcRe = new RegExp(
-      String.raw`(?:\be\s*\^\s*[\(\{]\s*-\s*(?:\\(?:d|t)?frac\s*\{\s*t\s*\}\s*\{\s*${ap2RcDenomSrc}\s*\}|t\s*\/\s*${ap2RcDenomSrc})|\\?\bexp\s*[\(\{]\s*-\s*(?:\\(?:d|t)?frac\s*\{\s*t\s*\}\s*\{\s*${ap2RcDenomSrc}\s*\}|t\s*\/\s*${ap2RcDenomSrc}))`,
-      "i",
-    );
-    const ap2ExpTauRe = new RegExp(
-      String.raw`(?:\be\s*\^\s*[\(\{]\s*-\s*(?:\\(?:d|t)?frac\s*\{\s*t\s*\}\s*\{\s*${ap2RcTauDenomSrc}\s*\}|t\s*\/\s*${ap2RcTauDenomSrc})|\\?\bexp\s*[\(\{]\s*-\s*(?:\\(?:d|t)?frac\s*\{\s*t\s*\}\s*\{\s*${ap2RcTauDenomSrc}\s*\}|t\s*\/\s*${ap2RcTauDenomSrc}))`,
-      "i",
-    );
+    const buildAp2ExpRe = (denomSrc: string): RegExp => {
+      const negBody = String.raw`(?:-\s*(?:\\(?:d|t)?frac\s*\{\s*t\s*\}\s*\{\s*${denomSrc}\s*\}|t\s*\/\s*${denomSrc})|\\(?:d|t)?frac\s*\{\s*-\s*t\s*\}\s*\{\s*${denomSrc}\s*\})`;
+      return new RegExp(
+        String.raw`(?:(?:(?<![A-Za-z])e|\\(?:mathrm|text|rm)\s*\{\s*e\s*\})\s*\^\s*[\(\{]\s*${negBody}|\\?\bexp\s*(?:\\left\s*)?[\(\{]\s*${negBody})`,
+        "i",
+      );
+    };
+    const ap2ExpRcRe = buildAp2ExpRe(ap2RcDenomSrc);
+    const ap2ExpTauRe = buildAp2ExpRe(ap2RcTauDenomSrc);
     if (
       specKind === "rc-transient" ||
       specKind === "switched-rc-multistage" ||
@@ -1891,15 +1892,16 @@ export function checkSyllabusAlignment(
 
   // 6. Kelvin Offset Convention Check (`+ 273.2` NCUK-only vs `+ 273.15` CAIE / `+ 273` IB & AP)
   const normalizedFull = fullText.replace(/[\u2212\u2013]/g, "-");
-  const kelvinSubscriptSrc = String.raw`(?:_?(?:\{(?:[^{}]|\{[^{}]*\})+\}|[A-Za-z0-9]+))?`;
-  const celsiusUnitSrc = String.raw`(?:°\s*C|\^\s*\{\s*\\circ\s*\}\s*(?:\\(?:text|mathrm|rm)\s*\{\s*C\s*\}|C)\b|\^\s*\\circ\s*(?:\\(?:text|mathrm|rm)\s*\{\s*C\s*\}|C(?![A-Za-z]))|\bdeg(?:rees?)?\s*C\b)`;
+  const thinSpaceSrc = String.raw`(?:\s|~|\\,|\\!)*`;
+  const kelvinSubscriptSrc = String.raw`(?:_(?:\{(?:[^{}]|\{[^{}]*\})+\}|[A-Za-z0-9]+)|[0-9]+)?`;
+  const celsiusUnitSrc = String.raw`(?:(?:°|\^\s*(?:\{\s*\\circ\s*\}|\\circ))${thinSpaceSrc}(?:\\(?:text|mathrm|rm)\s*\{\s*C\s*\}|C(?![A-Za-z]))|\bdeg(?:rees?)?\s*C\b)`;
   const kelvinUnitCsSrc = String.raw`(?:\\(?:text|mathrm|rm)\s*\{\s*K\s*\}|K\b)`;
   const hasThermalKelvinContext =
     /\b(?:kelvin|celsius|centigrade|temperature|ideal\s+gas|charles|boyle|gay[- ]lussac|pressure\s+law|thermodynamic|calorimetr|internal\s+energy|specific\s+heat|latent\s+heat)/i.test(
       normalizedFull,
     ) ||
     new RegExp(
-      String.raw`(?:${celsiusUnitSrc}|\b\d+(?:\.\d+)?\s*${kelvinUnitCsSrc}|\bT${kelvinSubscriptSrc}\s*(?:\/\s*${kelvinUnitCsSrc}|\(\s*K\s*\))\s*=)`,
+      String.raw`(?:${celsiusUnitSrc}|\b\d+(?:\.\d+)?${thinSpaceSrc}${kelvinUnitCsSrc}|\bT${kelvinSubscriptSrc}\s*(?:\/\s*${kelvinUnitCsSrc}|\(\s*K\s*\))\s*=)`,
     ).test(normalizedFull);
   const usesExplicitOffset2732 =
     hasThermalKelvinContext &&
@@ -1918,7 +1920,7 @@ export function checkSyllabusAlignment(
       return false;
     }
     const tempLhsC2K = String.raw`(?:\bT${kelvinSubscriptSrc}(?:\s*(?:\/\s*${kelvinUnitCsSrc}|\(\s*K\s*\)))?|\b[Tt]emperature\b)`;
-    const celsiusOperand = String.raw`(?:(?:θ|\\theta)${kelvinSubscriptSrc}|T${kelvinSubscriptSrc}(?:\s*\/\s*${celsiusUnitSrc})?|-?\d+(?:\.\d+)?(?:\s*${celsiusUnitSrc})?)`;
+    const celsiusOperand = String.raw`(?:(?:θ|\\theta)${kelvinSubscriptSrc}|T${kelvinSubscriptSrc}(?:\s*\/\s*${celsiusUnitSrc})?|-?\d+(?:\.\d+)?(?:${thinSpaceSrc}${celsiusUnitSrc})?)`;
     if (
       new RegExp(
         String.raw`${tempLhsC2K}\s*=\s*(?:${celsiusOperand}\s*\+\s*${offsetSrc}|${offsetSrc}\s*\+\s*${celsiusOperand})`,
@@ -1928,22 +1930,22 @@ export function checkSyllabusAlignment(
     }
     if (
       new RegExp(
-        String.raw`-?\d+(?:\.\d+)?\s*${celsiusUnitSrc}\s*\+\s*${offsetSrc}|\b${offsetSrc}\s*\+\s*-?\d+(?:\.\d+)?\s*${celsiusUnitSrc}`,
+        String.raw`-?\d+(?:\.\d+)?${thinSpaceSrc}${celsiusUnitSrc}\s*\+\s*${offsetSrc}|\b${offsetSrc}\s*\+\s*-?\d+(?:\.\d+)?${thinSpaceSrc}${celsiusUnitSrc}|-?\d+(?:\.\d+)?\s*\+\s*${offsetSrc}\s*=\s*\d+(?:\.\d+)?${thinSpaceSrc}${kelvinUnitCsSrc}`,
       ).test(normalizedFull)
     ) {
       return true;
     }
     if (
       new RegExp(
-        String.raw`\(\s*(?:-?\d+(?:\.\d+)?(?:\s*${celsiusUnitSrc})?|(?:θ|\\theta)${kelvinSubscriptSrc})\s*\+\s*${offsetSrc}\s*\)|\(\s*${offsetSrc}\s*\+\s*(?:-?\d+(?:\.\d+)?(?:\s*${celsiusUnitSrc})?|(?:θ|\\theta)${kelvinSubscriptSrc})\s*\)`,
+        String.raw`\(\s*(?:-?\d+(?:\.\d+)?(?:${thinSpaceSrc}${celsiusUnitSrc})?|(?:θ|\\theta)${kelvinSubscriptSrc})\s*\+\s*${offsetSrc}\s*\)|\(\s*${offsetSrc}\s*\+\s*(?:-?\d+(?:\.\d+)?(?:${thinSpaceSrc}${celsiusUnitSrc})?|(?:θ|\\theta)${kelvinSubscriptSrc})\s*\)`,
       ).test(normalizedFull)
     ) {
       return true;
     }
     const tempLhsK2C = String.raw`(?:(?:θ|\\theta)${kelvinSubscriptSrc}(?:\s*(?:\/\s*${celsiusUnitSrc}|\(\s*${celsiusUnitSrc}\s*\)))?|\bT${kelvinSubscriptSrc}\s*(?:\/\s*${celsiusUnitSrc}|\(\s*${celsiusUnitSrc}\s*\))|\bT_(?:\{\s*(?:\\(?:text|mathrm|rm)\s*\{\s*)?(?:C|c|cel|celsius)(?:\s*\})?\s*\}|(?:C|c)\b)|\b[Tt]emperature\b)`;
-    const kelvinOperand = String.raw`(?:\bT${kelvinSubscriptSrc}|\d+(?:\.\d+)?(?:\s*${kelvinUnitCsSrc})?)`;
+    const kelvinOperand = String.raw`(?:\bT${kelvinSubscriptSrc}|\d+(?:\.\d+)?(?:${thinSpaceSrc}${kelvinUnitCsSrc})?)`;
     return new RegExp(
-      String.raw`${tempLhsK2C}\s*=\s*${kelvinOperand}\s*-\s*${offsetSrc}|\b\d+(?:\.\d+)?\s*${kelvinUnitCsSrc}\s*-\s*${offsetSrc}|=\s*\d+(?:\.\d+)?\s*-\s*${offsetSrc}\s*=\s*-?\d+(?:\.\d+)?\s*${celsiusUnitSrc}|\(\s*\d+(?:\.\d+)?\s*-\s*${offsetSrc}\s*\)\s*${celsiusUnitSrc}`,
+      String.raw`${tempLhsK2C}\s*=\s*${kelvinOperand}\s*-\s*${offsetSrc}|\b\d+(?:\.\d+)?${thinSpaceSrc}${kelvinUnitCsSrc}\s*-\s*${offsetSrc}|\b\d+(?:\.\d+)?\s*-\s*${offsetSrc}\s*=\s*-?\d+(?:\.\d+)?${thinSpaceSrc}${celsiusUnitSrc}|\(\s*\d+(?:\.\d+)?\s*-\s*${offsetSrc}\s*\)${thinSpaceSrc}${celsiusUnitSrc}`,
     ).test(normalizedFull);
   };
 
@@ -1990,11 +1992,11 @@ export function checkSyllabusAlignment(
   //    - Work ON gas (`ΔU = Q + W` / `ΔU = ΔQ + ΔW` / `ΔU = q + w`): 'ncuk', 'caie', 'ap2'
   //    - Excluded: 'edexcel-ial' (0/116 QPs), 'ap1'
   const statesWorkByGasFormula =
-    /\bQ\s*=\s*(?:Δ|\\Delta)\s*U\s*\+\s*W\b|(?:(?<![A-Za-z0-9_])Δ|\b\\Delta)\s*U\s*=\s*(?:Δ|\\Delta)?\s*Q\s*-\s*(?:Δ|\\Delta)?\s*W\b|\bW\s*(?:is|=)[^.;\n]{0,35}\bwork\s+done\s+by\s+(?:the\s+)?(?:gas|system)\b/i.test(
+    /\bQ\s*=\s*(?:Δ|\\Delta)\s*U\s*\+\s*W\b|(?:(?<![A-Za-z0-9_])Δ|\\Delta\b)\s*U\s*=\s*(?:Δ|\\Delta)?\s*Q\s*-\s*(?:Δ|\\Delta)?\s*W\b|\bW\s*(?:is|=)[^.;\n]{0,35}\bwork\s+done\s+by\s+(?:the\s+)?(?:gas|system)\b/i.test(
       normalizedFull,
     );
   const statesWorkOnGasFormula =
-    /(?:(?<![A-Za-z0-9_])Δ|\b\\Delta)\s*U\s*=\s*(?:(?:Δ|\\Delta)?\s*Q|q)\s*\+\s*(?:(?:Δ|\\Delta)?\s*W|w)\b|\b(?:W|w)\s*=\s*-\s*[pP]\s*(?:Δ|\\Delta)\s*V\b|\b(?:W|w)\s*(?:is|=)[^.;\n]{0,35}\bwork\s+done\s+on\s+(?:the\s+)?(?:gas|system)\b/i.test(
+    /(?:(?<![A-Za-z0-9_])Δ|\\Delta\b)\s*U\s*=\s*(?:(?:Δ|\\Delta)?\s*Q|q)\s*\+\s*(?:(?:Δ|\\Delta)?\s*W|w)\b|\b(?:W|w)\s*=\s*-\s*[pP]\s*(?:Δ|\\Delta)\s*V\b|\b(?:W|w)\s*(?:is|=)[^.;\n]{0,35}\bwork\s+done\s+on\s+(?:the\s+)?(?:gas|system)\b/i.test(
       normalizedFull,
     );
 
