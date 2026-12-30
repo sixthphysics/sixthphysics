@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { SIXTHPHYSICS_SITE_HOST } from "../../lib/sixthphysics-web/site";
+import { exportAgentAssets } from "../agent-api/export-agent-assets";
 import { compilePublicBank } from "./compile-public-bank";
 
 export const DEFAULT_DIST_PAGES_DIR = "dist-pages";
@@ -222,6 +223,17 @@ export async function exportGithubPagesBundle(
       `${SIXTHPHYSICS_SITE_HOST}\n`,
       "utf8",
     );
+
+    // Emit Layer-1 zero-auth Agent Discovery docs (`/llms.txt`, `/.well-known/agent.json`, `/api/v1/catalog.json`, `/api/v1/openapi.json`, `/skill.md`)
+    const exportedManifestPath = path.join(exportedDataDir, "manifest.json");
+    const exportedChunksDir = path.join(exportedDataDir, "chunks");
+    if (fs.existsSync(exportedManifestPath) && fs.existsSync(exportedChunksDir)) {
+      exportAgentAssets({
+        manifestPath: exportedManifestPath,
+        chunksDir: exportedChunksDir,
+        outPublicDiscoveryDir: stageOutDir,
+      });
+    }
 
     for (const noticeFile of ["LICENSE.md", "LICENSE-CONTENT.md", "NOTICE.md"]) {
       const srcNotice = path.join(repoRoot, noticeFile);

@@ -1,0 +1,33 @@
+# SixthPhysics — Zero-Auth Agentic Physics Practice Paper API
+
+> Solver-verified sixth-form physics question bank (4421 questions across ib, alevel, ncuk) with print-ready HTML/MathML/SVG exam papers, formula sheets, and mark schemes. No API key or authentication required.
+
+## Quick Discovery
+- Machine-readable catalog (boards, topics, subtopics, counts, aliases): https://api.sixthphysics.co.uk/api/v1/catalog.json (also https://sixthphysics.co.uk/api/v1/catalog.json; filter by board with `?board=ncuk`)
+- OpenAPI 3.1 spec: https://api.sixthphysics.co.uk/api/v1/openapi.json
+- Agent capability card: https://api.sixthphysics.co.uk/.well-known/agent.json
+- Full agent recipe & CLI/MCP guide: https://api.sixthphysics.co.uk/skill.md
+
+## Available Boards
+- `ib` (IB Physics, g = 9.8 m s⁻²): 2611 questions (1612 MCQ, 999 structured); levels: SL, HL
+- `alevel` (UK A-Level, g = 9.81 m s⁻²): 3565 questions (2162 MCQ, 1403 structured); levels: Y12, Y13
+- `ncuk` (NCUK IFY, g = 9.81 m s⁻²): 2539 questions (1470 MCQ, 1069 structured); levels: IFY, IFY-S1, IFY-S2
+
+## Instant Terminal Workflow (Zero Auth, Print-Ready PDF)
+1. Inspect available topics/aliases:
+   `curl -s "https://api.sixthphysics.co.uk/api/v1/catalog.json?board=ncuk"`
+2. Fetch a self-contained print-ready HTML exam paper (MathML + SVG + formula sheet + cover + mark scheme):
+   `curl -s "https://api.sixthphysics.co.uk/api/v1/paper?board=ncuk&topics=mechanics,thermodynamics&mcq=8&structured=4&seed=42&format=html&mode=both" -o mock.html`
+   - Separate question paper & mark scheme: use `mode=paper` for `paper.html` and `mode=markscheme` with the SAME `seed=42` for `markscheme.html`.
+   - Structured JSON instead of HTML: use `format=json` (or `POST https://api.sixthphysics.co.uk/api/v1/paper` with JSON body).
+3. Render to PDF locally with Chrome/Chromium:
+   `google-chrome --headless=new --no-pdf-header-footer --print-to-pdf=mock.pdf mock.html`
+
+## Common Topic Aliases
+`mechanics`, `kinematics`, `forces`, `statics`, `circular`, `energy`, `momentum`, `materials`, `fluids`, `thermal`, `thermodynamics`, `waves`, `optics`, `shm`, `circuits`, `electricity`, `capacitors`, `fields`, `gravity`, `magnetism`, `induction`, `quantum`, `nuclear`, `particles`, `astrophysics`, `practical`.
+Board topic/subtopic IDs and short codes (e.g. `ncuk-ac3-3`, `AC3.3`, `ib-b3-gas-laws`, `3.6.2`) also work directly.
+
+## Limits, Fair Use & License
+- Max 25 questions/request; max 10 topics/request; max 16384 bytes POST body.
+- Rate limits per IP: 60/min `/api/v1/paper`, 120/min `/api/v1/questions`, 300/min discovery.
+- License: CC-BY-NC-SA-4.0. UNOFFICIAL SYNTHETIC PRACTICE RESOURCE — Independently generated and solver-verified by SixthPhysics (sixthphysics.co.uk) for non-commercial study practice only. Not affiliated with or endorsed by IBO, AQA, Pearson Edexcel, Cambridge OCR, Cambridge International, WJEC / Eduqas, or NCUK.

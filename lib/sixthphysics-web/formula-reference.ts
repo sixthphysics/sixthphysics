@@ -1,20 +1,30 @@
+import { ALEVEL_PHYSICS_SYLLABUS } from '@/lib/constants/syllabi/a-level-physics';
 import {
-  ALEVEL_PHYSICS_SYLLABUS,
   AP1_EQUATIONS_SHEET_CONSTANTS,
-  AP2_EQUATIONS_SHEET_CONSTANTS,
   AP_PHYSICS_1_SYLLABUS,
+} from '@/lib/constants/syllabi/ap-physics-1';
+import {
+  AP2_EQUATIONS_SHEET_CONSTANTS,
   AP_PHYSICS_2_SYLLABUS,
+} from '@/lib/constants/syllabi/ap-physics-2';
+import {
   CAIE_DATA_BOOKLET_CONSTANTS,
   CAIE_PHYSICS_SYLLABUS,
+} from '@/lib/constants/syllabi/caie-physics';
+import {
   EDEXCEL_IAL_DATA_BOOKLET_CONSTANTS,
   EDEXCEL_IAL_PHYSICS_SYLLABUS,
-  IB_PHYSICS_SYLLABUS,
+} from '@/lib/constants/syllabi/edexcel-ial-physics';
+import { IB_PHYSICS_SYLLABUS } from '@/lib/constants/syllabi/ib-physics';
+import {
   NCUK_DATA_BOOKLET_CONSTANTS,
   NCUK_PHYSICS_SYLLABUS,
-  type EquationSpec,
-  type SyllabusId,
-  type SyllabusSpecificationCatalogue,
-} from '@/lib/constants/syllabi';
+} from '@/lib/constants/syllabi/ncuk-physics';
+import type {
+  EquationSpec,
+  SyllabusId,
+  SyllabusSpecificationCatalogue,
+} from '@/lib/constants/syllabi/types';
 
 export interface BookletConstantRow {
   symbolLatex: string;

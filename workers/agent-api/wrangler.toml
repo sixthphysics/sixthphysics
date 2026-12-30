@@ -1,0 +1,28 @@
+name = "sixthphysics-agent-api"
+main = "src/index.ts"
+compatibility_date = "2026-04-01"
+workers_dev = false
+
+routes = [
+  { pattern = "api.sixthphysics.co.uk", custom_domain = true }
+]
+
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+run_worker_first = true
+
+[[ratelimits]]
+name = "RL_PAPER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "RL_QUESTIONS"
+namespace_id = "1002"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "RL_DISCOVERY"
+namespace_id = "1003"
+simple = { limit = 300, period = 60 }

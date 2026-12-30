@@ -1,5 +1,5 @@
 # Dependencies and build output
-node_modules/
+node_modules
 .pnp.*
 .yarn/
 yarn.lock
@@ -90,6 +90,7 @@ dev-notes.md
 todo.md
 docs/TESTING_REPORT.md
 
-# SixthPhysics compiled web bank chunks and GitHub Pages static bundle
+# SixthPhysics compiled web bank chunks, Worker static assets, and GitHub Pages static bundle
 public/sixthphysics-data/
 dist-pages/
+workers/agent-api/assets/

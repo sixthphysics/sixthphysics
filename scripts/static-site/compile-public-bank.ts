@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { exportAgentAssets } from "../agent-api/export-agent-assets";
 import {
   PHYSICS_DOMAIN_IDS,
   QUESTION_DIFFICULTIES,
@@ -1383,6 +1384,10 @@ export interface CompilePublicBankOptions {
   writeSeedFallback?: boolean;
   /** Maximum items retained per `familyGroupKey` in the compiled web bank (default 12; 0 = unlimited). */
   maxItemsPerFamily?: number;
+  /** Opt-in directory for emitting Layer-1 static agent discovery docs (`llms.txt`, `catalog.json`, etc.). */
+  discoveryPublicDir?: string;
+  /** Allow writing discovery docs even when falling back to the 18-item seed bank (default false). */
+  allowSeedFallbackDiscovery?: boolean;
 }
 
 export interface CompilePublicBankResult {
@@ -1518,6 +1523,17 @@ export async function compilePublicBank(
   const manifestPath = path.join(outDir, "manifest.json");
   fs.writeFileSync(manifestPath, JSON.stringify(manifest), "utf8");
 
+  if (
+    options.discoveryPublicDir &&
+    (!usedSeedFallbackInput || options.allowSeedFallbackDiscovery === true)
+  ) {
+    exportAgentAssets({
+      manifestPath,
+      chunksDir,
+      outPublicDiscoveryDir: path.resolve(cwd, options.discoveryPublicDir),
+    });
+  }
+
   let seedFallbackCount = 0;
   if (!usedSeedFallbackInput && writeSeedFallback) {
     const seedRecords = selectSeedFallbackRecords(compiledRecords);
@@ -1588,6 +1604,11 @@ export function parseCompileCliArgs(
       i += 1;
     } else if (arg === "--no-seed-fallback") {
       opts.writeSeedFallback = false;
+    } else if (arg === "--discovery-public-dir" && i + 1 < argv.length) {
+      opts.discoveryPublicDir = argv[i + 1];
+      i += 1;
+    } else if (arg === "--allow-seed-fallback-discovery") {
+      opts.allowSeedFallbackDiscovery = true;
     }
   }
   return opts;

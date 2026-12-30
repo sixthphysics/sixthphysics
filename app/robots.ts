@@ -9,7 +9,17 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/api/', '/review/', '/demo/', '/settings/'],
+        disallow: [
+          '/api/admin/',
+          '/api/review/',
+          '/api/settings/',
+          '/api/generate-question/',
+          '/api/generate-explanation/',
+          '/api/predict-proxy/',
+          '/review/',
+          '/demo/',
+          '/settings/',
+        ],
       },
     ],
     sitemap: `${SIXTHPHYSICS_SITE_URL}/sitemap.xml`,
